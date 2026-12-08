@@ -36,7 +36,7 @@ A página **Visão Geral** é o painel operacional, em tema escuro, com 23 indic
 - **Δ Per.:** variação em relação ao período anterior, do mesmo tamanho (nos cartões de consumo e volumes).
 - **Meta:** a de cada indicador (`meta_min` / `meta_max`) em `ferramentas/preview/indicadores_op.py`, porque a planilha não traz metas. Aparece como **≤ teto** (quanto menor, melhor), **≥ piso** (quanto maior, melhor) ou **a – b** (faixa: Idade do Lodo, Alimento/Microorganismo, Fluxo). Para mudar uma meta, altere lá e rode `python gerar_op.py`.
 - **Cores e barra:** verde dentro da meta, amarelo até 10% fora, vermelho além disso, cinza sem dado. A barra enche até 160% da meta e o tracejado marca os 100%; na faixa há um tracejado em cada limite. Nos cartões, o percentual ao lado da meta é o valor dividido por ela.
-- **Indicador sem meta:** não tem cor de status nem percentual. O Blend, que é uma parcela de 0 a 100%, ganha uma barra azul nessa escala (campo `escala`); a Energia - Biológico fica só com o contorno da barra.
+- **Indicador sem meta:** não tem cor de status nem percentual. Com o campo `escala` (o valor que enche a barra), ganha uma barra azul; sem ele, só o contorno. Hoje os 23 indicadores têm meta.
 
 Esta página **não é editada à mão**. Ela é gerada pelos scripts de `ferramentas/preview/`, a partir de um molde HTML único — veja o `LEIAME.md` de lá. Mexer no `visual.json` ou na medida direto no Power BI funciona, mas o próximo `python pagina_op.py` ou `python gerar_op.py` desfaz.
 
@@ -45,11 +45,12 @@ Esta página **não é editada à mão**. Ela é gerada pelos scripts de `ferram
 A página **Visão Geral v2** é uma segunda versão do painel operacional, com os mesmos 23 indicadores e as mesmas contas. A Visão Geral continua como está; as duas ficam lado a lado até a escolha de qual fica.
 
 - **Fluxo do processo:** o trem EEBC → TMBR → OR → Clientes, com o Blend sobre o desvio da OR. Os consumos ficam sob a etapa a que pertencem (Coagulante e Energia - Biológico sob o TMBR, Energia OR e Blend sob a OR) e Químicos, Energia e Perdas como totais da planta.
-- **Destaque no lugar:** cada indicador fica sempre na mesma posição. O que está em atenção ou fora da meta cresce onde está, com o valor maior, o desvio em palavras ("22% acima do teto", "8,6 vezes o teto", "1 dia acima da faixa") e a tendência do período; os demais da mesma etapa encolhem. A moldura do bloco e o nó da etapa ficam vermelhos quando há indicador fora.
+- **Destaque no lugar:** cada indicador fica sempre na mesma posição. O que está em atenção ou fora da meta cresce onde está, com o valor maior e o desvio em palavras ("41% acima do teto", "8,6 vezes o teto", "1 dia acima da faixa"); os demais da mesma etapa encolhem. A moldura do bloco e o nó da etapa ficam vermelhos quando há indicador fora.
 - **Medidor:** a faixa verde é a meta e o ponteiro é o valor. Quando o valor passa do fim da escala, aparece a seta com dois cortes.
-- **Tendência:** a série diária do período marcado, com a zona da meta ao fundo. Períodos com mais de 90 dias viram médias, com no máximo 90 pontos. Aparece só nos indicadores em destaque e na entrega aos clientes.
-- **Faixa de situação:** quantos indicadores estão fora, em atenção, dentro e sem meta, e o estado dos dados (em dia, pendentes ou atrasados, pelos mesmos limites da Visão Geral).
-- **Abas:** ao passar o mouse num indicador, abre a aba com o período, a meta e, nos consumos e volumes, o período anterior. No estado dos dados e no período do cabeçalho, abre o detalhe.
+- **Variação:** todo indicador mostra a variação sobre o período anterior (o período de mesmo tamanho, logo antes). A palavra "melhorou" ou "piorou" só aparece quando subir ou descer tem sentido: fica de fora nas metas em faixa e no Blend. Na entrega aos clientes, aparecem também o valor do período anterior e a diferença para a meta.
+- **Sem gráficos de linha:** os minigráficos de tendência saíram, a pedido da operação (devolutiva de dezembro de 2026), que achou a tela poluída com eles.
+- **Faixa de situação:** fica embaixo, acima da legenda. Mostra quantos indicadores estão fora, em atenção, dentro e sem meta, e o estado dos dados (em dia, pendentes ou atrasados, pelos mesmos limites da Visão Geral).
+- **Abas:** ao passar o mouse num indicador, abre a aba com o período, a meta e, nos consumos e volumes, o período anterior. No período do cabeçalho, abre o detalhe embaixo; no estado dos dados, ao lado, por cima das contagens.
 - **Seletor Período e datas:** são cópias próprias desta página. O que se escolhe aqui não muda a Visão Geral, e vice-versa.
 - **Medidas:** tabela **Medidas HTML v2**, com 9 medidas `HTML v2 ...`, uma por visual. Elas não refazem número nenhum: buscam as medidas `... Período` e `... Período Anterior` de **Medidas HTML**.
 
@@ -66,9 +67,24 @@ Comparando na mesma data (14/09/2026, o fim da base antiga), 12 indicadores dão
 | **Energia OR** | cerca de 70% menor | a planilha divide pelo volume de clientes; a base dividia pelo permeado da OR. A meta de 0,50 foi definida para a conta antiga |
 | **Energia - Biológico, Coagulante** | em geral de 5% a 10%, às vezes mais | a base somava o consumo e dividia pela soma do divisor; a planilha só traz a razão do dia, e a mediana é o que mais se aproxima |
 | **Perdas** | em geral abaixo de 2% | ponderada pelo volume de clientes, porque a planilha não traz o volume de entrada |
-| **Blend** | agora tem valor | a planilha traz o indicador; segue sem meta |
+| **Blend** | agora tem valor | a planilha traz o indicador |
 
-**Energia - Biológico** e **Blend** estão sem meta. Preenchendo `meta_max` em `indicadores_op.py`, a barra contra a meta, a cor e o percentual passam a aparecer.
+### Metas da devolutiva de dezembro de 2026
+
+As metas abaixo foram trocadas pelas referências do painel que a operação usa. Valem para a Visão Geral e para a v2, porque as duas leem `indicadores_op.py`.
+
+| Indicador | Antes | Agora |
+| --- | --- | --- |
+| Retrolavagens | ≤ 12 | 8 a 20 |
+| Alimento/Microorg. | 0,08 a 0,16 | 0,08 a 0,10 |
+| TMP | ≤ 0,60 | -0,6 a 0,6 |
+| Químicos | ≤ 0,12 | ≤ 0,14 |
+| Energia - Biológico | sem meta | ≤ 6,2 |
+| Coagulante | ≤ 17,0 | ≤ 14,8 |
+| Blend | sem meta | ≤ 30,0 |
+
+- **A confirmar com a operação:** a devolutiva traz só a referência 0,10 para o Alimento/Microorg.; o piso de 0,08 é o que já estava.
+- **Blend:** tem teto, mas subir não é ruim por si só. Por isso a variação dele sai sem "melhorou" ou "piorou" (campo `var_neutra`).
 
 ## Página Indicadores Químicos
 

@@ -18,6 +18,9 @@ pip install pandas pyarrow playwright pillow
 python -m playwright install chromium
 ```
 
+O `preview_v2.py` também funciona sem o Playwright: se ele não estiver instalado, o print é tirado
+pelo Edge do Windows.
+
 ## Painel Operacional (página Visão Geral)
 
 ```
@@ -87,7 +90,7 @@ Página nova, ao lado da Visão Geral, que continua como está. Os arquivos têm
 nenhum deles grava em `Medidas HTML.tmdl` nem na pasta da página atual.
 
 ```
-python prep_v2.py           # confere as regras (frase do desvio, situação, ponteiro), sem ler a planilha
+python prep_v2.py           # confere as regras (frase do desvio, situação, ponteiro, variação), sem ler a planilha
 python preview_v2.py        # gera preview_v2.png com os dados reais (precisa da unidade G:)
 python preview_v2.py hoje   # idem, com os números do print de 03/11 a 18/11, sem ler a planilha
 python preview_v2.py t3     # casos fictícios t1 a t7: os extremos do destaque (tudo fora, nada fora...)
@@ -98,8 +101,8 @@ python pagina_v2.py         # reescreve os visuais da página visao_geral_v2
 
 | Arquivo | Papel |
 | --- | --- |
-| `estilo_v2.py` | paleta, grade e posição de cada visual; `ABSOLUTOS` (frase do desvio em unidade) e os limites do minigráfico |
-| `molde_v2.py` | o HTML de cada peça: medidor, minigráfico, linha, bloco, nó do trem, cartão, entrega, abas. A forma (calma, atenção, fora) entra como argumento |
+| `estilo_v2.py` | paleta, grade e posição de cada visual; `ABSOLUTOS` (frase do desvio em unidade) |
+| `molde_v2.py` | o HTML de cada peça: medidor, variação, linha, bloco, nó do trem, cartão, entrega, abas. A forma (calma, atenção, fora) entra como argumento |
 | `prep_v2.py` | as regras em Python e o HTML do preview; guarda os casos de teste |
 | `gerar_v2.py` | as mesmas regras em DAX e as 9 medidas `HTML v2 ...` (uma por visual), na tabela **Medidas HTML v2** |
 | `pagina_v2.py` | os 11 visuais e o `page.json` da página **Visão Geral v2** |
@@ -110,7 +113,8 @@ python pagina_v2.py         # reescreve os visuais da página visao_geral_v2
 
 Como funciona o destaque: cada indicador fica sempre no mesmo lugar, na ordem do processo. A linha
 tem peso de altura 1 (dentro da meta), 1,5 (atenção) ou 2 (fora); a que está em destaque mostra o
-valor maior, o desvio em palavras e o minigráfico do período. Como a forma depende do dado, o
+valor maior e o desvio em palavras. Toda linha traz, sob o medidor, a variação sobre o período
+anterior; não há gráficos de linha (devolutiva de dezembro de 2026). Como a forma depende do dado, o
 `gerar_v2.py` chama o molde uma vez por forma e o DAX escolhe com `SWITCH` sobre a situação.
 
 ### Mudanças mais comuns na v2
@@ -121,6 +125,8 @@ valor maior, o desvio em palavras e o minigráfico do período. Como a forma dep
 - **Frase do desvio em unidade (hoje só a Idade do Lodo, em dias):** `ABSOLUTOS` em `estilo_v2.py`.
 - **Peso e altura mínima das linhas, tamanho das letras:** `linha()` em `molde_v2.py`.
 - **Cor, grade, posição dos visuais:** `estilo_v2.py`.
+- **Quando a variação ganha a palavra "melhorou" ou "piorou":** `sentido()` em `indicadores_op.py`
+  (meta em faixa e `var_neutra=True` ficam sem a palavra).
 
 Toda regra existe duas vezes, em `prep_v2.py` e em `gerar_v2.py` (os comentários dizem qual espelha
 qual). Mexeu numa, mexa na outra e rode a conferência:
