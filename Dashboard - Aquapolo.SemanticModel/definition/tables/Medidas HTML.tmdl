@@ -8,10 +8,10 @@ table 'Medidas HTML'
 			VAR _ate = MAX ( 'Datas Painel'[Data] )
 			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
 			VAR _v1 = [Retrolavagens Período]
-			VAR _mi1 = BLANK ()
-			VAR _ma1 = 12.0
+			VAR _mi1 = 8.0
+			VAR _ma1 = 20.0
 			VAR _rf1 = _ma1
-			VAR _co1 = SWITCH ( TRUE (), ISBLANK ( _v1 ) || ISBLANK ( _rf1 ), "#5c7791", _v1 <= _rf1, "#4ed15d", _v1 <= _rf1 * 1.1, "#feb825", "#f4353f" )
+			VAR _co1 = SWITCH ( TRUE (), ISBLANK ( _v1 ) || ISBLANK ( _mi1 ) || ISBLANK ( _ma1 ), "#5c7791", _v1 >= _mi1 && _v1 <= _ma1, "#4ed15d", _v1 >= _mi1 * 0.9 && _v1 <= _ma1 * 1.1, "#feb825", "#f4353f" )
 			VAR _lg1 = MIN ( MAX ( DIVIDE ( _v1, _rf1 ), 0 ), 1.6 ) / 1.6 * 100
 			VAR _si1 = SWITCH ( _co1, "#4ed15d", "Dentro da meta", "#feb825", "Atenção", "#f4353f", "Fora da meta", "Sem leitura" )
 			VAR _f1 = IF ( _exatas, _ate, CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Nº retrolayagens disco ( ciclos/d)", KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) ) )
@@ -48,7 +48,7 @@ table 'Medidas HTML'
 			VAR _si5 = SWITCH ( _co5, "#4ed15d", "Dentro da meta", "#feb825", "Atenção", "#f4353f", "Fora da meta", "Sem leitura" )
 			VAR _f5 = IF ( _exatas, _ate, CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Dureza (mg/L)", 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) ) )
 			VAR _itens =
-			    "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M4.2 10.2a8 8 0 0 1 13.4-3.3l2.2 2.1'/><path d='M19.8 13.8a8 8 0 0 1-13.4 3.3l-2.2-2.1'/><path d='M20.3 4.4v4.6h-4.6M3.7 19.6V15h4.6'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Retrolavagens</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>ciclos</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg1, "0" ) & "%;height:100%;background:" & _co1 & ";border-radius:12px'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>&#8804; 12</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;top:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Retrolavagens</b><span style='font-size:18px;color:#93afc9'>ciclos</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co1 & "'>" & _si1 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f1 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f1, "dd/mm" ), FORMAT ( _f1 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f1, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 12</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf1 ) || ISBLANK ( _v1 ), "&#8212;", FORMAT ( DIVIDE ( _v1, _rf1 ), "0%" ) ) & " da meta</div></div></div></div></div>"
+			    "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M4.2 10.2a8 8 0 0 1 13.4-3.3l2.2 2.1'/><path d='M19.8 13.8a8 8 0 0 1-13.4 3.3l-2.2-2.1'/><path d='M20.3 4.4v4.6h-4.6M3.7 19.6V15h4.6'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Retrolavagens</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>ciclos</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg1, "0" ) & "%;height:100%;background:" & _co1 & ";border-radius:12px'></div><div style='position:absolute;left:25.0%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>8 &#8211; 20</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;top:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Retrolavagens</b><span style='font-size:18px;color:#93afc9'>ciclos</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co1 & "'>" & _si1 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f1 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f1, "dd/mm" ), FORMAT ( _f1 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f1, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>8 &#8211; 20</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf1 ) || ISBLANK ( _v1 ), "&#8212;", FORMAT ( DIVIDE ( _v1, _rf1 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			        & "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M9.4 2.8h5.2M10.3 2.8v6.1L5 18.6a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5.3-9.7V2.8'/><path d='M7.2 15.4h9.6'/><circle cx='10' cy='18' r='0.9' fill='currentColor' stroke='none'/><circle cx='13.4' cy='18.6' r='0.9' fill='currentColor' stroke='none'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>DQO</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>mg/L</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v2 ), "&#8212;", FORMAT ( _v2, "#,##0" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg2, "0" ) & "%;height:100%;background:" & _co2 & ";border-radius:12px'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>&#8804; 100</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;top:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>DQO</b><span style='font-size:18px;color:#93afc9'>mg/L</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co2 & "'>" & _si2 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f2 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f2, "dd/mm" ), FORMAT ( _f2 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f2, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 100</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf2 ) || ISBLANK ( _v2 ), "&#8212;", FORMAT ( DIVIDE ( _v2, _rf2 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			        & "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='5.2' r='2.3'/><circle cx='5.2' cy='17' r='2.3'/><circle cx='18.8' cy='17' r='2.3'/><path d='M10.8 7.2L6.4 14.9M13.2 7.2l4.4 7.7M7.5 17h9'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>NH3</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>mg/L</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v3 ), "&#8212;", FORMAT ( _v3, "#,##0.0" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg3, "0" ) & "%;height:100%;background:" & _co3 & ";border-radius:12px'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>&#8804; 20,0</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;top:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>NH3</b><span style='font-size:18px;color:#93afc9'>mg/L</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co3 & "'>" & _si3 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f3 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f3, "dd/mm" ), FORMAT ( _f3 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f3, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 20,0</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf3 ) || ISBLANK ( _v3 ), "&#8212;", FORMAT ( DIVIDE ( _v3, _rf3 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			        & "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M2.6 7.6c1.9-1.9 3.7-1.9 5.6 0s3.7 1.9 5.6 0 3.7-1.9 5.6 0'/><path d='M2.6 12.4c1.9-1.9 3.7-1.9 5.6 0s3.7 1.9 5.6 0 3.7-1.9 5.6 0'/><path d='M2.6 17.2c1.9-1.9 3.7-1.9 5.6 0s3.7 1.9 5.6 0 3.7-1.9 5.6 0'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Condutividade</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>µS/cm</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v4 ), "&#8212;", FORMAT ( _v4, "#,##0" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg4, "0" ) & "%;height:100%;background:" & _co4 & ";border-radius:12px'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>&#8804; 650</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;bottom:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Condutividade</b><span style='font-size:18px;color:#93afc9'>µS/cm</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co4 & "'>" & _si4 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f4 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f4, "dd/mm" ), FORMAT ( _f4 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f4, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 650</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf4 ) || ISBLANK ( _v4 ), "&#8212;", FORMAT ( DIVIDE ( _v4, _rf4 ), "0%" ) ) & " da meta</div></div></div></div></div>"
@@ -75,17 +75,17 @@ table 'Medidas HTML'
 			VAR _f1 = IF ( _exatas, _ate, CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Idade do lodo (dias)", 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) ) )
 			VAR _v2 = [Alimento/Microorg. Período]
 			VAR _mi2 = 0.08
-			VAR _ma2 = 0.16
+			VAR _ma2 = 0.1
 			VAR _rf2 = _ma2
 			VAR _co2 = SWITCH ( TRUE (), ISBLANK ( _v2 ) || ISBLANK ( _mi2 ) || ISBLANK ( _ma2 ), "#5c7791", _v2 >= _mi2 && _v2 <= _ma2, "#4ed15d", _v2 >= _mi2 * 0.9 && _v2 <= _ma2 * 1.1, "#feb825", "#f4353f" )
 			VAR _lg2 = MIN ( MAX ( DIVIDE ( _v2, _rf2 ), 0 ), 1.6 ) / 1.6 * 100
 			VAR _si2 = SWITCH ( _co2, "#4ed15d", "Dentro da meta", "#feb825", "Atenção", "#f4353f", "Fora da meta", "Sem leitura" )
 			VAR _f2 = IF ( _exatas, _ate, CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Alimento/ Microorg (g/g.d-¹)", 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) ) )
 			VAR _v3 = [TMP Período]
-			VAR _mi3 = BLANK ()
+			VAR _mi3 = -0.6
 			VAR _ma3 = 0.6
 			VAR _rf3 = _ma3
-			VAR _co3 = SWITCH ( TRUE (), ISBLANK ( _v3 ) || ISBLANK ( _rf3 ), "#5c7791", _v3 <= _rf3, "#4ed15d", _v3 <= _rf3 * 1.1, "#feb825", "#f4353f" )
+			VAR _co3 = SWITCH ( TRUE (), ISBLANK ( _v3 ) || ISBLANK ( _mi3 ) || ISBLANK ( _ma3 ), "#5c7791", _v3 >= _mi3 && _v3 <= _ma3, "#4ed15d", _v3 >= _mi3 * 0.9 && _v3 <= _ma3 * 1.1, "#feb825", "#f4353f" )
 			VAR _lg3 = MIN ( MAX ( DIVIDE ( _v3, _rf3 ), 0 ), 1.6 ) / 1.6 * 100
 			VAR _si3 = SWITCH ( _co3, "#4ed15d", "Dentro da meta", "#feb825", "Atenção", "#f4353f", "Fora da meta", "Sem leitura" )
 			VAR _f3 = IF ( _exatas, _ate, CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Pressão transmembrana (Bar)", 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) ) )
@@ -115,8 +115,8 @@ table 'Medidas HTML'
 			VAR _f6 = IF ( _exatas, _ate, CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Fluxo (LMH)", 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) ) )
 			VAR _itens =
 			    "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='8.4' cy='8.6' r='3.5'/><circle cx='15.8' cy='8.6' r='3'/><circle cx='12' cy='16.2' r='3.8'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Idade do Lodo</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>dias</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg1, "0" ) & "%;height:100%;background:" & _co1 & ";border-radius:12px'></div><div style='position:absolute;left:51.1%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>18 &#8211; 22</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;top:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Idade do Lodo</b><span style='font-size:18px;color:#93afc9'>dias</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co1 & "'>" & _si1 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f1 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f1, "dd/mm" ), FORMAT ( _f1 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f1, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>18 &#8211; 22</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf1 ) || ISBLANK ( _v1 ), "&#8212;", FORMAT ( DIVIDE ( _v1, _rf1 ), "0%" ) ) & " da meta</div></div></div></div></div>"
-			        & "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Alimento/Microorg.</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>g/g.d<sup>-1</sup></div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v2 ), "&#8212;", FORMAT ( _v2, "#,##0.00" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg2, "0" ) & "%;height:100%;background:" & _co2 & ";border-radius:12px'></div><div style='position:absolute;left:31.2%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>0,08 &#8211; 0,16</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;top:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Alimento/Microorg.</b><span style='font-size:18px;color:#93afc9'>g/g.d<sup>-1</sup></span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co2 & "'>" & _si2 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f2 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f2, "dd/mm" ), FORMAT ( _f2 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f2, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>0,08 &#8211; 0,16</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf2 ) || ISBLANK ( _v2 ), "&#8212;", FORMAT ( DIVIDE ( _v2, _rf2 ), "0%" ) ) & " da meta</div></div></div></div></div>"
-			        & "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3.6 17.4a9 9 0 1 1 16.8 0'/><path d='M12 17.4L16.6 9.6'/><circle cx='12' cy='17.4' r='1.6' fill='currentColor' stroke='none'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>TMP</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>bar</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v3 ), "&#8212;", FORMAT ( _v3, "#,##0.00" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg3, "0" ) & "%;height:100%;background:" & _co3 & ";border-radius:12px'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>&#8804; 0,60</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;top:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>TMP</b><span style='font-size:18px;color:#93afc9'>bar</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co3 & "'>" & _si3 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f3 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f3, "dd/mm" ), FORMAT ( _f3 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f3, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 0,60</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf3 ) || ISBLANK ( _v3 ), "&#8212;", FORMAT ( DIVIDE ( _v3, _rf3 ), "0%" ) ) & " da meta</div></div></div></div></div>"
+			        & "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Alimento/Microorg.</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>g/g.d<sup>-1</sup></div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v2 ), "&#8212;", FORMAT ( _v2, "#,##0.00" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg2, "0" ) & "%;height:100%;background:" & _co2 & ";border-radius:12px'></div><div style='position:absolute;left:50.0%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>0,08 &#8211; 0,10</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;top:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Alimento/Microorg.</b><span style='font-size:18px;color:#93afc9'>g/g.d<sup>-1</sup></span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co2 & "'>" & _si2 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f2 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f2, "dd/mm" ), FORMAT ( _f2 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f2, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>0,08 &#8211; 0,10</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf2 ) || ISBLANK ( _v2 ), "&#8212;", FORMAT ( DIVIDE ( _v2, _rf2 ), "0%" ) ) & " da meta</div></div></div></div></div>"
+			        & "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3.6 17.4a9 9 0 1 1 16.8 0'/><path d='M12 17.4L16.6 9.6'/><circle cx='12' cy='17.4' r='1.6' fill='currentColor' stroke='none'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>TMP</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>bar</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v3 ), "&#8212;", FORMAT ( _v3, "#,##0.00" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg3, "0" ) & "%;height:100%;background:" & _co3 & ";border-radius:12px'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>-0,6 &#8211; 0,6</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;top:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>TMP</b><span style='font-size:18px;color:#93afc9'>bar</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co3 & "'>" & _si3 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f3 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f3, "dd/mm" ), FORMAT ( _f3 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f3, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>-0,6 &#8211; 0,6</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf3 ) || ISBLANK ( _v3 ), "&#8212;", FORMAT ( DIVIDE ( _v3, _rf3 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			        & "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M4 4.6v14.8M8.7 4.6v14.8M12 4.6v14.8M15.3 4.6v14.8M20 4.6v14.8'/><path d='M2.6 4.6h18.8M2.6 19.4h18.8'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Permeabilidade</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>LMH/bar</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v4 ), "&#8212;", FORMAT ( _v4, "#,##0" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg4, "0" ) & "%;height:100%;background:" & _co4 & ";border-radius:12px'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>&#8805; 100</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;bottom:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Permeabilidade</b><span style='font-size:18px;color:#93afc9'>LMH/bar</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co4 & "'>" & _si4 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f4 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f4, "dd/mm" ), FORMAT ( _f4 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f4, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8805; 100</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf4 ) || ISBLANK ( _v4 ), "&#8212;", FORMAT ( DIVIDE ( _v4, _rf4 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			        & "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='6' cy='6' r='1.25' fill='currentColor' stroke='none'/><circle cx='12' cy='4.6' r='1.25' fill='currentColor' stroke='none'/><circle cx='18' cy='6' r='1.25' fill='currentColor' stroke='none'/><circle cx='4.6' cy='12' r='1.25' fill='currentColor' stroke='none'/><circle cx='12' cy='9.8' r='1.25' fill='currentColor' stroke='none'/><circle cx='19.4' cy='12' r='1.25' fill='currentColor' stroke='none'/><circle cx='6' cy='18' r='1.25' fill='currentColor' stroke='none'/><circle cx='12' cy='15.2' r='1.25' fill='currentColor' stroke='none'/><circle cx='18' cy='18' r='1.25' fill='currentColor' stroke='none'/><circle cx='9' cy='12.4' r='1.25' fill='currentColor' stroke='none'/><circle cx='15' cy='12.4' r='1.25' fill='currentColor' stroke='none'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Turbidez</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>NTU</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v5 ), "&#8212;", FORMAT ( _v5, "#,##0.00" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg5, "0" ) & "%;height:100%;background:" & _co5 & ";border-radius:12px'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>&#8804; 0,40</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;bottom:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Turbidez</b><span style='font-size:18px;color:#93afc9'>NTU</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co5 & "'>" & _si5 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f5 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f5, "dd/mm" ), FORMAT ( _f5 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f5, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 0,40</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf5 ) || ISBLANK ( _v5 ), "&#8212;", FORMAT ( DIVIDE ( _v5, _rf5 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			        & "<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;border-top:1px solid #102e4b'><div style='width:60px;height:60px;flex:none;border-radius:14px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='31' height='31' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M2.6 7.6c1.9-1.9 3.7-1.9 5.6 0s3.7 1.9 5.6 0 3.7-1.9 5.6 0'/><path d='M2.6 12.4c1.9-1.9 3.7-1.9 5.6 0s3.7 1.9 5.6 0 3.7-1.9 5.6 0'/><path d='M2.6 17.2c1.9-1.9 3.7-1.9 5.6 0s3.7 1.9 5.6 0 3.7-1.9 5.6 0'/></svg></div><div style='flex:1;min-width:0'><div style='font-size:19px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Fluxo</div><div style='font-size:17px;color:#93afc9;margin-top:2px'>LMH</div></div><div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:#ffffff;white-space:nowrap'>" & IF ( ISBLANK ( _v6 ), "&#8212;", FORMAT ( _v6, "#,##0.0" ) ) & "</div><div style='width:132px;flex:none'><div style='position:relative;height:24px;background:#123855;border-radius:12px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg6, "0" ) & "%;height:100%;background:" & _co6 & ";border-radius:12px'></div><div style='position:absolute;left:44.3%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div><div style='position:absolute;left:62.5%;top:-4px;height:32px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='width:96px;flex:none;text-align:left;line-height:1.22'><div style='font-size:17px;color:#93afc9'>Meta</div><div style='font-size:19px;font-weight:700;color:#dce9f7;white-space:nowrap'>17 &#8211; 24</div></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;bottom:100%;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Fluxo</b><span style='font-size:18px;color:#93afc9'>LMH</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co6 & "'>" & _si6 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f6 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f6, "dd/mm" ), FORMAT ( _f6 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f6, "dd/mm" ) ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>17 &#8211; 24</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf6 ) || ISBLANK ( _v6 ), "&#8212;", FORMAT ( DIVIDE ( _v6, _rf6 ), "0%" ) ) & " da meta</div></div></div></div></div>"
@@ -183,7 +183,7 @@ table 'Medidas HTML'
 			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
 			VAR _v1 = [Químicos Período]
 			VAR _mi1 = BLANK ()
-			VAR _ma1 = 0.12
+			VAR _ma1 = 0.14
 			VAR _rf1 = _ma1
 			VAR _co1 = SWITCH ( TRUE (), ISBLANK ( _v1 ) || ISBLANK ( _rf1 ), "#5c7791", _v1 <= _rf1, "#4ed15d", _v1 <= _rf1 * 1.1, "#feb825", "#f4353f" )
 			VAR _lg1 = MIN ( MAX ( DIVIDE ( _v1, _rf1 ), 0 ), 1.6 ) / 1.6 * 100
@@ -216,10 +216,10 @@ table 'Medidas HTML'
 			VAR _dl3 = DIVIDE ( _v3 - _an3, _an3 )
 			VAR _v4 = [Energia - Biológico Período]
 			VAR _mi4 = BLANK ()
-			VAR _ma4 = BLANK ()
+			VAR _ma4 = 6.2
 			VAR _rf4 = _ma4
 			VAR _co4 = SWITCH ( TRUE (), ISBLANK ( _v4 ) || ISBLANK ( _rf4 ), "#5c7791", _v4 <= _rf4, "#4ed15d", _v4 <= _rf4 * 1.1, "#feb825", "#f4353f" )
-			VAR _lg4 = MIN ( MAX ( DIVIDE ( _v4, BLANK () ), 0 ), 1.0 ) / 1.0 * 100
+			VAR _lg4 = MIN ( MAX ( DIVIDE ( _v4, _rf4 ), 0 ), 1.6 ) / 1.6 * 100
 			VAR _si4 = SWITCH ( _co4, "#4ed15d", "Dentro da meta", "#feb825", "Atenção", "#f4353f", "Fora da meta", "Sem leitura" )
 			VAR _f4 = IF ( _exatas, _ate, CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Energia - Biológico (KWh/kg NH3 rem)", 'Dados BI'[Valor] > 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) ) )
 			VAR _an4 = [Energia - Biológico Período Anterior]
@@ -227,7 +227,7 @@ table 'Medidas HTML'
 			VAR _dl4 = DIVIDE ( _v4 - _an4, _an4 )
 			VAR _v5 = [Coagulante Período]
 			VAR _mi5 = BLANK ()
-			VAR _ma5 = 17.0
+			VAR _ma5 = 14.8
 			VAR _rf5 = _ma5
 			VAR _co5 = SWITCH ( TRUE (), ISBLANK ( _v5 ) || ISBLANK ( _rf5 ), "#5c7791", _v5 <= _rf5, "#4ed15d", _v5 <= _rf5 * 1.1, "#feb825", "#f4353f" )
 			VAR _lg5 = MIN ( MAX ( DIVIDE ( _v5, _rf5 ), 0 ), 1.6 ) / 1.6 * 100
@@ -237,11 +237,11 @@ table 'Medidas HTML'
 			VAR _te5 = NOT ISBLANK ( _v5 ) && NOT ISBLANK ( _an5 ) && _an5 <> 0
 			VAR _dl5 = DIVIDE ( _v5 - _an5, _an5 )
 			VAR _itens =
-			    "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M9.4 2.8h5.2M10.3 2.8v6.1L5 18.6a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5.3-9.7V2.8'/><path d='M7.2 15.4h9.6'/><circle cx='10' cy='18' r='0.9' fill='currentColor' stroke='none'/><circle cx='13.4' cy='18.6' r='0.9' fill='currentColor' stroke='none'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Químicos</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>kg/m³</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.00" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te1, "#5c7791", IF ( _dl1 < 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te1, IF ( _dl1 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te1, FORMAT ( _dl1, "+0.0%;-0.0%" ), "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg1, "0" ) & "%;height:100%;background:" & _co1 & ";border-radius:10px'></div><div style='position:absolute;left:62.5%;top:-4px;height:28px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Meta &#8804; 0,12</span><span style='margin-left:auto;padding-left:8px'><b style='font-size:17px;color:#ffffff'>" & IF ( ISBLANK ( _rf1 ) || ISBLANK ( _v1 ), "&#8212;", FORMAT ( DIVIDE ( _v1, _rf1 ), "0%" ) ) & "</b> da meta</span></div><div class='dc' style='position:absolute;top:0;left:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Químicos</b><span style='font-size:18px;color:#93afc9'>kg/m³</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co1 & "'>" & _si1 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f1 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f1, "dd/mm" ), FORMAT ( _f1 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f1, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.00" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f1 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f1 - _tamanho, "dd/mm" ), FORMAT ( _f1 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f1 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an1 ), "&#8212;", FORMAT ( _an1, "#,##0.00" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 0,12</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf1 ) || ISBLANK ( _v1 ), "&#8212;", FORMAT ( DIVIDE ( _v1, _rf1 ), "0%" ) ) & " da meta</div></div></div></div></div>"
+			    "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M9.4 2.8h5.2M10.3 2.8v6.1L5 18.6a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5.3-9.7V2.8'/><path d='M7.2 15.4h9.6'/><circle cx='10' cy='18' r='0.9' fill='currentColor' stroke='none'/><circle cx='13.4' cy='18.6' r='0.9' fill='currentColor' stroke='none'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Químicos</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>kg/m³</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.00" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te1, "#5c7791", IF ( _dl1 < 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te1, IF ( _dl1 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te1, FORMAT ( _dl1, "+0.0%;-0.0%" ), "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg1, "0" ) & "%;height:100%;background:" & _co1 & ";border-radius:10px'></div><div style='position:absolute;left:62.5%;top:-4px;height:28px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Meta &#8804; 0,14</span><span style='margin-left:auto;padding-left:8px'><b style='font-size:17px;color:#ffffff'>" & IF ( ISBLANK ( _rf1 ) || ISBLANK ( _v1 ), "&#8212;", FORMAT ( DIVIDE ( _v1, _rf1 ), "0%" ) ) & "</b> da meta</span></div><div class='dc' style='position:absolute;top:0;left:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Químicos</b><span style='font-size:18px;color:#93afc9'>kg/m³</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co1 & "'>" & _si1 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f1 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f1, "dd/mm" ), FORMAT ( _f1 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f1, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.00" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f1 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f1 - _tamanho, "dd/mm" ), FORMAT ( _f1 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f1 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an1 ), "&#8212;", FORMAT ( _an1, "#,##0.00" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 0,14</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf1 ) || ISBLANK ( _v1 ), "&#8212;", FORMAT ( DIVIDE ( _v1, _rf1 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			        & "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M13.4 2.5L4.8 13.4h5.6l-.8 8.1 8.6-10.9h-5.6z' fill='currentColor' stroke='none'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Energia</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>kWh/m³</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v2 ), "&#8212;", FORMAT ( _v2, "#,##0.00" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te2, "#5c7791", IF ( _dl2 < 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te2, IF ( _dl2 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te2, FORMAT ( _dl2, "+0.0%;-0.0%" ), "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg2, "0" ) & "%;height:100%;background:" & _co2 & ";border-radius:10px'></div><div style='position:absolute;left:62.5%;top:-4px;height:28px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Meta &#8804; 0,98</span><span style='margin-left:auto;padding-left:8px'><b style='font-size:17px;color:#ffffff'>" & IF ( ISBLANK ( _rf2 ) || ISBLANK ( _v2 ), "&#8212;", FORMAT ( DIVIDE ( _v2, _rf2 ), "0%" ) ) & "</b> da meta</span></div><div class='dc' style='position:absolute;top:0;left:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Energia</b><span style='font-size:18px;color:#93afc9'>kWh/m³</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co2 & "'>" & _si2 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f2 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f2, "dd/mm" ), FORMAT ( _f2 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f2, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v2 ), "&#8212;", FORMAT ( _v2, "#,##0.00" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f2 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f2 - _tamanho, "dd/mm" ), FORMAT ( _f2 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f2 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an2 ), "&#8212;", FORMAT ( _an2, "#,##0.00" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 0,98</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf2 ) || ISBLANK ( _v2 ), "&#8212;", FORMAT ( DIVIDE ( _v2, _rf2 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			        & "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3.1'/><path d='M12 2.6v2.1M12 19.3v2.1M21.4 12h-2.1M4.7 12H2.6M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5M18.6 18.6l-1.5-1.5M6.9 6.9L5.4 5.4'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Energia OR</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>kWh/m³</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v3 ), "&#8212;", FORMAT ( _v3, "#,##0.00" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te3, "#5c7791", IF ( _dl3 < 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te3, IF ( _dl3 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te3, FORMAT ( _dl3, "+0.0%;-0.0%" ), "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg3, "0" ) & "%;height:100%;background:" & _co3 & ";border-radius:10px'></div><div style='position:absolute;left:62.5%;top:-4px;height:28px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Meta &#8804; 0,50</span><span style='margin-left:auto;padding-left:8px'><b style='font-size:17px;color:#ffffff'>" & IF ( ISBLANK ( _rf3 ) || ISBLANK ( _v3 ), "&#8212;", FORMAT ( DIVIDE ( _v3, _rf3 ), "0%" ) ) & "</b> da meta</span></div><div class='dc' style='position:absolute;top:0;left:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Energia OR</b><span style='font-size:18px;color:#93afc9'>kWh/m³</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co3 & "'>" & _si3 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f3 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f3, "dd/mm" ), FORMAT ( _f3 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f3, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v3 ), "&#8212;", FORMAT ( _v3, "#,##0.00" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f3 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f3 - _tamanho, "dd/mm" ), FORMAT ( _f3 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f3 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an3 ), "&#8212;", FORMAT ( _an3, "#,##0.00" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 0,50</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf3 ) || ISBLANK ( _v3 ), "&#8212;", FORMAT ( DIVIDE ( _v3, _rf3 ), "0%" ) ) & " da meta</div></div></div></div></div>"
-			        & "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='2.2'/><path d='M12 9.8c0-3.6.9-6.4 3.4-6.4 2 0 2.8 2.4 1.2 4.3-1.2 1.4-2.9 2.1-4.6 2.1z'/><path d='M14.2 12c3.6 0 6.4.9 6.4 3.4 0 2-2.4 2.8-4.3 1.2-1.4-1.2-2.1-2.9-2.1-4.6z'/><path d='M9.8 12c-3.6 0-6.4-.9-6.4-3.4 0-2 2.4-2.8 4.3-1.2 1.4 1.2 2.1 2.9 2.1 4.6z'/><path d='M12 14.2c0 3.6-.9 6.4-3.4 6.4-2 0-2.8-2.4-1.2-4.3 1.2-1.4 2.9-2.1 4.6-2.1z'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Energia - Biológico</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>kWh/kg NH3 rem</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v4 ), "&#8212;", FORMAT ( _v4, "#,##0.0" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te4, "#5c7791", IF ( _dl4 < 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te4, IF ( _dl4 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te4, FORMAT ( _dl4, "+0.0%;-0.0%" ), "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='height:20px;border:1px dashed #2a5f78;border-radius:10px'></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Sem meta definida</span><span style='margin-left:auto;padding-left:8px'></span></div><div class='dc' style='position:absolute;top:0;right:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Energia - Biológico</b><span style='font-size:18px;color:#93afc9'>kWh/kg NH3 rem</span></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f4 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f4, "dd/mm" ), FORMAT ( _f4 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f4, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v4 ), "&#8212;", FORMAT ( _v4, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f4 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f4 - _tamanho, "dd/mm" ), FORMAT ( _f4 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f4 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an4 ), "&#8212;", FORMAT ( _an4, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>sem meta</div></div></div></div></div>"
-			        & "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='5.2' r='2.3'/><circle cx='5.2' cy='17' r='2.3'/><circle cx='18.8' cy='17' r='2.3'/><path d='M10.8 7.2L6.4 14.9M13.2 7.2l4.4 7.7M7.5 17h9'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Coagulante</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>gPAC/gP rem</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v5 ), "&#8212;", FORMAT ( _v5, "#,##0.0" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te5, "#5c7791", IF ( _dl5 < 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te5, IF ( _dl5 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te5, FORMAT ( _dl5, "+0.0%;-0.0%" ), "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg5, "0" ) & "%;height:100%;background:" & _co5 & ";border-radius:10px'></div><div style='position:absolute;left:62.5%;top:-4px;height:28px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Meta &#8804; 17,0</span><span style='margin-left:auto;padding-left:8px'><b style='font-size:17px;color:#ffffff'>" & IF ( ISBLANK ( _rf5 ) || ISBLANK ( _v5 ), "&#8212;", FORMAT ( DIVIDE ( _v5, _rf5 ), "0%" ) ) & "</b> da meta</span></div><div class='dc' style='position:absolute;top:0;right:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Coagulante</b><span style='font-size:18px;color:#93afc9'>gPAC/gP rem</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co5 & "'>" & _si5 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f5 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f5, "dd/mm" ), FORMAT ( _f5 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f5, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v5 ), "&#8212;", FORMAT ( _v5, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f5 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f5 - _tamanho, "dd/mm" ), FORMAT ( _f5 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f5 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an5 ), "&#8212;", FORMAT ( _an5, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 17,0</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf5 ) || ISBLANK ( _v5 ), "&#8212;", FORMAT ( DIVIDE ( _v5, _rf5 ), "0%" ) ) & " da meta</div></div></div></div></div>"
+			        & "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='2.2'/><path d='M12 9.8c0-3.6.9-6.4 3.4-6.4 2 0 2.8 2.4 1.2 4.3-1.2 1.4-2.9 2.1-4.6 2.1z'/><path d='M14.2 12c3.6 0 6.4.9 6.4 3.4 0 2-2.4 2.8-4.3 1.2-1.4-1.2-2.1-2.9-2.1-4.6z'/><path d='M9.8 12c-3.6 0-6.4-.9-6.4-3.4 0-2 2.4-2.8 4.3-1.2 1.4 1.2 2.1 2.9 2.1 4.6z'/><path d='M12 14.2c0 3.6-.9 6.4-3.4 6.4-2 0-2.8-2.4-1.2-4.3 1.2-1.4 2.9-2.1 4.6-2.1z'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Energia - Biológico</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>kWh/kg NH3 rem</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v4 ), "&#8212;", FORMAT ( _v4, "#,##0.0" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te4, "#5c7791", IF ( _dl4 < 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te4, IF ( _dl4 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te4, FORMAT ( _dl4, "+0.0%;-0.0%" ), "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg4, "0" ) & "%;height:100%;background:" & _co4 & ";border-radius:10px'></div><div style='position:absolute;left:62.5%;top:-4px;height:28px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Meta &#8804; 6,2</span><span style='margin-left:auto;padding-left:8px'><b style='font-size:17px;color:#ffffff'>" & IF ( ISBLANK ( _rf4 ) || ISBLANK ( _v4 ), "&#8212;", FORMAT ( DIVIDE ( _v4, _rf4 ), "0%" ) ) & "</b> da meta</span></div><div class='dc' style='position:absolute;top:0;right:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Energia - Biológico</b><span style='font-size:18px;color:#93afc9'>kWh/kg NH3 rem</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co4 & "'>" & _si4 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f4 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f4, "dd/mm" ), FORMAT ( _f4 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f4, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v4 ), "&#8212;", FORMAT ( _v4, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f4 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f4 - _tamanho, "dd/mm" ), FORMAT ( _f4 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f4 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an4 ), "&#8212;", FORMAT ( _an4, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 6,2</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf4 ) || ISBLANK ( _v4 ), "&#8212;", FORMAT ( DIVIDE ( _v4, _rf4 ), "0%" ) ) & " da meta</div></div></div></div></div>"
+			        & "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='5.2' r='2.3'/><circle cx='5.2' cy='17' r='2.3'/><circle cx='18.8' cy='17' r='2.3'/><path d='M10.8 7.2L6.4 14.9M13.2 7.2l4.4 7.7M7.5 17h9'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Coagulante</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>gPAC/gP rem</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v5 ), "&#8212;", FORMAT ( _v5, "#,##0.0" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te5, "#5c7791", IF ( _dl5 < 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te5, IF ( _dl5 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te5, FORMAT ( _dl5, "+0.0%;-0.0%" ), "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg5, "0" ) & "%;height:100%;background:" & _co5 & ";border-radius:10px'></div><div style='position:absolute;left:62.5%;top:-4px;height:28px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Meta &#8804; 14,8</span><span style='margin-left:auto;padding-left:8px'><b style='font-size:17px;color:#ffffff'>" & IF ( ISBLANK ( _rf5 ) || ISBLANK ( _v5 ), "&#8212;", FORMAT ( DIVIDE ( _v5, _rf5 ), "0%" ) ) & "</b> da meta</span></div><div class='dc' style='position:absolute;top:0;right:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Coagulante</b><span style='font-size:18px;color:#93afc9'>gPAC/gP rem</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co5 & "'>" & _si5 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f5 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f5, "dd/mm" ), FORMAT ( _f5 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f5, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v5 ), "&#8212;", FORMAT ( _v5, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f5 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f5 - _tamanho, "dd/mm" ), FORMAT ( _f5 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f5 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an5 ), "&#8212;", FORMAT ( _an5, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 14,8</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf5 ) || ISBLANK ( _v5 ), "&#8212;", FORMAT ( DIVIDE ( _v5, _rf5 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			RETURN
 			    "<style>html,body{margin:0;padding:0;height:100%;overflow:hidden}*{box-sizing:border-box}</style><style>.dc{display:none}.ind{cursor:help}.ind:hover{box-shadow:inset 0 0 0 1px #2f79ad}.ind:hover>.dc{display:block}</style><div style='font-family:Segoe UI,sans-serif;position:relative;height:100vh;width:100%;display:flex;flex-direction:column;gap:5px'><div style='height:62px;flex:none;border-radius:10px;background:linear-gradient(90deg,#0a6a62 0%,#064b47 48%,#05282f 100%);border:1px solid #2a6ca8;display:flex;align-items:center;gap:14px;padding:0 18px'><span style='color:#3ddc84;display:flex'><svg viewBox='0 0 24 24' width='34' height='34' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M20 4c0 8.3-4.2 12.4-10.4 12.4A5.6 5.6 0 0 1 4 10.8C4 5.6 9.6 4 20 4z'/><path d='M4.6 19.4C7 15 11 11.6 16.2 9.6'/></svg></span><span style='color:#4fe3dd;display:flex'><svg viewBox='0 0 24 24' width='34' height='34' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M13.4 2.5L4.8 13.4h5.6l-.8 8.1 8.6-10.9h-5.6z' fill='currentColor' stroke='none'/></svg></span><span style='font-size:27px;font-weight:700;color:#ffffff;letter-spacing:0.8px;white-space:nowrap'>CONSUMO DE QUÍMICOS E ENERGIA</span><span style='margin-left:34px;font-size:16px;color:#9dbbd8;font-weight:400;white-space:nowrap'>Consumos específicos</span></div><div style='flex:1;min-height:0;display:flex;gap:9px;padding:11px;background:#001f3a;border:1px solid #143d5c;border-radius:10px'>" & _itens & "</div></div>"
 			```
@@ -267,10 +267,10 @@ table 'Medidas HTML'
 			VAR _dl1 = DIVIDE ( _v1 - _an1, _an1 )
 			VAR _v2 = [Blend Período]
 			VAR _mi2 = BLANK ()
-			VAR _ma2 = BLANK ()
+			VAR _ma2 = 30.0
 			VAR _rf2 = _ma2
 			VAR _co2 = SWITCH ( TRUE (), ISBLANK ( _v2 ) || ISBLANK ( _rf2 ), "#5c7791", _v2 <= _rf2, "#4ed15d", _v2 <= _rf2 * 1.1, "#feb825", "#f4353f" )
-			VAR _lg2 = MIN ( MAX ( DIVIDE ( _v2, 100.0 ), 0 ), 1.0 ) / 1.0 * 100
+			VAR _lg2 = MIN ( MAX ( DIVIDE ( _v2, _rf2 ), 0 ), 1.6 ) / 1.6 * 100
 			VAR _si2 = SWITCH ( _co2, "#4ed15d", "Dentro da meta", "#feb825", "Atenção", "#f4353f", "Fora da meta", "Sem leitura" )
 			VAR _f2 = IF ( _exatas, _ate, CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Blend %", 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) ) )
 			VAR _an2 = [Blend Período Anterior]
@@ -289,7 +289,7 @@ table 'Medidas HTML'
 			VAR _dl3 = _v3 - _an3
 			VAR _itens =
 			    "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M2.6 8.4h7.2a2.6 2.6 0 0 1 2.6 2.6v2a2.6 2.6 0 0 0 2.6 2.6h6.4'/><path d='M18.6 12.8l2.8 2.8-2.8 2.8M2.6 5.6v5.6'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Clientes</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>L/s</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.0" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te1, "#5c7791", IF ( _dl1 > 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te1, IF ( _dl1 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te1, FORMAT ( _dl1, "+0.0%;-0.0%" ), "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg1, "0" ) & "%;height:100%;background:" & _co1 & ";border-radius:10px'></div><div style='position:absolute;left:62.5%;top:-4px;height:28px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Meta &#8805; 311,9</span><span style='margin-left:auto;padding-left:8px'><b style='font-size:17px;color:#ffffff'>" & IF ( ISBLANK ( _rf1 ) || ISBLANK ( _v1 ), "&#8212;", FORMAT ( DIVIDE ( _v1, _rf1 ), "0%" ) ) & "</b> da meta</span></div><div class='dc' style='position:absolute;top:0;left:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Clientes</b><span style='font-size:18px;color:#93afc9'>L/s</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co1 & "'>" & _si1 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f1 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f1, "dd/mm" ), FORMAT ( _f1 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f1, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f1 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f1 - _tamanho, "dd/mm" ), FORMAT ( _f1 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f1 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an1 ), "&#8212;", FORMAT ( _an1, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8805; 311,9</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf1 ) || ISBLANK ( _v1 ), "&#8212;", FORMAT ( DIVIDE ( _v1, _rf1 ), "0%" ) ) & " da meta</div></div></div></div></div>"
-			        & "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M9.4 2.8h5.2M10.3 2.8v6.1L5 18.6a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5.3-9.7V2.8'/><path d='M7.2 15.4h9.6'/><circle cx='10' cy='18' r='0.9' fill='currentColor' stroke='none'/><circle cx='13.4' cy='18.6' r='0.9' fill='currentColor' stroke='none'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Blend</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>%</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v2 ), "&#8212;", FORMAT ( _v2, "#,##0.0" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te2, "#5c7791", IF ( _dl2 < 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te2, IF ( _dl2 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te2, FORMAT ( _dl2, "+0.0;-0.0" ) & " p.p.", "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg2, "0" ) & "%;height:100%;background:#4a9eff;border-radius:10px'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Sem meta</span><span style='margin-left:auto;padding-left:8px'>barra: 0 a 100%</span></div><div class='dc' style='position:absolute;top:0;left:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Blend</b><span style='font-size:18px;color:#93afc9'>%</span></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f2 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f2, "dd/mm" ), FORMAT ( _f2 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f2, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v2 ), "&#8212;", FORMAT ( _v2, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f2 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f2 - _tamanho, "dd/mm" ), FORMAT ( _f2 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f2 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an2 ), "&#8212;", FORMAT ( _an2, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>sem meta</div></div></div></div></div>"
+			        & "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M9.4 2.8h5.2M10.3 2.8v6.1L5 18.6a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5.3-9.7V2.8'/><path d='M7.2 15.4h9.6'/><circle cx='10' cy='18' r='0.9' fill='currentColor' stroke='none'/><circle cx='13.4' cy='18.6' r='0.9' fill='currentColor' stroke='none'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Blend</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>%</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v2 ), "&#8212;", FORMAT ( _v2, "#,##0.0" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:#5c7791;white-space:nowrap'>" & IF ( _te2, IF ( _dl2 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te2, FORMAT ( _dl2, "+0.0;-0.0" ) & " p.p.", "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg2, "0" ) & "%;height:100%;background:" & _co2 & ";border-radius:10px'></div><div style='position:absolute;left:62.5%;top:-4px;height:28px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Meta &#8804; 30,0</span><span style='margin-left:auto;padding-left:8px'><b style='font-size:17px;color:#ffffff'>" & IF ( ISBLANK ( _rf2 ) || ISBLANK ( _v2 ), "&#8212;", FORMAT ( DIVIDE ( _v2, _rf2 ), "0%" ) ) & "</b> da meta</span></div><div class='dc' style='position:absolute;top:0;left:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Blend</b><span style='font-size:18px;color:#93afc9'>%</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co2 & "'>" & _si2 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f2 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f2, "dd/mm" ), FORMAT ( _f2 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f2, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v2 ), "&#8212;", FORMAT ( _v2, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f2 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f2 - _tamanho, "dd/mm" ), FORMAT ( _f2 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f2 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an2 ), "&#8212;", FORMAT ( _an2, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 30,0</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf2 ) || ISBLANK ( _v2 ), "&#8212;", FORMAT ( DIVIDE ( _v2, _rf2 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			        & "<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:#0b2740;border:1px solid #1b4a71;border-radius:10px;padding:13px 12px 12px 12px'><div style='display:flex;align-items:center;gap:11px'><div style='width:44px;height:44px;flex:none;border-radius:11px;background:#0f3c66;border:1px solid #1c5285;color:#dce9f7;display:flex;align-items:center;justify-content:center'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3c3.4 4 5.5 6.6 5.5 9.3A5.5 5.5 0 0 1 6.5 12.3C6.5 9.6 8.6 7 12 3z'/></svg></div><div style='min-width:0'><div style='font-size:16px;font-weight:600;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Perdas</div><div style='font-size:16px;color:#93afc9;margin-top:1px;white-space:nowrap'>%</div></div></div><div style='flex:1'></div><div style='display:flex;align-items:flex-end;gap:6px'><div style='font-size:38px;font-weight:700;color:#ffffff;line-height:1;white-space:nowrap'>" & IF ( ISBLANK ( _v3 ), "&#8212;", FORMAT ( _v3, "#,##0.0" ) ) & "</div><div style='margin-left:auto;text-align:right'><div style='font-size:18px;font-weight:700;color:" & IF ( NOT _te3, "#5c7791", IF ( _dl3 < 0, "#4ed15d", "#f4353f" ) ) & ";white-space:nowrap'>" & IF ( _te3, IF ( _dl3 >= 0, "&#9650;", "&#9660;" ), "" ) & " " & IF ( _te3, FORMAT ( _dl3, "+0.0;-0.0" ) & " p.p.", "&#8212;" ) & "</div><div style='font-size:15px;color:#93afc9;margin-top:2px'>&#916; Per.</div></div></div><div style='margin-top:12px'><div style='position:relative;height:20px;background:#123855;border-radius:10px;border:1px solid #16375a'><div style='width:" & FORMAT ( _lg3, "0" ) & "%;height:100%;background:" & _co3 & ";border-radius:10px'></div><div style='position:absolute;left:62.5%;top:-4px;height:28px;border-left:2px dashed rgba(255,255,255,0.92)'></div></div></div><div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;line-height:24px;color:#93afc9;white-space:nowrap'><span>Meta &#8804; 18,0</span><span style='margin-left:auto;padding-left:8px'><b style='font-size:17px;color:#ffffff'>" & IF ( ISBLANK ( _rf3 ) || ISBLANK ( _v3 ), "&#8212;", FORMAT ( DIVIDE ( _v3, _rf3 ), "0%" ) ) & "</b> da meta</span></div><div class='dc' style='position:absolute;top:0;right:0;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #245b7c;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#ffffff'>Perdas</b><span style='font-size:18px;color:#93afc9'>%</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _co3 & "'>" & _si3 & "</b></div><div style='display:flex;gap:36px;margin-top:7px'><div><div style='font-size:16px;color:#93afc9'>Período exibido</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f3 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f3, "dd/mm" ), FORMAT ( _f3 - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f3, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _v3 ), "&#8212;", FORMAT ( _v3, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Período anterior</div><div style='font-size:25px;font-weight:700;color:#ffffff'>" & IF ( ISBLANK ( _f3 ), "&#8212;", IF ( _tamanho = 1, FORMAT ( _f3 - _tamanho, "dd/mm" ), FORMAT ( _f3 - _tamanho - _tamanho + 1, "dd/mm" ) & " a " & FORMAT ( _f3 - _tamanho, "dd/mm" ) ) ) & "</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _an3 ), "&#8212;", FORMAT ( _an3, "#,##0.0" ) ) & "</div></div><div><div style='font-size:16px;color:#93afc9'>Meta</div><div style='font-size:25px;font-weight:700;color:#ffffff'>&#8804; 18,0</div><div style='font-size:21px;font-weight:600;color:#dce9f7'>" & IF ( ISBLANK ( _rf3 ) || ISBLANK ( _v3 ), "&#8212;", FORMAT ( DIVIDE ( _v3, _rf3 ), "0%" ) ) & " da meta</div></div></div></div></div>"
 			RETURN
 			    "<style>html,body{margin:0;padding:0;height:100%;overflow:hidden}*{box-sizing:border-box}</style><style>.dc{display:none}.ind{cursor:help}.ind:hover{box-shadow:inset 0 0 0 1px #2f79ad}.ind:hover>.dc{display:block}</style><div style='font-family:Segoe UI,sans-serif;position:relative;height:100vh;width:100%;display:flex;flex-direction:column;gap:5px'><div style='height:62px;flex:none;border-radius:10px;background:linear-gradient(90deg,#1a5a96 0%,#0d3a68 46%,#071f38 100%);border:1px solid #2a6ca8;display:flex;align-items:center;gap:14px;padding:0 18px'><span style='color:#5fb4f5;display:flex'><svg viewBox='0 0 24 24' width='34' height='34' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3c3.4 4 5.5 6.6 5.5 9.3A5.5 5.5 0 0 1 6.5 12.3C6.5 9.6 8.6 7 12 3z'/></svg></span><span style='font-size:27px;font-weight:700;color:#ffffff;letter-spacing:0.8px;white-space:nowrap'>VOLUMES</span><span style='margin-left:auto;padding-left:14px;font-size:16px;color:#9dbbd8;font-weight:400;white-space:nowrap'>Distribuição e balanço hídrico</span></div><div style='flex:1;min-height:0;display:flex;gap:9px;padding:11px;background:#001f3a;border:1px solid #143d5c;border-radius:10px'>" & _itens & "</div></div>"
@@ -368,6 +368,31 @@ table 'Medidas HTML'
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: f6251bd4-4e90-5030-b75c-927f06d82ba2
 
+	/// Retrolavagens: média simples do período anterior ao de [Retrolavagens Período], com o mesmo tamanho, coluna 'Nº retrolayagens disco ( ciclos/d)' da planilha Dados BI. Zero conta como leitura.
+	measure 'Retrolavagens Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Nº retrolayagens disco ( ciclos/d)",
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "Nº retrolayagens disco ( ciclos/d)",
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 7f0fa0d7-54b6-5885-abca-d69db04afed2
+
 	/// DQO: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'DQO (mg/L)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'DQO Período' = ```
 			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
@@ -394,6 +419,33 @@ table 'Medidas HTML'
 		formatString: #,0
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: eed6ff4a-7fd3-5ea3-bfca-c26bd8b824bd
+
+	/// DQO: média simples do período anterior ao de [DQO Período], com o mesmo tamanho, coluna 'DQO (mg/L)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'DQO Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "DQO (mg/L)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "DQO (mg/L)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: a13a3183-0a2b-5168-a226-962771e62922
 
 	/// NH3: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'NH3 (mg/L)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'NH3 Período' = ```
@@ -422,6 +474,33 @@ table 'Medidas HTML'
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: e69dac95-63c4-5c82-97bd-02a7673f2586
 
+	/// NH3: média simples do período anterior ao de [NH3 Período], com o mesmo tamanho, coluna 'NH3 (mg/L)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'NH3 Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "NH3 (mg/L)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "NH3 (mg/L)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0.0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 92e14114-b725-5cd7-984f-f7d0ec98bccc
+
 	/// Condutividade: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'Condutividade' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'Condutividade Período' = ```
 			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
@@ -448,6 +527,33 @@ table 'Medidas HTML'
 		formatString: #,0
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: 1b886021-03ef-5ae7-95e5-6f881958086a
+
+	/// Condutividade: média simples do período anterior ao de [Condutividade Período], com o mesmo tamanho, coluna 'Condutividade' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'Condutividade Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Condutividade",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "Condutividade",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 71890964-3393-585b-9921-a42880692978
 
 	/// Dureza: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'Dureza (mg/L)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'Dureza Período' = ```
@@ -476,6 +582,33 @@ table 'Medidas HTML'
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: b6b9aac2-4b87-500e-8aaf-03f4a9482716
 
+	/// Dureza: média simples do período anterior ao de [Dureza Período], com o mesmo tamanho, coluna 'Dureza (mg/L)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'Dureza Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Dureza (mg/L)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "Dureza (mg/L)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 37299558-3646-556f-a137-4a4726a154f8
+
 	/// Idade do Lodo: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'Idade do lodo (dias)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'Idade do Lodo Período' = ```
 			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
@@ -502,6 +635,33 @@ table 'Medidas HTML'
 		formatString: #,0
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: ab5e21f8-aa67-5053-ab4b-ad3cca6e113d
+
+	/// Idade do Lodo: média simples do período anterior ao de [Idade do Lodo Período], com o mesmo tamanho, coluna 'Idade do lodo (dias)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'Idade do Lodo Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Idade do lodo (dias)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "Idade do lodo (dias)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 31a15dc0-464d-5818-adb3-adc1588e9c74
 
 	/// Alimento/Microorg.: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'Alimento/ Microorg (g/g.d-¹)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'Alimento/Microorg. Período' = ```
@@ -530,6 +690,33 @@ table 'Medidas HTML'
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: becb901a-a1b0-5621-8ad3-3283f7110e61
 
+	/// Alimento/Microorg.: média simples do período anterior ao de [Alimento/Microorg. Período], com o mesmo tamanho, coluna 'Alimento/ Microorg (g/g.d-¹)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'Alimento/Microorg. Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Alimento/ Microorg (g/g.d-¹)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "Alimento/ Microorg (g/g.d-¹)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0.00
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 5c835c80-91e1-5377-a120-39e9b6c20efa
+
 	/// TMP: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'Pressão transmembrana (Bar)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'TMP Período' = ```
 			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
@@ -556,6 +743,33 @@ table 'Medidas HTML'
 		formatString: #,0.00
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: 35c31f72-dee8-53e8-9af4-cd00d25588ba
+
+	/// TMP: média simples do período anterior ao de [TMP Período], com o mesmo tamanho, coluna 'Pressão transmembrana (Bar)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'TMP Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Pressão transmembrana (Bar)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "Pressão transmembrana (Bar)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0.00
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 2f40892e-26b7-5167-b4d1-0f51081b9df2
 
 	/// Permeabilidade: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'Permeabilidade (LMH/bar)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'Permeabilidade Período' = ```
@@ -584,6 +798,33 @@ table 'Medidas HTML'
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: df971bfd-c81c-5f91-8335-1416c55a07c3
 
+	/// Permeabilidade: média simples do período anterior ao de [Permeabilidade Período], com o mesmo tamanho, coluna 'Permeabilidade (LMH/bar)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'Permeabilidade Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Permeabilidade (LMH/bar)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "Permeabilidade (LMH/bar)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 2672a614-6851-5de2-bd44-c0cd8e2d60cb
+
 	/// Turbidez: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'Turbidez (NTU)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'Turbidez Período' = ```
 			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
@@ -610,6 +851,33 @@ table 'Medidas HTML'
 		formatString: #,0.00
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: 256c7758-e05d-58a6-a247-69ce7c4ba76e
+
+	/// Turbidez: média simples do período anterior ao de [Turbidez Período], com o mesmo tamanho, coluna 'Turbidez (NTU)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'Turbidez Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Turbidez (NTU)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "Turbidez (NTU)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0.00
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: feeae2e7-fd26-5305-8aa8-0af577ac8a8e
 
 	/// Fluxo: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'Fluxo (LMH)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'Fluxo Período' = ```
@@ -638,6 +906,33 @@ table 'Medidas HTML'
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: 448f695c-d8dc-5212-8cc7-71026715937d
 
+	/// Fluxo: média simples do período anterior ao de [Fluxo Período], com o mesmo tamanho, coluna 'Fluxo (LMH)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'Fluxo Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Fluxo (LMH)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "Fluxo (LMH)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0.0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 5403b2b0-8981-518f-bd55-88e63547b892
+
 	/// SDI: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'SDI' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'SDI Período' = ```
 			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
@@ -664,6 +959,33 @@ table 'Medidas HTML'
 		formatString: #,0.0
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: 9f623e2e-7433-57ce-9a2e-2d1710346209
+
+	/// SDI: média simples do período anterior ao de [SDI Período], com o mesmo tamanho, coluna 'SDI' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'SDI Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "SDI",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "SDI",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0.0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 1b565442-380d-5215-9ec4-b6d09bb7e147
 
 	/// dP Skid 1: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'dP Skid 1 (bar)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'dP Skid 1 Período' = ```
@@ -692,6 +1014,33 @@ table 'Medidas HTML'
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: 6f99347c-fb4f-5891-8ff4-880c2726fc11
 
+	/// dP Skid 1: média simples do período anterior ao de [dP Skid 1 Período], com o mesmo tamanho, coluna 'dP Skid 1 (bar)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'dP Skid 1 Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "dP Skid 1 (bar)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "dP Skid 1 (bar)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0.0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: e0731129-c6a4-5559-b8f0-cfdbe7a7a8f4
+
 	/// dP Skid 2: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'dP Skid-02 (bar)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'dP Skid 2 Período' = ```
 			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
@@ -719,6 +1068,33 @@ table 'Medidas HTML'
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: 61c65062-2207-528c-b8e5-25cb824b3ac7
 
+	/// dP Skid 2: média simples do período anterior ao de [dP Skid 2 Período], com o mesmo tamanho, coluna 'dP Skid-02 (bar)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'dP Skid 2 Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "dP Skid-02 (bar)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "dP Skid-02 (bar)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0.0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: e7900483-185c-5593-887b-c81e2a8859ac
+
 	/// dP Skid 3: média simples do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'dP Skid-03 (bar)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'dP Skid 3 Período' = ```
 			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
@@ -745,6 +1121,33 @@ table 'Medidas HTML'
 		formatString: #,0.0
 		displayFolder: Painel Operacional\Indicadores
 		lineageTag: 4ab6b50c-88ba-59c5-9561-857beff7ebbb
+
+	/// dP Skid 3: média simples do período anterior ao de [dP Skid 3 Período], com o mesmo tamanho, coluna 'dP Skid-03 (bar)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	measure 'dP Skid 3 Período Anterior' = ```
+			VAR _opcao = SELECTEDVALUE ( 'Período Painel'[Dias], 30 )
+			VAR _exatas = ( _opcao = 0 )
+			VAR _ate = MAX ( 'Datas Painel'[Data] )
+			VAR _tamanho = IF ( _exatas, INT ( _ate - MIN ( 'Datas Painel'[Data] ) ) + 1, _opcao )
+			VAR _ultima =
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "dP Skid-03 (bar)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _fim = IF ( _exatas, _ate, _ultima )
+			RETURN
+			    CALCULATE (
+			        AVERAGE ( 'Dados BI'[Valor] ),
+			        'Dados BI'[Indicador] = "dP Skid-03 (bar)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] > _fim - 2 * _tamanho,
+			        'Dados BI'[Data] <= _fim - _tamanho
+			    )
+			```
+		formatString: #,0.0
+		displayFolder: Painel Operacional\Indicadores
+		lineageTag: 72cc66a0-c324-53ee-be60-fe256feff263
 
 	/// Químicos: média ponderada pelo volume de clientes do dia (soma do consumo dividida pelo volume somado) do período marcado no seletor Período (30 dias se nada estiver marcado), contado até a última leitura do indicador; com Datas exatas, do intervalo do controle de datas, coluna 'Químicos (Kg/m³)' da planilha Dados BI. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
 	measure 'Químicos Período' = ```

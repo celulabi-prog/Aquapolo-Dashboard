@@ -25,8 +25,15 @@ conta: como os valores diários viram o número dos 30 dias
 zero_vale: na planilha o PROCV devolve 0 quando a célula de origem está vazia,
            então 0 conta como "sem leitura". True só onde zero é leitura de verdade.
 fator: multiplica o valor da planilha (fração -> %).
-escala: para indicador SEM meta, o valor que enche a barra (o Blend é uma
-        parcela de 0 a 100). Sem meta e sem escala, o indicador fica sem barra.
+escala: para indicador SEM meta, o valor que enche a barra (uma parcela de 0 a
+        100, por exemplo). Sem meta e sem escala, o indicador fica sem barra.
+var_neutra: True quando subir ou descer não é, por si só, melhorar nem piorar (o
+        Blend tem teto, mas mais blend não é ruim). A variação sai sem a palavra.
+
+As metas seguem a devolutiva do cliente de dezembro de 2026 (as referências do
+painel que a operação usa): Retrolavagens de 8 a 20, Alimento/Microorg. até 0,10,
+TMP de -0,6 a 0,6, Químicos 0,14, Energia - Biológico 6,2, Coagulante 14,8 e
+Blend 30%.
 """
 
 TOLERANCIA = 0.10      # margem de "Atenção" em volta da referência
@@ -66,6 +73,7 @@ def I(**kw):
     kw.setdefault('fator', 1.0)
     kw.setdefault('dec_ref', kw['dec'])
     kw.setdefault('escala', None)
+    kw.setdefault('var_neutra', False)
     kw.setdefault('tipo_var', '%')
     kw.setdefault('conta', 'media')
     kw.setdefault('zero_vale', False)
@@ -79,7 +87,7 @@ EEBC = [
     # zero_vale: aqui há dias com zero retrolavagem de verdade. O preço é que um
     # dia ainda não preenchido na origem também entra como zero.
     I(k='retrolavagem', nome='Retrolavagens', unidade='ciclos', icone='retro',
-      coluna='Nº retrolayagens disco ( ciclos/d)', tipo='menor', dec=0, meta_max=12,
+      coluna='Nº retrolayagens disco ( ciclos/d)', tipo='faixa', dec=0, meta_min=8, meta_max=20,
       zero_vale=True),
     I(k='dqo', nome='DQO', unidade='mg/L', icone='frasco',
       coluna='DQO (mg/L)', tipo='menor', dec=0, meta_max=100),
@@ -95,11 +103,12 @@ TMBR = [
     I(k='idade_lodo', nome='Idade do Lodo', unidade='dias', icone='lodo',
       coluna='Idade do lodo (dias)', tipo='faixa', dec=0, meta_min=18, meta_max=22),
     I(k='fm', nome='Alimento/Microorg.', unidade='g/g.d<sup>-1</sup>', icone='microorg',
-      coluna='Alimento/ Microorg (g/g.d-¹)', tipo='faixa', dec=2, meta_min=0.08, meta_max=0.16),
+      # A devolutiva traz só a referência 0,10 (o teto). O piso de 0,08 é o que já estava.
+      coluna='Alimento/ Microorg (g/g.d-¹)', tipo='faixa', dec=2, meta_min=0.08, meta_max=0.10),
     # Na planilha estes três já vêm resumidos entre os 8 trens: o pior do dia
     # (maior TMP, menor permeabilidade, maior turbidez).
     I(k='ptm', nome='TMP', unidade='bar', icone='manometro',
-      coluna='Pressão transmembrana (Bar)', tipo='menor', dec=2, meta_max=0.6),
+      coluna='Pressão transmembrana (Bar)', tipo='faixa', dec=2, dec_ref=1, meta_min=-0.6, meta_max=0.6),
     I(k='permeabilidade', nome='Permeabilidade', unidade='LMH/bar', icone='colunas',
       coluna='Permeabilidade (LMH/bar)', tipo='maior', dec=0, meta_min=100),
     I(k='turbidez', nome='Turbidez', unidade='NTU', icone='turbidez',
@@ -122,7 +131,7 @@ OR = [
 # ---------------------------------------------------------------- cartões
 CONSUMO = [
     I(k='quimicos', nome='Químicos', unidade='kg/m³', icone='frasco',
-      coluna='Químicos (Kg/m³)', tipo='menor', dec=2, meta_max=0.12, conta='ponderada'),
+      coluna='Químicos (Kg/m³)', tipo='menor', dec=2, meta_max=0.14, conta='ponderada'),
     I(k='energia', nome='Energia', unidade='kWh/m³', icone='raio',
       coluna='Energia (KWh/m³)', tipo='menor', dec=2, meta_max=0.98, conta='ponderada'),
     # Na planilha é a energia da OR por m³ entregue aos clientes. Na base antiga
@@ -130,9 +139,9 @@ CONSUMO = [
     I(k='energia_or', nome='Energia OR', unidade='kWh/m³', icone='engrenagem',
       coluna='Energia OR KW/m³', tipo='menor', dec=2, meta_max=0.50, conta='ponderada'),
     I(k='biologico', nome='Energia - Biológico', unidade='kWh/kg NH3 rem', icone='ventilador',
-      coluna='Energia - Biológico (KWh/kg NH3 rem)', tipo='menor', dec=1, conta='mediana'),
+      coluna='Energia - Biológico (KWh/kg NH3 rem)', tipo='menor', dec=1, meta_max=6.2, conta='mediana'),
     I(k='coagulante', nome='Coagulante', unidade='gPAC/gP rem', icone='molecula',
-      coluna='Coagulante (gPAC/gP rem)', tipo='menor', dec=1, meta_max=17, conta='mediana'),
+      coluna='Coagulante (gPAC/gP rem)', tipo='menor', dec=1, meta_max=14.8, conta='mediana'),
 ]
 
 VOLUMES = [
@@ -140,7 +149,7 @@ VOLUMES = [
       coluna=PESO, tipo='maior', dec=1, meta_min=26950 / 86.4),      # 26.950 m³/d
     I(k='blend', nome='Blend', unidade='%', icone='frasco',
       coluna='Blend %', tipo='menor', dec=1, fator=100.0, tipo_var='p.p.',
-      conta='ponderada', escala=100),
+      meta_max=30, conta='ponderada', var_neutra=True),
     I(k='perdas', nome='Perdas', unidade='%', icone='gota',
       coluna='Perdas %', tipo='menor', dec=1, fator=100.0, tipo_var='p.p.',
       meta_max=18, conta='ponderada'),
@@ -198,6 +207,15 @@ def referencia(ind):
     return ind['meta_max'] if ind['tipo'] in ('menor', 'faixa') else ind['meta_min']
 
 
+def sentido(ind):
+    """Para a palavra da variação: 'menor' ou 'maior' quando cair ou subir é melhorar.
+    None quando não dá para dizer: meta em faixa (subir ou descer pode aproximar ou
+    afastar da faixa) ou indicador marcado com var_neutra."""
+    if ind['var_neutra'] or ind['tipo'] == 'faixa':
+        return None
+    return ind['tipo']
+
+
 def meta_txt(ind):
     """A meta como aparece no painel: ≤ teto, ≥ piso ou a faixa. None = indicador sem meta."""
     ref = referencia(ind)
@@ -221,7 +239,8 @@ def marcadores(ind):
     if referencia(ind) is None:
         return [] if ind['escala'] else None
     if ind['tipo'] == 'faixa':
-        return [MARCADOR * ind['meta_min'] / ind['meta_max'], MARCADOR]
+        # um piso negativo (TMP) cairia fora do trilho, à esquerda: fica só o teto
+        return [m for m in (MARCADOR * ind['meta_min'] / ind['meta_max'], MARCADOR) if m >= 0]
     return [MARCADOR]
 
 

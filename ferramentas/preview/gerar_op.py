@@ -199,13 +199,15 @@ def html_cartao(ind, n, total):
     pp = ind['tipo_var'] != '%'
     fvar = ('FORMAT ( _dl{n}, "+0.0%;-0.0%" )' if not pp
             else 'FORMAT ( _dl{n}, "+0.0;-0.0" ) & " p.p."').format(n=n)
-    boa = ('_dl{n} < 0' if ind['tipo'] == 'menor' else '_dl{n} > 0').format(n=n)
+    sentido = IX.sentido(ind)
+    boa = ('_dl{n} < 0' if sentido == 'menor' else '_dl{n} > 0').format(n=n)
     d = comum(ind, n, 20)
     d.update({
         'seta': F('IF ( _te{n}, IF ( _dl{n} >= 0, "&#9650;", "&#9660;" ), "" )'.format(n=n)),
         'var': F('IF ( _te%d, %s, %s )' % (n, fvar, TRACO)),
-        'cor_var': F('IF ( NOT _te{n}, "{ci}", IF ( {boa}, "{vd}", "{vm}" ) )'
-                     .format(n=n, boa=boa, ci=CINZA, vd=VERDE, vm=VERMELHO)),
+        'cor_var': (CINZA if sentido is None else
+                    F('IF ( NOT _te{n}, "{ci}", IF ( {boa}, "{vd}", "{vm}" ) )'
+                      .format(n=n, boa=boa, ci=CINZA, vd=VERDE, vm=VERMELHO))),
         'ant': F(nuM('_an%d' % n, ind['dec'])),
         'ant_periodo': F(faixa('_f%d' % n, recuo=' - _tamanho'))})
     return M.cartao_ind(d, n - 1, total)
@@ -311,7 +313,7 @@ MEDIDAS.append({
 
 for p in IX.PAINEIS:
     for ind in p['itens']:
-        for anterior in ((False, True) if p['forma'] == 'cartoes' else (False,)):
+        for anterior in (False, True):      # das linhas também: a v2 mostra a variação em todos
             MEDIDAS.append({
                 'nome': nome_medida(ind, anterior), 'pasta': PASTA + '\\Indicadores',
                 'formato': FMT_MODELO[ind['dec']], 'doc': doc_indicador(ind, anterior),

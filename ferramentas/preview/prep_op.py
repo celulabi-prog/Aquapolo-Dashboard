@@ -47,12 +47,13 @@ def cartoes(c, itens):
     for i, ind in enumerate(itens):
         r = c[ind['k']]
         v = r['var']
-        boa = (v is not None) and ((v < 0) if ind['tipo'] == 'menor' else (v > 0))
+        sentido = IX.sentido(ind)
+        boa = (v is not None) and ((v < 0) if sentido == 'menor' else (v > 0))
         d = comum(c, ind, 20)
         d.update({
             'seta': '' if v is None else (SETA_CIMA if v >= 0 else SETA_BAIXO),
             'var': TRACO if v is None else pct(v, 1, '%' if ind['tipo_var'] == '%' else ' p.p.'),
-            'cor_var': CINZA if v is None else (VERDE if boa else VERMELHO),
+            'cor_var': CINZA if (v is None or sentido is None) else (VERDE if boa else VERMELHO),
             'ant': num(r['ant'], ind['dec']),
             'ant_periodo': faixa(r['fim'] and r['fim'] - pd.Timedelta(days=c['dias']), c['dias'])})
         out += M.cartao_ind(d, i, len(itens))
