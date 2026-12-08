@@ -3,10 +3,10 @@
   "name": "v2_dados",
   "position": {
     "x": 16,
-    "y": 112,
+    "y": 960,
     "z": 1000,
-    "height": 224,
-    "width": 356,
+    "height": 64,
+    "width": 1888,
     "tabOrder": 1000
   },
   "visual": {

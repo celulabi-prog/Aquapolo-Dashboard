@@ -82,12 +82,11 @@ def comparar(arq):
             c = dados_op.calcular(hoje, de=EXATAS[0], ate=EXATAS[1])
         else:
             c = dados_op.calcular(hoje, dias)
-        S = P.series(c, longa, hoje)
         atraso = None if pd.isna(c['ult']) else (hoje - c['ult'].normalize()).days
         nivel = (0 if atraso is None else 1 if atraso <= IX.ATRASO_EM_DIA else 2 if atraso <= IX.ATRASO_PENDENTE else 3)
         falta = ('nada' if nivel == 1 else 'bi' if bi.normalize() < hoje else 'planilha' if plan.normalize() < hoje else 'origem')
         a = {'nivel': nivel, 'atraso': atraso, 'dados': c['ult'], 'plan': plan, 'bi': bi, 'falta': falta}
-        py = P.paineis(c, S, a)
+        py = P.paineis(c, a)
         n = P.contagem(c)
         print('%-10s fora %d, atenção %d, dentro %d, sem meta %d' % (modo, n['f'], n['a'], n['d'], n['s']))
         for i, k in enumerate(CHAVES):

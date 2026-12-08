@@ -8,7 +8,7 @@ desenham. O que é novo aqui, em DAX, espelha prep_v2.py:
   situação   _s  'd' dentro, 'a' atenção, 'f' fora, 's' sem meta, 'n' sem leitura
   frase      _q, _rt  o desvio em palavras; _fc  o estilo (etiqueta no extremo)
   medidor    _md  o SVG, com o ponteiro em _x
-  minigráfico _mg  a série diária do período, em até BALDES pontos
+  variação   _vr  a seta, o número e a palavra da variação sobre o período anterior
 A forma de cada linha (calma, atenção, fora) é escolhida com SWITCH sobre _s.
 
 Este arquivo NÃO toca em 'Medidas HTML.tmdl' nem na página Visão Geral atual.
@@ -110,57 +110,6 @@ def vars_medidor(ind, n, W=160):
     return L
 
 
-def vars_serie(ind, n, geo):
-    """A série diária do período, em baldes, e a escala do minigráfico. Espelha
-    prep_v2.serie() e prep_v2.geometria()."""
-    lims = [l for l in (ind['meta_min'], ind['meta_max']) if l is not None]
-    vezes = '' if ind['fator'] == 1.0 else ' * %s' % numero(ind['fator'])
-    return [
-        'VAR _d0{n} = _f{n} - _tamanho + 1'.format(n=n),
-        ('VAR _t{n} = CALCULATETABLE ( SELECTCOLUMNS ( {T}, "@b", INT ( DIVIDE ( INT ( {T}[Data] - _d0{n} ), _passo ) ), '
-         '"@v", {T}[Valor]{vezes} ), {lei}, {T}[Data] >= _d0{n}, {T}[Data] <= _f{n} )')
-        .format(n=n, T=T, vezes=vezes, lei=', '.join(G.leituras(ind))),
-        'VAR _g{n} = GROUPBY ( _t{n}, [@b], "@m", AVERAGEX ( CURRENTGROUP (), [@v] ) )'.format(n=n),
-        'VAR _hi{n} = MIN ( MAX ( MAXX ( _g{n}, [@m] ), {sup} ), {esc} * MAX ( _v{n}, {sup} ) )'
-        .format(n=n, sup=numero(max(lims)), esc=ESCALA_MINI),
-        'VAR _lo{n} = MIN ( MINX ( _g{n}, [@m] ), {inf} )'.format(n=n, inf=numero(min(lims))),
-        'VAR _am{n} = IF ( _hi{n} > _lo{n}, _hi{n} - _lo{n}, 1 )'.format(n=n),
-    ]
-
-
-def xy(n, geo):
-    W, H, mx, my = geo
-    x = lambda b: '%d + %d * DIVIDE ( %s, _nb )' % (mx, W - 2 * mx, b)
-    y = lambda val: '%d - %d * DIVIDE ( MIN ( %s, _hi%d ) - _lo%d, _am%d )' % (H - my, H - 2 * my, val, n, n, n)
-    return x, y
-
-
-def vars_mini(ind, n, geo=M.GEO_LINHA, corte=False):
-    """O minigráfico da linha ou do cartão em destaque. Espelha prep_v2.mini()."""
-    W, H = geo[0], geo[1]
-    x, y = xy(n, geo)
-    mi, ma = ind['meta_min'], ind['meta_max']
-    if mi is not None and ma is not None:
-        zy, zh = fx(y('_ma%d' % n)), fx('( %s ) - ( %s )' % (y('_mi%d' % n), y('_ma%d' % n)))
-    elif ma is not None:
-        zy, zh = fx(y('_ma%d' % n)), fx('%d - ( %s )' % (H, y('_ma%d' % n)))
-    else:
-        zy, zh = '"0.0"', fx(y('_mi%d' % n))
-    lim = ' & '.join('"M0 " & %s & "H%d"' % (fx(y('_%s%d' % (l, n))), W)
-                     for l, v in (('ma', ma), ('mi', mi)) if v is not None)
-    L = vars_serie(ind, n, geo) + [
-        'VAR _pts{n} = CONCATENATEX ( _g{n}, {x} & "," & {y}, " ", [@b], ASC )'
-        .format(n=n, x=fx(x('[@b]')), y=fx(y('[@m]'))),
-    ]
-    t = {'zy': F(zy), 'zh': F(zh), 'lim': F(lim), 'pts': F('_pts%d' % n),
-         'x0': F(fx(x('MINX ( _g%d, [@b] )' % n))), 'xn': F(fx(x('MAXX ( _g%d, [@b] )' % n))),
-         'yl': F(fx(y('COALESCE ( _L%d, _rf%d )' % (n, n))))}
-    some = 'COUNTROWS ( _g%d ) < 2' % n + (' || _semmini' if corte else '')
-    L.append('VAR _mg%d = IF ( %s, "", IF ( _s%d = "a", %s, %s ) )'
-             % (n, some, n, texto(M.mini('a', t, geo)), texto(M.mini('f', t, geo))))
-    return L
-
-
 def vars_dica(ind, n, onde, com_ant, em_coluna=False):
     """A aba que abre ao passar o mouse. Espelha prep_v2.dica_dados()."""
     d = {'nome': ind['nome'], 'unidade': ind['unidade'], 'meta': IX.meta_txt(ind), 'cor': F('_cr%d' % n),
@@ -171,35 +120,32 @@ def vars_dica(ind, n, onde, com_ant, em_coluna=False):
     return ['VAR _dc%d = %s' % (n, texto(M.dica(d, onde, em_coluna)))]
 
 
-def vars_variacao(ind, n, grande=False):
+def vars_variacao(ind, n, forma='cartao'):
     """Seta, número e palavra da variação sobre o período anterior. Espelha prep_v2.variacao()."""
     fvar = ('FORMAT ( _dl{n}, "+0.0%;-0.0%" )' if ind['tipo_var'] == '%'
             else 'FORMAT ( _dl{n}, "+0.0;-0.0" ) & " p.p."').format(n=n)
-    boa = ('_dl{n} < 0' if ind['tipo'] == 'menor' else '_dl{n} > 0').format(n=n)
-    rot = '""' if ind['escala'] else 'IF ( NOT _te{n} || _dl{n} = 0, "", IF ( {boa}, "melhorou", "piorou" ) )'.format(n=n, boa=boa)
+    sentido = IX.sentido(ind)
+    boa = ('_dl{n} < 0' if sentido == 'menor' else '_dl{n} > 0').format(n=n)
+    rot = '""' if sentido is None else 'IF ( NOT _te{n} || _dl{n} = 0, "", IF ( {boa}, "melhorou", "piorou" ) )'.format(n=n, boa=boa)
     t = {'seta': F('IF ( NOT _te{n}, "M3 8h10", IF ( _dl{n} >= 0, "{s}", "{d}" ) )'.format(n=n, s=M.SETA['+'], d=M.SETA['-'])),
          'var': F('IF ( _te%d, %s, %s )' % (n, fvar, TRACO)), 'rot': F(rot)}
-    return ['VAR _vr%d = %s' % (n, texto(M.variacao(t, grande)))]
+    return ['VAR _vr%d = %s' % (n, texto(M.variacao(t, forma)))]
 
 
 # -------------------------------------------------------- colunas das etapas
 def medida_coluna(etapa, itens, estreito):
     n_it = len(itens)
-    corte = n_it >= CORTE_MINI[0]
-    L = list(G.VARS_PERIODO) + ['VAR _passo = ROUNDUP ( DIVIDE ( _tamanho, %d ), 0 )' % BALDES,
-                                'VAR _nb = MAX ( INT ( DIVIDE ( _tamanho - 1, _passo ) ), 1 )']
+    L = list(G.VARS_PERIODO)
     for n, ind in enumerate(itens, start=1):
-        L += vars_base(ind, n, False)
+        L += vars_base(ind, n, True)
     L += ['VAR _nf = ' + soma(n_it, 'f'), 'VAR _na = ' + soma(n_it, 'a'), 'VAR _nd = ' + soma(n_it, 'd')]
-    if corte:
-        L.append('VAR _semmini = _nf + _na >= %d' % CORTE_MINI[1])
     for n, ind in enumerate(itens, start=1):
         i = n - 1
         onde = 'left:12px;margin:3px 0;' + ('top:100%' if i < (n_it + 1) // 2 else 'bottom:100%')
-        L += vars_frase(ind, n) + vars_medidor(ind, n) + vars_mini(ind, n, M.GEO_LINHA, corte) + vars_dica(ind, n, onde, False)
+        L += vars_frase(ind, n) + vars_medidor(ind, n) + vars_variacao(ind, n, 'linha') + vars_dica(ind, n, onde, False)
         d = {'nome': ind['nome'], 'um': P.um(ind), 'valor': F(nuM('_v%d' % n, ind['dec'])), 'medidor': F('_md%d' % n),
-             'dica': F('_dc%d' % n), 'q': F('_q%d' % n), 'ref': F('_rt%d' % n), 'frase_css': F('_fc%d' % n),
-             'mini': F('_mg%d' % n)}
+             'variacao': F('_vr%d' % n), 'dica': F('_dc%d' % n), 'q': F('_q%d' % n), 'ref': F('_rt%d' % n),
+             'frase_css': F('_fc%d' % n)}
         L.append('VAR _h%d = SWITCH ( _s%d, "f", %s, "a", %s, %s )'
                  % (n, n, texto(M.linha(d, 'f', estreito)), texto(M.linha(d, 'a', estreito)), texto(M.linha(d, 'd', estreito))))
     com_meta = sum(1 for i in itens if IX.referencia(i) is not None)
@@ -225,18 +171,10 @@ def medida_coluna(etapa, itens, estreito):
 # ------------------------------------------------------ entrega aos clientes
 def medida_clientes():
     ind, n = P.IND[P.HEROI], 1
-    geo = M.GEO_HEROI
-    x, y = xy(n, geo)
     dest = '( _s1 = "a" || _s1 = "f" )'
-    L = list(G.VARS_PERIODO) + ['VAR _passo = ROUNDUP ( DIVIDE ( _tamanho, %d ), 0 )' % BALDES,
-                                'VAR _nb = MAX ( INT ( DIVIDE ( _tamanho - 1, _passo ) ), 1 )']
-    L += vars_base(ind, n, True) + vars_serie(ind, n, geo)
-    L += ['VAR _pts1 = CONCATENATEX ( _g1, %s & "," & %s, " ", [@b], ASC )' % (fx(x('[@b]')), fx(y('[@m]'))),
-          'VAR _mg1 = IF ( ISBLANK ( _v1 ) || COUNTROWS ( _g1 ) < 2, "", %s )' % texto(M.mini_heroi({
-              'pts': F('_pts1'), 'x0': F(fx(x('MINX ( _g1, [@b] )'))), 'xn': F(fx(x('MAXX ( _g1, [@b] )'))),
-              'yf': F(fx('MAXX ( TOPN ( 1, _g1, [@b], DESC ), %s )' % y('[@m]'))), 'ym': F(fx(y('_rf1'))),
-              'cor': F('IF ( %s, _cr1, "#5cc0ff" )' % dest)})),
-          'VAR _xh = 4 + 300 * MIN ( MAX ( DIVIDE ( _v1, _rf1 ) * 100, 0 ), 160 ) / 160',
+    L = list(G.VARS_PERIODO)
+    L += vars_base(ind, n, True)
+    L += ['VAR _xh = 4 + 300 * MIN ( MAX ( DIVIDE ( _v1, _rf1 ) * 100, 0 ), 160 ) / 160',
           'VAR _ch = IF ( %s, _cr1, "%s" )' % (dest, TEXTO)]
     falta = {'x': F(fx('MIN ( _xh, 191.5 )')), 'w': F(fx('ABS ( 191.5 - _xh )'))}
     L += ['VAR _fa = IF ( %s, IF ( _s1 = "a", %s, %s ), "" )'
@@ -244,14 +182,16 @@ def medida_clientes():
           'VAR _md1 = IF ( ISBLANK ( _v1 ), %s, %s )' % (
               texto(M.medidor_heroi({'x': '4.0', 'xt': '-3.0', 'cor': TEXTO, 'falta': ''})),
               texto(M.medidor_heroi({'x': F(fx('_xh')), 'xt': F(fx('_xh - 7')), 'cor': F('_ch'), 'falta': F('_fa')})))]
-    L += vars_variacao(ind, n, True) + vars_dica(ind, n, 'left:10px;top:118px', True, True)
-    data = lambda e: 'IF ( ISBLANK ( _f1 ), %s, FORMAT ( %s, "dd/mm" ) )' % (TRACO, e)
+    L += vars_variacao(ind, n, 'heroi') + vars_dica(ind, n, 'left:10px;top:118px', True, True)
+    # A diferença para a meta, com sinal. Espelha prep_v2.folga().
+    folga = ('IF ( ISBLANK ( _v1 ) || ISBLANK ( _rf1 ), %s, FORMAT ( ROUND ( _v1 - _rf1, 1 ), "+#,##0.0;-#,##0.0" ) )' % TRACO)
     corpo = M.heroi({
         'borda': F('IF ( %s, _cr1, "%s" )' % (dest, AZUL)), 'cor_valor': F('IF ( %s, ";color:" & _cr1, "" )' % dest),
         'valor': F(nuM('_v1', ind['dec'])), 'unidade': ind['unidade'],
         'marca': F('SWITCH ( _s1, "d", %s, "a", %s, "f", %s, %s )' % tuple(lit(M.MARCA[k]) for k in 'dafs')),
         'cor_pct': F('_cr1'), 'pct': F(PCT.format(n=n, t=TRACO)), 'meta': IX.meta_txt(ind), 'medidor': F('_md1'),
-        'mini': F('_mg1'), 'de': F(data('_f1 - _tamanho + 1')), 'ate': F(data('_f1')), 'variacao': F('_vr1'), 'dica': F('_dc1')})
+        'variacao': F('_vr1'), 'periodo': F(G.faixa('_f1')), 'ant_periodo': F(G.faixa('_f1', recuo=' - _tamanho')),
+        'ant': F(nuM('_an1', ind['dec'])), 'folga': F(folga), 'dica': F('_dc1')})
     fora = '_s1 = "f"'
     no = M.no(P.HEROI, {'cor': F('IF ( %s, "%s", "%s" )' % (fora, FORA, AZUL)),
                         'fundo': F('IF ( %s, "%s", "#0a2a47" )' % (fora, NO_FORA)),
@@ -278,17 +218,16 @@ def html_cartao(ind, n, lado):
             d['medidor'] = M.medidor('max', 's', {'txt': F('IF ( ISBLANK ( _v%d ), "%s", "%s" )' % (n, P.SEM['n'], P.SEM['s']))}, W)
             L.append('VAR _h%d = %s' % (n, texto(M.cartao(d, 's'))))
         return L
-    L += vars_frase(ind, n) + vars_medidor(ind, n, W) + vars_mini(ind, n, M.GEO_CARTAO)
+    L += vars_frase(ind, n) + vars_medidor(ind, n, W)
     d.update({'medidor': F('_md%d' % n), 'pct': F(PCT.format(n=n, t=TRACO)), 'q': F('_q%d' % n), 'ref': F('_rt%d' % n),
-              'frase_css': F('_fc%d' % n), 'mini': F('_mg%d' % n)})
+              'frase_css': F('_fc%d' % n)})
     L.append('VAR _h%d = SWITCH ( _s%d, "f", %s, "a", %s, %s )'
              % (n, n, texto(M.cartao(d, 'f')), texto(M.cartao(d, 'a')), texto(M.cartao(d, 'd'))))
     return L
 
 
 def medida_utilidades():
-    L = list(G.VARS_PERIODO) + ['VAR _passo = ROUNDUP ( DIVIDE ( _tamanho, %d ), 0 )' % BALDES,
-                                'VAR _nb = MAX ( INT ( DIVIDE ( _tamanho - 1, _passo ) ), 1 )']
+    L = list(G.VARS_PERIODO)
     grupos, n = [], 0
     for g, (titulo, ligado, ks) in enumerate(P.GRUPOS):
         lado = 'left:0' if g < 2 else 'right:0'
@@ -347,7 +286,8 @@ def medida_periodo():
 # ------------------------------------------------------------------ medidas
 COMO = ("Valor = as medidas '... Período' da tabela Medidas HTML (planilha Dados BI); meta = a de "
         'ferramentas/preview/indicadores_op.py. A linha fora da meta ou em atenção cresce no próprio lugar, com o '
-        'desvio em palavras e a tendência do período; a ordem nunca muda. Ao passar o mouse, abre a aba com o período e a meta.')
+        'desvio em palavras; a ordem nunca muda. Todo indicador mostra a variação sobre o período anterior. '
+        'Ao passar o mouse, abre a aba com o período e a meta.')
 MEDIDAS = []
 for etapa, itens, estreito in P.COLUNAS:
     MEDIDAS.append({'chave': etapa, 'nome': 'HTML v2 ' + M.NOS[etapa][1],
@@ -356,8 +296,8 @@ for etapa, itens, estreito in P.COLUNAS:
                     'dax': medida_coluna(etapa, itens, estreito)})
 MEDIDAS += [
     {'chave': 'clientes', 'nome': 'HTML v2 Clientes',
-     'doc': 'Coluna Clientes da Visão Geral v2: a entrega aos clientes em destaque, com a meta, a tendência do '
-            'período e a variação sobre o período anterior.',
+     'doc': 'Coluna Clientes da Visão Geral v2: a entrega aos clientes em destaque, com a meta, a variação sobre o '
+            'período anterior, o valor do período anterior e a diferença para a meta.',
      'dax': medida_clientes()},
     {'chave': 'utilidades', 'nome': 'HTML v2 Utilidades',
      'doc': 'Faixa de utilidades da Visão Geral v2: os consumos sob a etapa a que pertencem, o Blend e as Perdas. ' + COMO,
@@ -368,7 +308,7 @@ MEDIDAS += [
      'dax': medida_situacao()},
     {'chave': 'dados', 'nome': 'HTML v2 Dados',
      'doc': 'Estado dos dados na Visão Geral v2: em dia (última leitura há até %d dia), pendentes (até %d dias) ou '
-            'atrasados. Ao passar o mouse, mostra a data dos dados, quando a planilha foi salva, quando o Power BI '
+            'atrasados. Ao passar o mouse, mostra ao lado a data dos dados, quando a planilha foi salva, quando o Power BI '
             'foi atualizado e o que falta fazer.' % (IX.ATRASO_EM_DIA, IX.ATRASO_PENDENTE),
      'dax': medida_dados()},
     {'chave': 'periodo', 'nome': 'HTML v2 Período',

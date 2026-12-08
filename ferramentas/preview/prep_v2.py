@@ -6,11 +6,10 @@ preview usa e contra o qual a medida é conferida:
   sit()      a situação do indicador ('d' dentro, 'a' atenção, 'f' fora, 's' sem meta, 'n' sem leitura)
   frase()    o desvio em palavras ("22% acima" + "do teto")
   ponteiro() a posição do ponteiro no medidor
-  serie()    os pontos do minigráfico, em baldes
+  variacao() a variação sobre o período anterior, com a palavra quando há sentido
 
     python prep_v2.py      # roda as conferências das regras (não lê a planilha)
 """
-import math
 from decimal import Decimal, ROUND_HALF_UP
 import pandas as pd
 import molde_v2 as M
@@ -134,71 +133,6 @@ def medidor_escala(v, ind, W=160):
     return M.medidor_escala({'x': M.r1(x), 'xt': M.r1(x - 5), 'w': M.r1(x - 4)}, W)
 
 
-# --------------------------------------------------------------- minigráfico
-def passo(dias):
-    return int(math.ceil(dias / float(BALDES)))
-
-
-def serie(longa, ind, fim, dias, hoje):
-    """Os pontos do período (fim - dias, fim], em baldes de `passo` dias: [(balde, média)]."""
-    if fim is None:
-        return []
-    s = dados_op._serie(longa, ind, hoje)
-    s = s[(s.index > fim - pd.Timedelta(days=dias)) & (s.index <= fim)] * ind['fator']
-    if not len(s):
-        return []
-    d0 = fim - pd.Timedelta(days=dias - 1)
-    b = ((s.index - d0).days // passo(dias))
-    g = s.groupby(b).mean()
-    return [(int(k), float(m)) for k, m in g.items()]
-
-
-def geometria(pontos, dias, v, ind, geo):
-    """As coordenadas do minigráfico: escala que inclui a meta e corta em ESCALA_MINI vezes
-    o maior entre o valor do período e a meta. Devolve (x, y, hi, lo) como funções e números."""
-    W, H, mx, my = geo
-    lims = [l for l in (ind['meta_min'], ind['meta_max']) if l is not None]
-    vals = [m for _, m in pontos]
-    teto = ESCALA_MINI * max([v] + lims)
-    hi = min(max(vals + lims), teto)
-    lo = min(vals + lims)
-    am = (hi - lo) if hi > lo else 1.0
-    nb = max((dias - 1) // passo(dias), 1)
-    x = lambda b: mx + (W - 2 * mx) * b / float(nb)
-    y = lambda val: (H - my) - (H - 2 * my) * (min(val, hi) - lo) / am
-    return x, y
-
-
-def mini(pontos, dias, v, ind, s, geo=M.GEO_LINHA):
-    if len(pontos) < 2:
-        return ''
-    W, H = geo[0], geo[1]
-    x, y = geometria(pontos, dias, v, ind, geo)
-    mi, ma = ind['meta_min'], ind['meta_max']
-    if mi is not None and ma is not None:
-        zy, zh = y(ma), y(mi) - y(ma)
-    elif ma is not None:
-        zy, zh = y(ma), H - y(ma)
-    else:
-        zy, zh = 0.0, y(mi)
-    lim = ''.join('M0 %sH%d' % (M.r1(y(l)), W) for l in (ma, mi) if l is not None)
-    L = limite(v, ind)
-    return M.mini(s, {'zy': M.r1(zy), 'zh': M.r1(zh), 'lim': lim,
-                      'pts': ' '.join(M.r1(x(b)) + ',' + M.r1(y(m)) for b, m in pontos),
-                      'x0': M.r1(x(pontos[0][0])), 'xn': M.r1(x(pontos[-1][0])),
-                      'yl': M.r1(y(L if L is not None else IX.referencia(ind)))}, geo)
-
-
-def mini_heroi(pontos, dias, v, ind, s):
-    if len(pontos) < 2:
-        return ''
-    x, y = geometria(pontos, dias, v, ind, M.GEO_HEROI)
-    return M.mini_heroi({'pts': ' '.join(M.r1(x(b)) + ',' + M.r1(y(m)) for b, m in pontos),
-                         'x0': M.r1(x(pontos[0][0])), 'xn': M.r1(x(pontos[-1][0])),
-                         'yf': M.r1(y(pontos[-1][1])), 'ym': M.r1(y(IX.referencia(ind))),
-                         'cor': '#5cc0ff' if s not in 'af' else COR[s]})
-
-
 # ----------------------------------------------------------------- textos
 def cor_sit(s):
     return COR.get(s, SEC)
@@ -217,34 +151,42 @@ def dica_dados(c, ind, com_ant):
     return d
 
 
-def variacao(c, ind, grande=False):
+def variacao(c, ind, forma='cartao'):
     r = c[ind['k']]
     v = r['var']
     if v is None:
-        return M.variacao({'seta': 'M3 8h10', 'var': TRACO, 'rot': ''}, grande)
-    boa = (v < 0) if ind['tipo'] == 'menor' else (v > 0)
-    rot = '' if (v == 0 or ind['escala']) else ('melhorou' if boa else 'piorou')
+        return M.variacao({'seta': 'M3 8h10', 'var': TRACO, 'rot': ''}, forma)
+    sentido = IX.sentido(ind)
+    boa = (v < 0) if sentido == 'menor' else (v > 0)
+    rot = '' if (v == 0 or sentido is None) else ('melhorou' if boa else 'piorou')
     return M.variacao({'seta': M.SETA['+' if v >= 0 else '-'],
-                       'var': pct(v, 1, '%' if ind['tipo_var'] == '%' else ' p.p.'), 'rot': rot}, grande)
+                       'var': pct(v, 1, '%' if ind['tipo_var'] == '%' else ' p.p.'), 'rot': rot}, forma)
+
+
+def folga(v, ref):
+    """A diferença entre o valor e a meta, com sinal. No DAX: FORMAT ( ROUND ( v - meta, 1 ), "+#,##0.0;-#,##0.0" )."""
+    if v is None or ref is None:
+        return TRACO
+    d = arred(v - ref, 1)
+    return ('+' if d >= 0 else '-') + IX.br(abs(d), 1)
 
 
 # ----------------------------------------------------------------- colunas
-def linha(c, S, ind, i, n, estreito, sem_mini):
+def linha(c, ind, i, n, estreito):
     r = c[ind['k']]
     v = r['v']
     s = sit(v, ind)
     onde = 'left:12px;margin:3px 0;' + ('top:100%' if i < (n + 1) // 2 else 'bottom:100%')
     d = {'nome': ind['nome'], 'um': um(ind), 'valor': num(v, ind['dec']), 'medidor': medidor(v, ind, s),
-         'dica': M.dica(dica_dados(c, ind, False), onde)}
+         'variacao': variacao(c, ind, 'linha'), 'dica': M.dica(dica_dados(c, ind, False), onde)}
     if s not in 'af':
         return M.linha(d, 'd', estreito)
     qtd, ref, extremo = frase(v, ind)
-    d.update({'q': qtd, 'ref': ref, 'frase_css': M.estilo_frase(s, extremo),
-              'mini': '' if sem_mini else mini(S[ind['k']], c['dias'], v, ind, s)})
+    d.update({'q': qtd, 'ref': ref, 'frase_css': M.estilo_frase(s, extremo)})
     return M.linha(d, s, estreito)
 
 
-def coluna(c, S, etapa, itens, estreito):
+def coluna(c, etapa, itens, estreito):
     sits = [sit(c[i['k']]['v'], i) for i in itens]
     nf, na, nd = sits.count('f'), sits.count('a'), sits.count('d')
     com_meta = sum(1 for i in itens if IX.referencia(i) is not None)
@@ -252,11 +194,10 @@ def coluna(c, S, etapa, itens, estreito):
         ver = M.ver_alerta((M.ver_fora(nf) if nf else '') + (M.ver_atencao(na, not nf) if na else ''))
     else:
         ver = M.ver_ok(nd, com_meta)
-    sem_mini = len(itens) >= CORTE_MINI[0] and nf + na >= CORTE_MINI[1]
     corpo = M.bloco({
         'borda': FORA if nf else (ATENCAO if na else LINHA), 'fundo': CAB_FORA if nf else CAB_CALMO, 'veredito': ver,
         'fita': ''.join(M.segmento(s if s in 'af' else ('d' if s == 'd' else 's')) for s in sits),
-        'linhas': ''.join(linha(c, S, ind, i, len(itens), estreito, sem_mini) for i, ind in enumerate(itens))})
+        'linhas': ''.join(linha(c, ind, i, len(itens), estreito) for i, ind in enumerate(itens))})
     t = {'cor': FORA if nf else AZUL, 'fundo': NO_FORA if nf else PAINEL, 'lig': FORA if nf else LIG}
     if etapa == 'or':
         b = IND[BLEND]
@@ -264,7 +205,7 @@ def coluna(c, S, etapa, itens, estreito):
     return M.coluna(M.no(etapa, t), corpo)
 
 
-def clientes(c, S):
+def clientes(c):
     ind = IND[HEROI]
     r = c[HEROI]
     v = r['v']
@@ -282,18 +223,17 @@ def clientes(c, S):
         'borda': COR[s] if destaque else AZUL, 'cor_valor': (';color:' + COR[s]) if destaque else '',
         'valor': num(v, ind['dec']), 'unidade': ind['unidade'], 'marca': M.MARCA[s if s in 'adf' else 's'],
         'cor_pct': cor_sit(s), 'pct': TRACO if r['at'] is None else '%.0f%%' % arred(r['at'] * 100),
-        'meta': IX.meta_txt(ind), 'medidor': med,
-        'mini': mini_heroi(S[HEROI], c['dias'], v, ind, s) if v is not None else '',
-        'de': TRACO if r['fim'] is None else (r['fim'] - pd.Timedelta(days=c['dias'] - 1)).strftime('%d/%m'),
-        'ate': TRACO if r['fim'] is None else r['fim'].strftime('%d/%m'),
-        'variacao': variacao(c, ind, True),
+        'meta': IX.meta_txt(ind), 'medidor': med, 'variacao': variacao(c, ind, 'heroi'),
+        'periodo': faixa(r['fim'], c['dias']),
+        'ant_periodo': faixa(r['fim'] and r['fim'] - pd.Timedelta(days=c['dias']), c['dias']),
+        'ant': num(r['ant'], ind['dec']), 'folga': folga(v, r['ref']),
         'dica': M.dica(dica_dados(c, ind, True), 'left:10px;top:118px', True)})
     return M.coluna(M.no(HEROI, {'cor': FORA if fora else AZUL, 'fundo': NO_FORA if fora else '#0a2a47',
                                  'lig': FORA if fora else AZUL}), corpo)
 
 
 # -------------------------------------------------------------- utilidades
-def cartao(c, S, ind, lado):
+def cartao(c, ind, lado):
     r = c[ind['k']]
     v = r['v']
     s = sit(v, ind)
@@ -311,16 +251,15 @@ def cartao(c, S, ind, lado):
         d['pct'] = TRACO if r['at'] is None else '%.0f%%' % arred(r['at'] * 100)
         return M.cartao(d, 'd')
     qtd, ref, extremo = frase(v, ind)
-    d.update({'q': qtd, 'ref': ref, 'frase_css': M.estilo_frase(s, extremo),
-              'mini': mini(S[ind['k']], c['dias'], v, ind, s, M.GEO_CARTAO)})
+    d.update({'q': qtd, 'ref': ref, 'frase_css': M.estilo_frase(s, extremo)})
     return M.cartao(d, s)
 
 
-def utilidades(c, S):
+def utilidades(c):
     grupos = []
     for g, (titulo, ligado, ks) in enumerate(GRUPOS):
         lado = 'left:0' if g < 2 else 'right:0'
-        grupos.append(M.grupo(titulo, ligado, ''.join(cartao(c, S, IND[k], lado) for k in ks)))
+        grupos.append(M.grupo(titulo, ligado, ''.join(cartao(c, IND[k], lado) for k in ks)))
     return M.utilidades(grupos)
 
 
@@ -364,14 +303,10 @@ def periodo(c):
                       'nota': IX.NOTA_PERIODO[exatas]})
 
 
-def series(c, longa, hoje):
-    return {i['k']: serie(longa, i, c[i['k']]['fim'], c['dias'], hoje) for i in IX.TODOS}
-
-
-def paineis(c, S, a):
-    """O HTML de cada visual da página: c = dados_op.calcular(), S = series(), a = dados_op.atualizacao()."""
-    out = {etapa: coluna(c, S, etapa, itens, estreito) for etapa, itens, estreito in COLUNAS}
-    out.update({'clientes': clientes(c, S), 'utilidades': utilidades(c, S), 'situacao': situacao(c),
+def paineis(c, a):
+    """O HTML de cada visual da página: c = dados_op.calcular(), a = dados_op.atualizacao()."""
+    out = {etapa: coluna(c, etapa, itens, estreito) for etapa, itens, estreito in COLUNAS}
+    out.update({'clientes': clientes(c), 'utilidades': utilidades(c), 'situacao': situacao(c),
                 'dados': dados(a), 'periodo': periodo(c), 'legenda': M.legenda()})
     return out
 
@@ -385,6 +320,11 @@ HOJE = dict(retrolavagem=10, dqo=40, nh3=4.1, condutividade=356, dureza=94, idad
             blend=25.5, perdas=14.0)
 VAR_HOJE = dict(quimicos=-4.7, energia=-3.4, energia_or=4.1, biologico=12.5, coagulante=29.3, clientes=13.8,
                 blend=-1.2, perdas=-0.1)
+# O print não trazia a variação das linhas. Estes valores são fictícios: servem para o
+# preview mostrar a forma (queda, alta, zero, com e sem a palavra).
+VAR_LINHAS = dict(retrolavagem=-4.7, dqo=-4.7, nh3=12.3, condutividade=-2.1, dureza=3.4, idade_lodo=4.5, fm=-16.7,
+                  ptm=-6.7, permeabilidade=5.6, turbidez=86.2, fluxo=-1.4, sdi=-5.3, dp_skid_1=2.7, dp_skid_2=0.0,
+                  dp_skid_3=8.7)
 T6 = dict(idade_lodo=9, ptm=0.74, permeabilidade=48, turbidez=12.4, fluxo=12.4)
 E5 = dict(retrolavagem=19, dqo=148, nh3=27.5, condutividade=1430, dureza=131)
 O4 = dict(sdi=4.2, dp_skid_1=10.5, dp_skid_2=4.4, dp_skid_3=5.1)
@@ -400,28 +340,26 @@ CASOS = {
     't6': dict(permeabilidade=48, turbidez=12.4),                            # TMBR com 4 destaques
     't7': dict(CALMO, turbidez=None, dqo=None),                              # indicadores sem leitura
 }
-ONDA = [0.02, -0.06, 0.09, 0.01, -0.08, 0.05, 0.12, -0.03, -0.10, 0.04, 0.08, -0.05, 0.03, 0.10, -0.02, 0.0]
 
 
 def caso(nome):
-    """(c, S, a) fictícios, no formato de dados_op.calcular(), series() e atualizacao()."""
+    """(c, a) fictícios, no formato de dados_op.calcular() e atualizacao()."""
     valores = dict(HOJE, **CASOS[nome])
+    variacoes = dict(VAR_LINHAS, **VAR_HOJE)
     fim, dias = pd.Timestamp('2026-11-18'), 16
     c = {'ult': fim, 'dias': dias, 'exatas': True, 'ate': fim}
-    S = {}
     for n, ind in enumerate(IX.TODOS):
         v = valores[ind['k']]
         r = {'v': v, 'ant': None, 'fim': fim, 'rmin': ind['meta_min'], 'rmax': ind['meta_max'],
              'ref': IX.referencia(ind), 'var': None}
         r['at'] = (v / r['ref']) if (v is not None and r['ref']) else None
-        if v is not None and ind['k'] in VAR_HOJE:
-            r['var'] = VAR_HOJE[ind['k']]
+        if v is not None and ind['k'] in variacoes:
+            r['var'] = variacoes[ind['k']]
             r['ant'] = v / (1 + r['var'] / 100.0) if ind['tipo_var'] == '%' else v - r['var']
         c[ind['k']] = r
-        S[ind['k']] = [] if v is None else [(i, v * (1 + ONDA[(i + 3 * n) % 16])) for i in range(dias)]
     a = {'nivel': 3, 'atraso': 7, 'dados': fim, 'plan': pd.Timestamp('2026-11-19 08:42'),
          'bi': pd.Timestamp('2026-11-25 09:10'), 'falta': 'origem'}
-    return c, S, a
+    return c, a
 
 
 # ------------------------------------------------------------- conferências
@@ -429,17 +367,22 @@ def conferir():
     """As regras, em valores conhecidos. Para a tela e o DAX nunca saírem do combinado."""
     f = lambda k, v: frase(v, IND[k])[:2]
     assert f('fm', 0.05) == ('38% abaixo', 'do piso'), f('fm', 0.05)
-    assert f('coagulante', 20.8) == ('22% acima', 'do teto')
+    assert f('coagulante', 20.8) == ('41% acima', 'do teto'), f('coagulante', 20.8)
     assert f('turbidez', 3.42) == ('8,6 vezes', 'o teto'), f('turbidez', 3.42)
     assert f('idade_lodo', 23) == ('1 dia acima', 'da faixa')
     assert f('idade_lodo', 9) == ('9 dias abaixo', 'da faixa')
     assert f('idade_lodo', 22.3) == ('menos de 1 dia acima', 'da faixa')
-    assert f('quimicos', 0.1272) == ('6% acima', 'do teto')
+    assert f('quimicos', 0.15) == ('7% acima', 'do teto') and f('quimicos', 0.1272) == ('', '')
+    assert f('retrolavagem', 6) == ('25% abaixo', 'do piso') and f('retrolavagem', 24) == ('20% acima', 'do teto')
+    assert f('ptm', 0.14) == ('', '') and f('ptm', 0.72) == ('20% acima', 'do teto')
     assert frase(3.42, IND['turbidez'])[2] and frase(48, IND['permeabilidade'])[2]
     assert not frase(20.8, IND['coagulante'])[2]
     assert frase(10, IND['retrolavagem']) == ('', '', False)
     assert [sit(v, IND['turbidez']) for v in (0.4, 0.44, 0.45, None)] == ['d', 'a', 'f', 'n']
-    assert sit(25.5, IND['blend']) == 's' and sit(None, IND['blend']) == 'n'
+    assert sit(25.5, IND['blend']) == 'd' and sit(31, IND['blend']) == 'a' and sit(None, IND['blend']) == 'n'
+    assert IX.sentido(IND['blend']) is None and IX.sentido(IND['idade_lodo']) is None
+    assert IX.sentido(IND['dqo']) == 'menor' and IX.sentido(IND['clientes']) == 'maior'
+    assert folga(343.3, 311.92) == '+31,4' and folga(300, 311.92) == '-11,9' and folga(None, 1) == TRACO
     assert arred(0.5) == 1 and arred(2.5) == 3 and arred(8.55, 1) == 8.6
     assert ponteiro(0.4, IND['turbidez'])[1] == 99.0 and ponteiro(3.42, IND['turbidez'])[0] > 156
     assert abs(ponteiro(18, IND['idade_lodo'])[1] - 57.2) < 1e-9 and abs(ponteiro(22, IND['idade_lodo'])[1] - 102.8) < 1e-9
@@ -449,17 +392,17 @@ def conferir():
             for v in (ind['meta_min'] * (1 - IX.TOLERANCIA), ind['meta_max'] * (1 + IX.TOLERANCIA)):
                 assert 4 <= ponteiro(v, ind)[0] <= 156, ind['k']
     for nome in CASOS:
-        c, S, a = caso(nome)
+        c, a = caso(nome)
         n = contagem(c)
         assert sum(n.values()) == len(IX.TODOS) == 23, nome
-        for k, h in paineis(c, S, a).items():
+        for k, h in paineis(c, a).items():
             assert '"' not in h, (nome, k, h[max(0, h.index('"') - 60):h.index('"') + 20])
             assert u'§' not in h, (nome, k)
             assert len(h) < 32000, (nome, k, len(h))
-    c, S, a = caso('hoje')
-    assert contagem(c) == {'f': 3, 'a': 2, 'd': 16, 's': 2}, contagem(c)
+    c, a = caso('hoje')
+    assert contagem(c) == {'f': 3, 'a': 1, 'd': 19, 's': 0}, contagem(c)
     print('regras conferidas:', len(CASOS), 'casos, 23 indicadores')
-    for k, h in paineis(c, S, a).items():
+    for k, h in paineis(c, a).items():
         print('   %-11s %6d caracteres de HTML' % (k, len(h)))
 
 

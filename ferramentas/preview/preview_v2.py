@@ -18,13 +18,12 @@ AQUI = pathlib.Path(__file__).parent
 nome = sys.argv[1] if len(sys.argv) > 1 else ''
 saida = pathlib.Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else AQUI / 'preview_v2.png'
 if nome:
-    c, S, a = prep_v2.caso(nome)
+    c, a = prep_v2.caso(nome)
 else:
     import dados_op
     c = dados_op.calcular()
-    S = prep_v2.series(c, dados_op.ler(), __import__('pandas').Timestamp.today().normalize())
     a = dados_op.atualizacao(c)
-P = prep_v2.paineis(c, S, a)
+P = prep_v2.paineis(c, a)
 fundo_v2.montar()
 
 
@@ -50,12 +49,30 @@ pagina = ("<!doctype html><html><head><meta charset='utf-8'><style>html,body{mar
 arq = saida.with_suffix('.html')
 io.open(arq, 'w', encoding='utf-8').write(pagina)
 
-from playwright.sync_api import sync_playwright
-with sync_playwright() as p:
-    b = p.chromium.launch()
-    pg = b.new_page(viewport={'width': LARG_PAG, 'height': ALT_PAG}, device_scale_factor=1)
-    pg.goto(arq.as_uri())
-    pg.wait_for_timeout(600)
-    pg.screenshot(path=str(saida))
-    b.close()
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+if sync_playwright:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={'width': LARG_PAG, 'height': ALT_PAG}, device_scale_factor=1)
+        pg.goto(arq.as_uri())
+        pg.wait_for_timeout(600)
+        pg.screenshot(path=str(saida))
+        b.close()
+else:       # sem o Playwright instalado: o Edge do Windows tira o mesmo print
+    import os, subprocess, tempfile, time
+    if saida.exists():
+        saida.unlink()
+    edge = next(e for e in (r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+                            r'C:\Program Files\Microsoft\Edge\Application\msedge.exe') if os.path.exists(e))
+    subprocess.run([edge, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
+                    '--user-data-dir=' + tempfile.mkdtemp(), '--force-device-scale-factor=1',
+                    '--window-size=%d,%d' % (LARG_PAG, ALT_PAG), '--virtual-time-budget=4000',
+                    '--screenshot=' + str(saida), arq.as_uri()], check=True, capture_output=True)
+    for _ in range(40):         # o Edge devolve o controle antes de terminar de gravar
+        if saida.exists():
+            break
+        time.sleep(0.5)
 print(saida.name, 'gerado')
