@@ -15,24 +15,46 @@ Relatório do Power BI salvo como projeto PBIP: o relatório está em PBIR e o m
 
 ## Painel operacional
 
-A página **Visão Geral** é o painel operacional, em tema escuro, com 23 indicadores em cinco painéis: **Qualidade EEBC**, **Performance TMBR**, **Performance OR**, **Consumo de Químicos e Energia** e **Volumes**, mais a faixa de rodapé com a data da base e a legenda.
+A página **Visão Geral** é o painel operacional, em tema escuro, com 23 indicadores em cinco painéis: **Qualidade EEBC**, **Performance TMBR**, **Performance OR**, **Consumo de Químicos e Energia** e **Volumes**, mais a faixa de rodapé com a legenda (como ler as cores, a meta, a barra e o Δ Per.).
 
-- São **6 visuais HTML Content** (visual personalizado do AppSource), um por painel e um para o rodapé. Cada painel desenha todas as suas linhas ou cartões de uma vez.
+- São **8 visuais HTML Content** (visual personalizado do AppSource): um por painel, um para o rodapé e dois para as caixas do cabeçalho (período exibido e indicador de atualização). Cada painel desenha todas as suas linhas ou cartões de uma vez. Os outros dois são segmentações nativas do Power BI: o seletor **Período** e o controle de datas.
+- **Seletor Período** (canto superior direito): escolhe o tamanho do período de todos os indicadores. As opções ficam na tabela **Período Painel**: Diário (1 dia), Semanal (7), Mensal (30, a opção que já vem marcada), Trimestral (90) e **Datas exatas**. A caixa, o ícone e a palavra "Período" são da imagem de fundo; a lista suspensa fica por cima do "Mensal" pintado.
+- **Datas exatas**: com essa opção marcada, vale o intervalo do controle de datas que fica logo acima do seletor (duas caixas, de e até; as duas iguais dão um dia só). O intervalo é o mesmo para todos os indicadores, e o Δ Per. compara com o intervalo imediatamente anterior, do mesmo tamanho. Sem mexer nas datas, o intervalo é todo o histórico. Com qualquer outra opção marcada, o controle de datas não tem efeito. As datas disponíveis ficam na tabela **Datas Painel**, que vai do primeiro ao último dia com leitura na planilha.
+- **Período exibido** (caixa ao lado do seletor): mostra de que dia a que dia vai o período marcado, contado até a última leitura da planilha, por exemplo "20/10 a 18/11". Com Datas exatas, mostra o intervalo escolhido. Ao passar o mouse, mostra as datas com o ano. O período de cada indicador fica na aba do próprio indicador, porque cada um conta os dias até a sua própria última leitura e alguns terminam um ou mais dias antes.
+- **Aba do indicador**: ao passar o mouse num indicador, abre uma aba com o que o número compara: as datas do período exibido, a meta e quanto o valor representa dela e, nos cartões, o período anterior com o valor dele (é o que o Δ Per. compara). A regra de cálculo de cada indicador está logo abaixo, em **Valor**.
+- **Indicador de atualização** (primeira caixa do cabeçalho): diz se os dados estão **Em dia** (última leitura há até 1 dia), **Pendentes** (até 3 dias) ou **Atrasados** (mais que isso). Ao passar o mouse, mostra a data dos dados, quando a planilha foi salva, quando o Power BI foi atualizado e o que falta fazer. Os limites ficam em `ATRASO_EM_DIA` e `ATRASO_PENDENTE`, em `indicadores_op.py`.
 - A imagem `fundo_painel_operacional.png` é o fundo da página e contém **só o cabeçalho** — a foto aérea e os logos GS Inima / Sabesp. Nenhum número está na imagem.
-- **Fonte:** a planilha `Dados BI.xlsx`, carregada na tabela **Dados BI** com uma linha por dia e por indicador (`Data`, `Indicador`, `Valor`). A consulta só arruma a estrutura: descarta a linha dos grupos, usa a linha 2 como nome das colunas, vira as colunas em linhas e joga fora o que não é número (`-`, vazio e `#N/D`).
+- **Fonte:** a planilha `Dados BI.xlsx`, carregada na tabela **Dados BI** com uma linha por dia e por indicador (`Data`, `Indicador`, `Valor`), mais duas datas iguais em todas as linhas, que alimentam o indicador de atualização: `Planilha salva em` e `Carregado em`. A consulta só arruma a estrutura: descarta a linha dos grupos, usa a linha 2 como nome das colunas, vira as colunas em linhas e joga fora o que não é número (`-`, vazio e `#N/D`).
 - **Atenção:** a planilha é feita de fórmulas que buscam outras planilhas, e o Power BI lê o último valor que o Excel calculou. Os números só mudam depois que alguém abre a planilha no Excel, deixa os vínculos atualizarem e salva.
-- As medidas ficam em **Medidas HTML**. Na pasta `Painel Operacional\Indicadores` há uma medida por indicador (`DQO 30d`, `Químicos 30d`, `Químicos 30d Anterior`...), que é onde a planilha é tratada. As seis medidas de HTML (`HTML Painel EEBC`, `HTML Painel TMBR`, `HTML Painel OR`, `HTML Painel Consumo`, `HTML Painel Volumes` e `HTML Rodapé`) só buscam esses números e desenham.
-- **Valor:** os 30 dias que terminam na última leitura do indicador. Regras do tratamento:
+- As medidas ficam em **Medidas HTML**. Na pasta `Painel Operacional\Indicadores` há uma medida por indicador (`DQO Período`, `Químicos Período`, `Químicos Período Anterior`...), que é onde a planilha é tratada. As seis medidas de HTML (`HTML Painel EEBC`, `HTML Painel TMBR`, `HTML Painel OR`, `HTML Painel Consumo`, `HTML Painel Volumes` e `HTML Rodapé`) só buscam esses números e desenham.
+- **Valor:** o período marcado no seletor, contado para trás a partir da última leitura do indicador. Regras do tratamento:
   - **Zero é "sem leitura".** Na planilha, o PROCV/PROCX devolve 0 quando a célula de origem está vazia. A exceção é Retrolavagens, em que zero é leitura de verdade.
   - **Datas futuras ficam de fora.** A planilha já traz as linhas até jan/2027.
   - **Leituras diretas:** média simples.
   - **Químicos, Energia, Energia OR, Blend e Perdas:** média ponderada pelo volume de clientes do dia, que equivale a somar o consumo e dividir pelo volume somado (a conta da base antiga).
   - **Energia - Biológico e Coagulante:** mediana dos valores positivos. A planilha só traz a razão do dia, e um dia com divisor perto de zero estouraria a média (o Coagulante tem dias milhares de vezes acima do normal).
-- **Δ Per.:** variação em relação aos 30 dias anteriores (nos cartões de consumo e volumes).
-- **Ref.:** a meta de cada indicador (`meta_min` / `meta_max`) em `ferramentas/preview/indicadores_op.py`, porque a planilha não traz metas. Onde o indicador tem mínimo **e** máximo (Idade do Lodo, Alimento/Microorganismo, Fluxo), aparece **Faixa a – b**. Para mudar uma meta, altere lá e rode `python gerar_op.py`.
-- **Cores:** verde dentro da meta, amarelo até 10% fora, vermelho além disso, cinza sem meta ou sem dado. A barra enche até 160% da referência e o tracejado marca os 100%.
+- **Δ Per.:** variação em relação ao período anterior, do mesmo tamanho (nos cartões de consumo e volumes).
+- **Meta:** a de cada indicador (`meta_min` / `meta_max`) em `ferramentas/preview/indicadores_op.py`, porque a planilha não traz metas. Aparece como **≤ teto** (quanto menor, melhor), **≥ piso** (quanto maior, melhor) ou **a – b** (faixa: Idade do Lodo, Alimento/Microorganismo, Fluxo). Para mudar uma meta, altere lá e rode `python gerar_op.py`.
+- **Cores e barra:** verde dentro da meta, amarelo até 10% fora, vermelho além disso, cinza sem dado. A barra enche até 160% da meta e o tracejado marca os 100%; na faixa há um tracejado em cada limite. Nos cartões, o percentual ao lado da meta é o valor dividido por ela.
+- **Indicador sem meta:** não tem cor de status nem percentual. Com o campo `escala` (o valor que enche a barra), ganha uma barra azul; sem ele, só o contorno. Hoje os 23 indicadores têm meta.
 
 Esta página **não é editada à mão**. Ela é gerada pelos scripts de `ferramentas/preview/`, a partir de um molde HTML único — veja o `LEIAME.md` de lá. Mexer no `visual.json` ou na medida direto no Power BI funciona, mas o próximo `python pagina_op.py` ou `python gerar_op.py` desfaz.
+
+### Visão Geral v2
+
+A página **Visão Geral v2** é uma segunda versão do painel operacional, com os mesmos 23 indicadores e as mesmas contas. A Visão Geral continua como está; as duas ficam lado a lado até a escolha de qual fica.
+
+- **Fluxo do processo:** o trem EEBC → TMBR → OR → Clientes, com o Blend sobre o desvio da OR. Os consumos ficam sob a etapa a que pertencem (Coagulante e Energia - Biológico sob o TMBR, Energia OR e Blend sob a OR) e Químicos, Energia e Perdas como totais da planta.
+- **Destaque no lugar:** cada indicador fica sempre na mesma posição. O que está em atenção ou fora da meta cresce onde está, com o valor maior e o desvio em palavras ("41% acima do teto", "8,6 vezes o teto", "1 dia acima da faixa"); os demais da mesma etapa encolhem. A moldura do bloco e o nó da etapa ficam vermelhos quando há indicador fora.
+- **Medidor:** a faixa verde é a meta e o ponteiro é o valor. Quando o valor passa do fim da escala, aparece a seta com dois cortes.
+- **Variação:** todo indicador mostra a variação sobre o período anterior (o período de mesmo tamanho, logo antes). A palavra "melhorou" ou "piorou" só aparece quando subir ou descer tem sentido: fica de fora nas metas em faixa e no Blend. Na entrega aos clientes, aparecem também o valor do período anterior e a diferença para a meta.
+- **Sem gráficos de linha:** os minigráficos de tendência saíram, a pedido da operação (devolutiva de dezembro de 2026), que achou a tela poluída com eles.
+- **Faixa de situação:** fica embaixo, acima da legenda. Mostra quantos indicadores estão fora, em atenção, dentro e sem meta, e o estado dos dados (em dia, pendentes ou atrasados, pelos mesmos limites da Visão Geral).
+- **Abas:** ao passar o mouse num indicador, abre a aba com o período, a meta e, nos consumos e volumes, o período anterior. No período do cabeçalho, abre o detalhe embaixo; no estado dos dados, ao lado, por cima das contagens.
+- **Seletor Período e datas:** são cópias próprias desta página. O que se escolhe aqui não muda a Visão Geral, e vice-versa.
+- **Medidas:** tabela **Medidas HTML v2**, com 9 medidas `HTML v2 ...`, uma por visual. Elas não refazem número nenhum: buscam as medidas `... Período` e `... Período Anterior` de **Medidas HTML**.
+
+Também é gerada por script (`*_v2.py` em `ferramentas/preview/`; veja o `LEIAME.md` de lá) e não deve ser editada à mão.
 
 ### O que mudou em relação à base antiga (parquet)
 
@@ -45,9 +67,24 @@ Comparando na mesma data (14/09/2026, o fim da base antiga), 12 indicadores dão
 | **Energia OR** | cerca de 70% menor | a planilha divide pelo volume de clientes; a base dividia pelo permeado da OR. A meta de 0,50 foi definida para a conta antiga |
 | **Energia - Biológico, Coagulante** | em geral de 5% a 10%, às vezes mais | a base somava o consumo e dividia pela soma do divisor; a planilha só traz a razão do dia, e a mediana é o que mais se aproxima |
 | **Perdas** | em geral abaixo de 2% | ponderada pelo volume de clientes, porque a planilha não traz o volume de entrada |
-| **Blend** | agora tem valor | a planilha traz o indicador; segue sem meta (`Ref. —`) |
+| **Blend** | agora tem valor | a planilha traz o indicador |
 
-**Energia - Biológico** e **Blend** estão sem meta. Preenchendo `meta_max` em `indicadores_op.py`, a barra e o percentual passam a aparecer.
+### Metas da devolutiva de dezembro de 2026
+
+As metas abaixo foram trocadas pelas referências do painel que a operação usa. Valem para a Visão Geral e para a v2, porque as duas leem `indicadores_op.py`.
+
+| Indicador | Antes | Agora |
+| --- | --- | --- |
+| Retrolavagens | ≤ 12 | 8 a 20 |
+| Alimento/Microorg. | 0,08 a 0,16 | 0,08 a 0,10 |
+| TMP | ≤ 0,60 | -0,6 a 0,6 |
+| Químicos | ≤ 0,12 | ≤ 0,14 |
+| Energia - Biológico | sem meta | ≤ 6,2 |
+| Coagulante | ≤ 17,0 | ≤ 14,8 |
+| Blend | sem meta | ≤ 30,0 |
+
+- **A confirmar com a operação:** a devolutiva traz só a referência 0,10 para o Alimento/Microorg.; o piso de 0,08 é o que já estava.
+- **Blend:** tem teto, mas subir não é ruim por si só. Por isso a variação dele sai sem "melhorou" ou "piorou" (campo `var_neutra`).
 
 ## Página Indicadores Químicos
 
@@ -81,7 +118,7 @@ Comparando na mesma data (14/09/2026, o fim da base antiga), 12 indicadores dão
 | Caminho | Conteúdo |
 | --- | --- |
 | `Dashboard - Aquapolo.pbip` | Arquivo que abre o projeto |
-| `Dashboard - Aquapolo.Report/` | Relatório (PBIR). Os visuais do painel operacional ficam em `definition/pages/a822121ef6e9b05473aa/visuals/painel_*` e `.../rodape` |
+| `Dashboard - Aquapolo.Report/` | Relatório (PBIR). Os visuais do painel operacional ficam em `definition/pages/a822121ef6e9b05473aa/visuals/`: `painel_*`, `rodape`, `status`, `periodo`, `seletor_periodo` e `datas` |
 | `Dashboard - Aquapolo.SemanticModel/` | Modelo semântico (TMDL). As medidas do painel ficam em `definition/tables/Medidas HTML.tmdl` e a consulta da planilha em `definition/tables/Dados BI.tmdl` |
 | `ferramentas/preview/` | Scripts que geram o painel operacional e a página Volumes: molde HTML único, preview em PNG, medidas DAX e visuais PBIR |
 | `fundo_painel_operacional.png` | Fundo da página Visão Geral (1920×1080): só o cabeçalho, o resto é cor chapada |
@@ -91,6 +128,7 @@ Comparando na mesma data (14/09/2026, o fim da base antiga), 12 indicadores dão
 ## Diagramas e skill `diagram-design`
 
 - `docs/diagramas/fluxo-alimentacao-powerbi.html` (e o `.png` ao lado): fluxo atual de alimentação do Power BI, da pasta `Base_PowerBI` do OneDrive até o relatório, incluindo os scripts de `ferramentas/preview/`. Foi montado a partir do `expressions.tmdl`, das partições das tabelas e do `relationships.tmdl`. A origem dos `.parquet` e da planilha EPAI não está documentada aqui; quem souber, complete o diagrama.
+- `docs/diagramas/fluxo-alimentacao-visao-geral.html` (e o `.png` ao lado): novo fluxo de alimentação da página **Visão Geral**, que não segue mais o diagrama acima. Vai das 10 planilhas da operação à planilha `Dados BI.xlsx` na VPS, passa pelo Power Query (tabela `Dados BI`), pelas medidas de cada indicador e pelas medidas HTML, e chega à página. Foi montado a partir do `expressions.tmdl`, da partição da tabela `Dados BI`, do `Medidas HTML.tmdl` e de `ferramentas/preview/`.
 - A skill `.claude/skills/diagram-design` ([cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design), MIT, commit em `UPSTREAM_COMMIT`) faz diagramas editoriais em HTML + SVG com exportação PNG. Já está com as cores do Aquapolo (`references/style-guide.md`). No Claude Code, peça em português, por exemplo: "faça um diagrama ER do modelo semântico". Para conferir: `python .claude/skills/diagram-design/scripts/verify_geometry.py <arquivo>`; para exportar PNG: `pip install playwright`, `python -m playwright install chromium` e `python .claude/skills/diagram-design/scripts/export_png.py <arquivo.html> <saida.png> 2`.
 
 ## Regras de Git e GitHub (pessoas e agentes)
