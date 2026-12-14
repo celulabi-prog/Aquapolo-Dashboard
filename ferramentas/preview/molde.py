@@ -210,6 +210,14 @@ def coluna_mes(B):
             + "' font-size='11.5' font-weight='" + B['peso'] + "' text-anchor='middle'>" + B['mes'] + "</text>")
 
 
+def coluna_vazia(B):
+    """Mês sem leitura do indicador: sem coluna, só o nome do mês e um travessão no lugar do valor."""
+    return ("<text x='" + B['cx'] + "' y='" + str(BASE_Y - 8) + "' fill='" + TER
+            + "' font-size='12' text-anchor='middle'>&#8212;</text>"
+            + "<text x='" + B['cx'] + "' y='" + str(ALT_SVG - 8) + "' fill='" + B['cor_mes']
+            + "' font-size='11.5' font-weight='" + B['peso'] + "' text-anchor='middle'>" + B['mes'] + "</text>")
+
+
 def painel_mensal(d, colunas):
     """Colunas por mês com o tracejado do teto. d['ym'] = altura do tracejado no SVG."""
     return RESET + (

@@ -46,18 +46,22 @@ def paineis(c):
 
     # ------------------------------------------------------------ resumo do mês
     def linha(nome, meta_txt, valor, at, cor, var, cor_v):
+        sem = at is None                      # sem leitura no mês: barra vazia e travessão
         return molde.linha_resumo({
             'nome': nome, 'meta': meta_txt, 'valor': valor, 'cor': COR[cor],
-            'larg': '%.0f' % (max(0.0, min(at / 1.3, 1.0)) * 100),
-            'pct': '%.0f%%' % (at * 100), 'var': var, 'cor_var': cor_v})
+            'larg': '0' if sem else '%.0f' % (max(0.0, min(at / 1.3, 1.0)) * 100),
+            'pct': TRACO if sem else '%.0f%%' % (at * 100), 'var': var, 'cor_var': cor_v})
+
+    def razao(v, ref):
+        return None if v is None else v / ref
     linhas = (
         linha('Clientes', 'Meta &#8805; ' + num(META_VOL) + ' m&#179;/d', num(mes['vol']) + ' m&#179;/d',
               c['at'], sit, (seta(c['var_mes']) + ' ' + pct(c['var_mes'])) if c['var_mes'] is not None else TRACO,
               cor_var(c['var_mes']))
-        + linha('Blend', 'Teto &#8804; ' + pc(TETO_BLEND), pc(mes['blend']), mes['blend'] / TETO_BLEND,
+        + linha('Blend', 'Teto &#8804; ' + pc(TETO_BLEND), pc(mes['blend']), razao(mes['blend'], TETO_BLEND),
                 cor_teto(mes['blend'], TETO_BLEND),
                 (seta(c['var_blend']) + ' ' + pp(c['var_blend'])) if c['var_blend'] is not None else TRACO, CLARO)
-        + linha('Perdas', 'Teto &#8804; ' + pc(TETO_PERDAS), pc(mes['perdas']), mes['perdas'] / TETO_PERDAS,
+        + linha('Perdas', 'Teto &#8804; ' + pc(TETO_PERDAS), pc(mes['perdas']), razao(mes['perdas'], TETO_PERDAS),
                 cor_teto(mes['perdas'], TETO_PERDAS),
                 (seta(c['var_perdas']) + ' ' + pp(c['var_perdas'])) if c['var_perdas'] is not None else TRACO,
                 cor_var_menos(c['var_perdas'])))
@@ -108,20 +112,24 @@ def paineis(c):
     def mensal(titulo, chave, teto, rotulo):
         ms = c['meses']
         n = len(ms)
-        topo = max([x[chave] for x in ms] + [teto]) * 1.15
+        topo = max([x[chave] for x in ms if x[chave] is not None] + [teto]) * 1.15
         gw = (molde.LARG_SVG - 16) / n
         bw = min(gw * 0.5, 54)
         col = ''
         for k, x in enumerate(ms):
             cx = 8 + (k + 0.5) * gw
+            foco = x['i'] == c['foco']
+            cor_mes, peso = (BRANCO if foco else SEC), ('700' if foco else '400')
+            if x[chave] is None:               # mês sem leitura: só o nome do mês
+                col += molde.coluna_vazia({'cx': '%.0f' % cx, 'mes': x['rot'], 'cor_mes': cor_mes, 'peso': peso})
+                continue
             h = max(x[chave] / topo * molde.ALTO_PLOT, 1)
             y = molde.BASE_Y - h
-            foco = x['i'] == c['foco']
             cor = COR[cor_teto(x[chave], teto)]
             col += molde.coluna_mes({
                 'x': '%.0f' % (cx - bw / 2), 'y': '%.0f' % y, 'w': '%.0f' % bw, 'h': '%.0f' % h, 'cx': '%.0f' % cx,
                 'yr': '%.0f' % (y - 7), 'cor': cor, 'op': '0.95' if foco else '0.5', 'txt': pc(x[chave]),
-                'mes': x['rot'], 'cor_mes': BRANCO if foco else SEC, 'peso': '700' if foco else '400'})
+                'mes': x['rot'], 'cor_mes': cor_mes, 'peso': peso})
         ym = molde.BASE_Y - teto / topo * molde.ALTO_PLOT
         return molde.painel_mensal({
             'titulo': titulo, 'contexto': 'até ' + c['rot'] + ' &#183; ponderado pela vazão',
