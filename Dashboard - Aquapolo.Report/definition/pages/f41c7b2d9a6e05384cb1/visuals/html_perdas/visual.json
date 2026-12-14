@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "card_cliente",
+  "name": "html_perdas",
   "position": {
-    "x": 24,
-    "y": 138,
-    "z": 1,
-    "height": 134,
-    "width": 532,
-    "tabOrder": 1
+    "x": 973,
+    "y": 802,
+    "z": 8,
+    "height": 256,
+    "width": 923,
+    "tabOrder": 8
   },
   "visual": {
     "visualType": "htmlContent443BE3AD55E043BF878BED274D3A6855",
@@ -23,11 +23,11 @@
                       "Entity": "Medidas Volumes"
                     }
                   },
-                  "Property": "HTML Vol Cartão Cliente"
+                  "Property": "HTML Vol Perdas Mês"
                 }
               },
-              "queryRef": "Medidas Volumes.HTML Vol Cartão Cliente",
-              "nativeQueryRef": "HTML Vol Cartão Cliente"
+              "queryRef": "Medidas Volumes.HTML Vol Perdas Mês",
+              "nativeQueryRef": "HTML Vol Perdas Mês"
             }
           ]
         }
@@ -42,7 +42,7 @@
                     "Entity": "Medidas Volumes"
                   }
                 },
-                "Property": "HTML Vol Cartão Cliente"
+                "Property": "HTML Vol Perdas Mês"
               }
             },
             "direction": "Descending"

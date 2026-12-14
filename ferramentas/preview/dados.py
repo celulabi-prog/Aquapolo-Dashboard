@@ -1,11 +1,27 @@
 # -*- coding: utf-8 -*-
-"""Reproduz em Python exatamente as contas das medidas DAX, para alimentar o preview."""
-import json, pandas as pd
+"""Refaz em Python as contas das medidas 'Vol ...', para o preview.
 
-BASE = r'C:\Aquapolo\Base_PowerBI'
+Espelha o que o Power BI faz com a planilha: a tabela 'Volumes BI' (a consulta M) e as
+medidas DAX de 'Medidas Volumes'. A planilha só é lida, nunca gravada.
+
+    python dados.py                        # números do mês em foco
+    python dados.py "C:\\caminho\\planilha.xlsx" 2026-11
+"""
+import sys
+import pandas as pd
+import indicadores_op as IX
+
+ARQUIVO = r'G:\OME\Operacao\BI\Dados BI - Copia.xlsx'    # o mesmo do parâmetro ArquivoVolumesBI
+ABA = 'Dados BI'
 MES_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-ORDEM = ['Todos Clientes', 'Q3 ABC', 'PE7 ABC', 'UNIB3 ABC', 'PP4 BRK', 'Oxicap', 'Cabot',
-         'Oxiteno P.', 'Paranapanema', 'Bridgestone', 'Hydro Extrusion', 'Vitopel']
+COLUNAS = {'Clientes (L/s)': 'ls', 'Blend %': 'blend', 'Perdas %': 'perdas'}
+DIAS_CHEIO = 25            # mês com menos dias que isso é "parcial"
+
+# As metas saem do cadastro do painel operacional (a planilha não traz metas).
+_ind = {i['k']: i for i in IX.VOLUMES}
+META_VOL = _ind['clientes']['meta_min'] * 86.4          # 26.950 m³/d
+TETO_BLEND = _ind['blend']['meta_max'] / 100.0           # 30%
+TETO_PERDAS = _ind['perdas']['meta_max'] / 100.0         # 18%
 
 
 def rot(i):
@@ -13,93 +29,121 @@ def rot(i):
 
 
 def num(v, casas=0):
+    return '—' if v is None or pd.isna(v) else IX.br(v, casas)
+
+
+def pct(v, casas=1, sinal=True):
     if v is None or pd.isna(v):
         return '—'
-    s = ('%,.*f' % (casas, v)).replace(',', '§').replace('.', ',').replace('§', '.') if casas else '{:,.0f}'.format(v).replace(',', '.')
-    return s
+    return (('%+.*f' if sinal else '%.*f') % (casas, v * 100)).replace('.', ',') + '%'
 
 
-def pct(v, casas=1):
+def pp(v):
     if v is None or pd.isna(v):
         return '—'
-    return ('%+.*f' % (casas, v * 100)).replace('.', ',') + '%'
+    return ('%+.1f' % (v * 100)).replace('.', ',') + ' p.p.'
 
 
-def calcular(cliente='Todos Clientes'):
-    f = pd.read_parquet(BASE + r'\fato_indicadores.parquet')
-    d = pd.read_parquet(BASE + r'\dim_indicadores.parquet')
-    ult_geral = f['Data'].max()
-    v = f[f['Etapa'] == 'Volumes'].copy()
-    v['MesIdx'] = v['Data'].dt.year * 12 + v['Data'].dt.month
-    metas = d[d['Etapa'] == 'Volumes'].set_index('Indicador')['Target_Min']
-    m = v.groupby(['Indicador', 'MesIdx']).agg(vol=('Valor', 'mean'), dias=('Valor', 'size'))
+def ler(arquivo=ARQUIVO):
+    """A consulta M da tabela 'Volumes BI': um dia por linha, só dia com vazão; zero é 'sem leitura'."""
+    bruto = pd.read_excel(arquivo, sheet_name=ABA, header=None)
+    nomes = [str(c).strip() for c in bruto.iloc[1]]
+    t = bruto.iloc[2:].copy()
+    t.columns = ['Data'] + nomes[1:]
+    t = t[['Data'] + list(COLUNAS)].rename(columns=COLUNAS)
+    for c in COLUNAS.values():
+        t[c] = pd.to_numeric(t[c], errors='coerce').where(lambda s: s != 0)
+    t['Data'] = pd.to_datetime(t['Data'], errors='coerce')
+    t = t[t['Data'].notna() & t['ls'].notna()].copy()
+    t['vol'] = t['ls'] * 86.4
+    t['mes'] = t['Data'].dt.year * 12 + t['Data'].dt.month
+    return t.reset_index(drop=True)
 
-    # mês de referência = último mês COMPLETO (>= 25 dias), como na medida 'Vol Mês Idx'
-    por_mes = v.groupby('MesIdx')['Data'].nunique()
-    foco = int(max(i for i, n in por_mes.items() if n >= 25))
 
-    s = m.loc[cliente]
-    vol, ant = s.loc[foco, 'vol'], s.loc[foco - 1, 'vol']
-    ano = s.loc[foco - 12, 'vol']
-    janela = s.loc[foco - 12:foco - 1, 'vol']          # 12 meses ANTERIORES
-    med, dp = janela.mean(), janela.std(ddof=0)
-    cheios = s[s['dias'] >= 25]['vol']
-    ult = v[v['Indicador'] == cliente]['Data'].max()
-    d7 = v[(v['Indicador'] == cliente) & (v['Data'] > ult - pd.Timedelta(days=7))]['Valor'].mean()
-    d30 = v[(v['Indicador'] == cliente) & (v['Data'] > ult - pd.Timedelta(days=30))]['Valor'].mean()
-    dist = abs(vol - med)
+def _pond(w, col):
+    w = w[w[col].notna()]
+    return float((w[col] * w['ls']).sum() / w['ls'].sum()) if len(w) else None
+
+
+def mes(t, i):
+    w = t[t['mes'] == i]
+    if not len(w):
+        return None
+    return {'vol': float(w['vol'].mean()), 'ls': float(w['ls'].mean()), 'blend': _pond(w, 'blend'),
+            'perdas': _pond(w, 'perdas'), 'dias': len(w), 'fim': w['Data'].max()}
+
+
+def mes_foco(t, escolhido=None):
+    """'Vol Mês Idx': o mês escolhido ou, sem escolha, o último mês COMPLETO."""
+    if escolhido is not None:
+        return escolhido
+    ult = t['Data'].max()
+    idx = ult.year * 12 + ult.month
+    return idx if ult == ult + pd.offsets.MonthEnd(0) else idx - 1
+
+
+def cor_vol(v):
+    return IX.cor_de(v, META_VOL, None, 'maior', 'verde', 'amarelo', 'vermelho', 'cinza')
+
+
+def cor_teto(v, teto):
+    return IX.cor_de(v, None, teto, 'menor', 'verde', 'amarelo', 'vermelho', 'cinza')
+
+
+def calcular(arquivo=ARQUIVO, escolhido=None):
+    t = ler(arquivo)
+    foco = mes_foco(t, escolhido)
+    m = {i: mes(t, i) for i in sorted(t['mes'].unique())}
+    c = m[foco]
+    ant = m.get(foco - 1)
+    ult_geral = t['Data'].max()
+
+    def var_vol(i):
+        a, b = m.get(i), m.get(i - 1)
+        return (a['vol'] / b['vol'] - 1) if a and b and b['vol'] else None
+
+    def var_pp(i, k):
+        a, b = m.get(i), m.get(i - 1)
+        return (a[k] - b[k]) if a and b and a[k] is not None and b[k] is not None else None
 
     hist = []
     for i in range(foco - 12, foco + 1):
-        hv, hd = s.loc[i, 'vol'], int(s.loc[i, 'dias'])
-        hant = s.loc[i - 1, 'vol'] if (i - 1) in s.index else None
-        hist.append({'rot': rot(i), 'vol': hv, 'ls': hv / 86.4, 'dias': hd,
-                     'var': (hv / hant - 1) if hant else None, 'foco': i == foco})
-    hist.reverse()
-
-    linhas = []
-    for c in ORDEM:
-        sc = m.loc[c]
-        cv = sc.loc[foco, 'vol']
-        jan = sc.loc[foco - 12:foco - 1, 'vol']
-        cmed, cdp = jan.mean(), jan.std(ddof=0)
-        at = cv / metas[c]
-        cdist = abs(cv - cmed)
-        linhas.append({'nome': c, 'vol': cv, 'meta': metas[c], 'at': at,
-                       'sit': 'verde' if cdist <= cdp else ('amarelo' if cdist <= 2 * cdp else 'vermelho')})
-
-    barras = []
-    for c in ORDEM[1:]:
-        sc = m.loc[c]
-        a, b = sc.loc[foco, 'vol'], sc.loc[foco - 12, 'vol']
-        barras.append({'nome': c, 'var': a / b - 1})
-    barras.sort(key=lambda x: -x['var'])
+        if i in m:
+            hist.append({'i': i, 'rot': rot(i), **m[i], 'var': var_vol(i), 'foco': i == foco})
+    cheios = [h for h in hist if h['dias'] >= DIAS_CHEIO]
+    fim = c['fim']
+    w7 = t[(t['Data'] > fim - pd.Timedelta(days=7)) & (t['Data'] <= fim)]['vol'].mean()
+    w30 = t[(t['Data'] > fim - pd.Timedelta(days=30)) & (t['Data'] <= fim)]['vol'].mean()
+    todos_cheios = [{'rot': rot(i), 'vol': x['vol']} for i, x in m.items() if x['dias'] >= DIAS_CHEIO]
+    pico = max(todos_cheios, key=lambda x: x['vol'])
+    vale = min(todos_cheios, key=lambda x: x['vol'])
 
     return {
-        'cliente': cliente, 'rot': rot(foco), 'rot_ant': rot(foco - 1), 'rot_ano': rot(foco - 12),
-        'ult_atualizacao': ult_geral.strftime('%d/%m/%Y'),
-        'vol': vol, 'ls': vol / 86.4, 'ant': ant, 'var_mes': vol / ant - 1,
-        'ano': ano, 'var_ano': vol / ano - 1, 'meta': metas[cliente], 'at': vol / metas[cliente],
-        'med': med, 'dp': dp, 'faixa': (med - dp, med + dp),
-        'desvio_med': vol / med - 1, 'd7': d7, 'd30': d30, 'dias': int(s.loc[foco, 'dias']),
-        'situacao': 'verde' if dist <= dp else ('amarelo' if dist <= 2 * dp else 'vermelho'),
-        'pico': cheios.max(), 'pico_mes': rot(int(cheios.idxmax())),
-        'vale': cheios.min(), 'vale_mes': rot(int(cheios.idxmin())),
-        'hist': hist, 'linhas': linhas, 'barras': barras,
-        'media13': sum(h['vol'] for h in hist if h['dias'] >= 25) / sum(1 for h in hist if h['dias'] >= 25),
-        'min13': min(h['vol'] for h in hist if h['dias'] >= 25),
-        'min13_mes': min((h for h in hist if h['dias'] >= 25), key=lambda h: h['vol'])['rot'],
-        'max13': max(h['vol'] for h in hist if h['dias'] >= 25),
-        'max13_mes': max((h for h in hist if h['dias'] >= 25), key=lambda h: h['vol'])['rot'],
+        'foco': foco, 'rot': rot(foco), 'rot_ant': rot(foco - 1), 'ult': ult_geral,
+        'ult_txt': ult_geral.strftime('%d/%m/%Y'),
+        'mes': c, 'ant': ant, 'var_mes': var_vol(foco),
+        'var_blend': var_pp(foco, 'blend'), 'var_perdas': var_pp(foco, 'perdas'),
+        'at': c['vol'] / META_VOL, 'hist': hist,
+        'media': sum(h['vol'] for h in cheios) / len(cheios) if cheios else None,
+        'min': min(cheios, key=lambda h: h['vol']) if cheios else None,
+        'max': max(cheios, key=lambda h: h['vol']) if cheios else None,
+        'w7': w7, 'w30': w30, 'pico': pico, 'vale': vale,
+        'meses': [{'i': i, 'rot': rot(i), **x} for i, x in m.items() if i <= foco][-13:],
     }
 
 
 if __name__ == '__main__':
-    c = calcular()
-    print('mes de referencia:', c['rot'], '| cliente:', c['cliente'])
-    print('volume %s m3/d  %s L/s  | vs %s: %s' % (num(c['vol']), num(c['ls']), c['rot_ant'], pct(c['var_mes'])))
-    print('meta %s  atingimento %s' % (num(c['meta']), pct(c['at'] - 1)))
-    print('media 12m anteriores %s | faixa %s - %s | desvio %s' % (num(c['med']), num(c['faixa'][0]), num(c['faixa'][1]), pct(c['desvio_med'])))
-    print('pico %s (%s) | menor %s (%s)' % (num(c['pico']), c['pico_mes'], num(c['vale']), c['vale_mes']))
-    print('linhas:', len(c['linhas']), '| hist:', len(c['hist']), '| barras:', len(c['barras']))
-    print('ultima atualizacao:', c['ult_atualizacao'])
+    arq = sys.argv[1] if len(sys.argv) > 1 else ARQUIVO
+    esc = None
+    if len(sys.argv) > 2:
+        a, mm = sys.argv[2].split('-')
+        esc = int(a) * 12 + int(mm)
+    c = calcular(arq, esc)
+    print('mês em foco:', c['rot'], '| última leitura:', c['ult_txt'], '| dias no mês:', c['mes']['dias'])
+    print('volume %s m³/d  %s L/s | vs %s: %s' % (num(c['mes']['vol']), num(c['mes']['ls'], 1), c['rot_ant'], pct(c['var_mes'])))
+    print('meta %s  atingimento %s' % (num(META_VOL), pct(c['at'] - 1)))
+    print('blend %s  perdas %s' % (pct(c['mes']['blend'], sinal=False), pct(c['mes']['perdas'], sinal=False)))
+    print('7d %s  30d %s' % (num(c['w7']), num(c['w30'])))
+    print('pico %s (%s) | menor %s (%s)' % (num(c['pico']['vol']), c['pico']['rot'], num(c['vale']['vol']), c['vale']['rot']))
+    for h in c['hist']:
+        print(' ', h['rot'], num(h['vol']), num(h['ls'], 1), pct(h['blend'], sinal=False), pct(h['perdas'], sinal=False), h['dias'], pct(h['var']))

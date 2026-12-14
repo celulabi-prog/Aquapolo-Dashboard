@@ -1,11 +1,19 @@
 import pathlib
 # -*- coding: utf-8 -*-
-"""Monta a página inteira e tira um print, para comparar com a referência."""
+"""Monta a página inteira e tira um print.
+
+    python preview.py "C:\\caminho\\Dados BI - Copia.xlsx" [AAAA-MM]
+"""
 import html, io, sys
 import dados, molde, prep
 from estilo import *
 
-c = dados.calcular(sys.argv[1] if len(sys.argv) > 1 else 'Todos Clientes')
+arq = sys.argv[1] if len(sys.argv) > 1 else dados.ARQUIVO
+esc = None
+if len(sys.argv) > 2:                      # AAAA-MM
+    a, mm = sys.argv[2].split('-')
+    esc = int(a) * 12 + int(mm)
+c = dados.calcular(arq, esc)
 P = prep.paineis(c)
 
 # cada painel é um visual separado no Power BI: um iframe reproduz isso fielmente
@@ -33,16 +41,15 @@ def slicer(rotulo, valor, x, y, w, h, destaque=False):
 
 partes = [
     visual(P['cabecalho'], MARG, Y_CAB, LARG, H_CAB),
-    visual(P['cliente'], X[0], Y_CARD, COL[0], H_CARD),
+    visual(P['meta'], X[0], Y_CARD, COL[0], H_CARD),
     visual(P['volume'], X[1], Y_CARD, COL[1], H_CARD),
     visual(P['situacao'], X[2], Y_CARD, COL[2], H_CARD),
     visual(P['resumo'], X[0], Y_PAN, COL[0], H_PAN),
     visual(P['historico'], X[1], Y_PAN, COL[1], H_PAN),
     visual(P['diagnostico'], X[2], Y_PAN, COL[2], H_PAN),
-    visual(P['variacao'], MARG, Y_VAR, LARG, H_VAR),
-    slicer('Mês de referência', 'Todos', MARG + LARG - 440, Y_CAB + 26, 186, 58, destaque=True),
-    slicer('', c['cliente'] if c['cliente'] != 'Todos Clientes' else 'Todos',
-           X[0] + 16, Y_CARD + 44, COL[0] - 32, 44),
+    visual(P['blend'], MARG, Y_VAR, LARG2, H_VAR),
+    visual(P['perdas'], X2, Y_VAR, LARG2, H_VAR),
+    slicer('Mês de referência', c['rot'], MARG + LARG - 440, Y_CAB + 26, 186, 58, destaque=True),
 ]
 
 pagina = ("<!doctype html><html><head><meta charset='utf-8'><style>"

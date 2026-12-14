@@ -5,8 +5,8 @@
     "x": 24,
     "y": 272,
     "z": 4,
-    "height": 530,
-    "width": 532,
+    "height": 500,
+    "width": 531,
     "tabOrder": 4
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "Medidas Volumes"
                     }
                   },
-                  "Property": "HTML Vol Resumo Clientes"
+                  "Property": "HTML Vol Resumo"
                 }
               },
-              "queryRef": "Medidas Volumes.HTML Vol Resumo Clientes",
-              "nativeQueryRef": "HTML Vol Resumo Clientes"
+              "queryRef": "Medidas Volumes.HTML Vol Resumo",
+              "nativeQueryRef": "HTML Vol Resumo"
             }
           ]
         }
@@ -42,7 +42,7 @@
                     "Entity": "Medidas Volumes"
                   }
                 },
-                "Property": "HTML Vol Resumo Clientes"
+                "Property": "HTML Vol Resumo"
               }
             },
             "direction": "Descending"
