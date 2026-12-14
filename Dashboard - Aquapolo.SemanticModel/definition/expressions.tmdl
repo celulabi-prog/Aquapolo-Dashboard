@@ -9,3 +9,8 @@ expression ArquivoDadosBI = "G:\OME\Operacao\BI\Dados BI.xlsx" meta [IsParameter
 
 	annotation PBI_ResultType = Text
 
+/// Caminho da planilha que alimenta a página Volumes (tabela Volumes BI). Fica na VPS da Aquapolo, é só lida e tem a mesma estrutura da Dados BI.xlsx.
+expression ArquivoVolumesBI = "G:\OME\Operacao\BI\Dados BI - Copia.xlsx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 3b0c1f6e-52d8-4f0a-9a47-6d1e8c27b5a4
+
+	annotation PBI_ResultType = Text

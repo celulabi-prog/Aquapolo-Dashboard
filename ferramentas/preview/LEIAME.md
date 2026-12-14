@@ -141,9 +141,13 @@ As segmentações Período e datas da v2 são cópias próprias: a escolha feita
 
 ## Página Volumes
 
+A página lê só a planilha `Dados BI - Copia.xlsx` (parâmetro `ArquivoVolumesBI`, tabela **Volumes BI**): vazão dos
+clientes, Blend e Perdas. As metas vêm de `indicadores_op.py`.
+
 ```
-python preview.py                 # gera preview.png com o cliente "Todos Clientes"
-python preview.py "Q3 ABC"        # gera com outro cliente
+python preview.py "C:\\caminho\\Dados BI - Copia.xlsx"            # gera preview.png (sem o caminho, usa o do G:)
+python preview.py "C:\\caminho\\Dados BI - Copia.xlsx" 2026-11    # idem, com outro mês de referência
+python dados.py "C:\\caminho\\Dados BI - Copia.xlsx"              # só imprime os números
 python gerar.py                   # reescreve Medidas Volumes.tmdl
 python pagina3.py                 # reescreve os visuais da página Volumes
 ```
@@ -152,15 +156,18 @@ python pagina3.py                 # reescreve os visuais da página Volumes
 | --- | --- |
 | `estilo.py` | paleta e grade da página (margens, colunas, alturas das faixas) |
 | `molde.py` | o HTML de cada painel. Só texto, nenhuma conta |
-| `dados.py` | lê os parquet e refaz em Python as contas das medidas |
+| `dados.py` | lê a planilha e refaz em Python as contas das medidas |
 | `prep.py` | formata os dados reais para o molde (lado do preview) |
-| `apoio.py` | medidas DAX de apoio (mês em foco, volumes, média de referência) |
+| `apoio.py` | medidas DAX de apoio (mês em foco, metas, volume, Blend e Perdas do mês, médias de 7 e 30 dias) |
 | `gerar.py` | monta as medidas HTML em DAX e escreve o TMDL |
 | `pagina3.py` | escreve os visuais e a página no formato PBIR |
 | `preview.py` | monta a página e tira o print |
 
 O preview desenha a segmentação (filtro) como uma caixa aproximada: no Power BI ela é um
-visual nativo, que fica por cima do cartão. Serve para conferir o espaço que ela ocupa.
+visual nativo, que fica por cima do cabeçalho. Serve para conferir o espaço que ela ocupa.
+
+`dados.py` e `apoio.py` fazem as mesmas contas, uma em Python e outra em DAX: volume e vazão são média simples
+dos dias do mês; Blend e Perdas, média ponderada pela vazão do dia. Mexeu em uma, mexa na outra.
 
 ## Regra que vale para os dois
 

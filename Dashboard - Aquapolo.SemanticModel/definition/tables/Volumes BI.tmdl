@@ -1,0 +1,117 @@
+/// Colunas de volume da planilha 'Dados BI - Copia.xlsx' (aba 'Dados BI'), uma linha por dia com leitura de vazão. Alimenta só a página Volumes. A consulta só arruma a estrutura; zero e texto viram 'sem leitura'. As contas (médias, ponderação pela vazão, metas) ficam na tabela 'Medidas Volumes'.
+table 'Volumes BI'
+	lineageTag: 6c2f9a10-8d3b-4b7e-a1c5-4e90d7f2b831
+
+	column Data
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 1a7d3c52-9e04-4f6b-b8a1-0c5e72d94f13
+		summarizeBy: none
+		sourceColumn: Data
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Vazão L/s'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 2b8e4d63-af15-4a7c-c9b2-1d6f83ea5a24
+		summarizeBy: none
+		sourceColumn: Vazão L/s
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Volume m³/d'
+		dataType: double
+		formatString: #,0
+		lineageTag: 3c9f5e74-b026-4b8d-dac3-2e7a94fb6b35
+		summarizeBy: none
+		sourceColumn: Volume m³/d
+
+		annotation SummarizationSetBy = Automatic
+
+	column Blend
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 4da06f85-c137-4c9e-ebd4-3f8ba50c7c46
+		summarizeBy: none
+		sourceColumn: Blend
+
+		annotation SummarizationSetBy = Automatic
+
+	column Perdas
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 5eb17096-d248-4daf-fce5-409cb61d8d57
+		summarizeBy: none
+		sourceColumn: Perdas
+
+		annotation SummarizationSetBy = Automatic
+
+	column MesIdx
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6fc281a7-e359-4eb0-8df6-51adc72e9e68
+		summarizeBy: none
+		sourceColumn: MesIdx
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Planilha salva em'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 70d392b8-f46a-4fc1-9e07-62bed83fafa9
+		summarizeBy: none
+		sourceColumn: Planilha salva em
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Carregado em'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 81e4a3c9-057b-40d2-af18-73cfe94a0bba
+		summarizeBy: none
+		sourceColumn: Carregado em
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Volumes BI' = m
+		mode: import
+		source =
+				let
+				    // A planilha fica na VPS da Aquapolo e aqui ela e so LIDA: nada grava nela.
+				    // O Power BI le o ultimo valor que o Excel calculou em cada formula: os numeros so mudam depois que alguem abre e salva o arquivo no Excel.
+				    Pasta = Folder.Contents(Text.BeforeDelimiter(ArquivoVolumesBI, "\", {0, RelativePosition.FromEnd})),
+				    Arquivo = Pasta{[Name = Text.AfterDelimiter(ArquivoVolumesBI, "\", {0, RelativePosition.FromEnd})]},
+				    Fonte = Excel.Workbook(Arquivo[Content], null, true),
+				    Aba = Fonte{[Item = "Dados BI", Kind = "Sheet"]}[Data],
+				    // Linha 1 = titulos dos grupos (celulas mescladas). Linha 2 = nome de cada indicador.
+				    Cabecalho = Table.PromoteHeaders(Table.Skip(Aba, 1), [PromoteAllScalars = true]),
+				    // A coluna da data fica sem nome na linha 2, porque A1:A2 e uma celula mesclada.
+				    ComData = Table.RenameColumns(Cabecalho, {{Table.ColumnNames(Cabecalho){0}, "Data"}}),
+				    // So as tres colunas do grupo VOLUMES. Se alguem renomear uma delas na planilha, a consulta avisa em vez de calar.
+				    Colunas = Table.SelectColumns(ComData, {"Data", "Clientes (L/s)", "Blend %", "Perdas %"}),
+				    Nomes = Table.RenameColumns(Colunas, {{"Clientes (L/s)", "Vazão L/s"}, {"Blend %", "Blend"}, {"Perdas %", "Perdas"}}),
+				    // Erros de formula (#N/D) e textos ("-" e "") viram vazio. Zero tambem: na planilha, zero e celula vazia na origem.
+				    SemErros = Table.ReplaceErrorValues(Nomes, {{"Data", null}, {"Vazão L/s", null}, {"Blend", null}, {"Perdas", null}}),
+				    Limpa = Table.TransformColumns(SemErros, {
+				        {"Vazão L/s", each if _ is number and _ <> 0 then _ else null},
+				        {"Blend", each if _ is number and _ <> 0 then _ else null},
+				        {"Perdas", each if _ is number and _ <> 0 then _ else null}}),
+				    // Um dia so conta se tem vazao. As datas futuras da planilha (ate jan/2027) ficam de fora por isso.
+				    ComLeitura = Table.SelectRows(Limpa, each [Data] <> null and [#"Vazão L/s"] <> null),
+				    Tipos = Table.TransformColumnTypes(ComLeitura, {{"Data", type date}, {"Vazão L/s", type number}, {"Blend", type number}, {"Perdas", type number}}),
+				    ComVolume = Table.AddColumn(Tipos, "Volume m³/d", each [#"Vazão L/s"] * 86.4, type number),
+				    ComMes = Table.AddColumn(ComVolume, "MesIdx", each Date.Year([Data]) * 12 + Date.Month([Data]), Int64.Type),
+				    // Duas datas, iguais em todas as linhas. "Carregado em" sai no horario de Brasilia (UTC-3).
+				    Agora = DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.UtcNow(), -3)),
+				    ComSalva = Table.AddColumn(ComMes, "Planilha salva em", each Arquivo[Date modified], type datetime),
+				    ComCarga = Table.AddColumn(ComSalva, "Carregado em", each Agora, type datetime)
+				in
+				    ComCarga
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table

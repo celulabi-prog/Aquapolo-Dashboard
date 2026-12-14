@@ -7,7 +7,7 @@
     "z": 30,
     "height": 58,
     "width": 186,
-    "tabOrder": 8
+    "tabOrder": 9
   },
   "visual": {
     "visualType": "slicer",
@@ -20,16 +20,16 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dCalendario"
+                      "Entity": "Meses Volumes"
                     }
                   },
                   "Property": "Mês/Ano"
                 }
               },
-              "queryRef": "dCalendario.Mês/Ano",
+              "queryRef": "Meses Volumes.Mês/Ano",
               "nativeQueryRef": "Mês/Ano",
-              "active": true,
-              "displayName": "Mês de referência"
+              "displayName": "Mês de referência",
+              "active": true
             }
           ]
         }
@@ -139,6 +139,13 @@
                 }
               }
             },
+            "outline": {
+              "expr": {
+                "Literal": {
+                  "Value": "'None'"
+                }
+              }
+            },
             "textSize": {
               "expr": {
                 "Literal": {
@@ -178,6 +185,13 @@
                       "Value": "'#13365a'"
                     }
                   }
+                }
+              }
+            },
+            "outline": {
+              "expr": {
+                "Literal": {
+                  "Value": "'None'"
                 }
               }
             },

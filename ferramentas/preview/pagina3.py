@@ -2,7 +2,7 @@
 import json, pathlib, shutil
 from estilo import *
 
-REPO = pathlib.Path(r'C:\Users\Iza\Documents\dashboard aquapolo claude')
+REPO = pathlib.Path(__file__).resolve().parents[2]
 PAGES = REPO / 'Dashboard - Aquapolo.Report' / 'definition' / 'pages'
 PAGE_ID = 'f41c7b2d9a6e05384cb1'
 HTMLV = 'htmlContent443BE3AD55E043BF878BED274D3A6855'
@@ -77,21 +77,20 @@ def filtro(nome, entidade, coluna, rotulo, x, y, w, h, z, tab):
 
 
 PAINEIS = [
-    ('html_cabecalho', 'HTML Vol Cabeçalho',         MARG,   Y_CAB,  LARG,   H_CAB,  0),
-    ('card_cliente',   'HTML Vol Cartão Cliente',    X[0],   Y_CARD, COL[0], H_CARD, 1),
-    ('card_volume',    'HTML Vol Cartão Volume',     X[1],   Y_CARD, COL[1], H_CARD, 2),
-    ('card_situacao',  'HTML Vol Cartão Situação',   X[2],   Y_CARD, COL[2], H_CARD, 3),
-    ('resumo',         'HTML Vol Resumo Clientes',   X[0],   Y_PAN,  COL[0], H_PAN,  4),
-    ('historico',      'HTML Vol Histórico',         X[1],   Y_PAN,  COL[1], H_PAN,  5),
-    ('diagnostico',    'HTML Vol Diagnóstico',       X[2],   Y_PAN,  COL[2], H_PAN,  6),
-    ('variacao',       'HTML Vol Variação Ano',      MARG,   Y_VAR,  LARG,   H_VAR,  7),
+    ('html_cabecalho', 'HTML Vol Cabeçalho',      MARG,   Y_CAB,  LARG,   H_CAB,  0),
+    ('card_meta',      'HTML Vol Cartão Meta',    X[0],   Y_CARD, COL[0], H_CARD, 1),
+    ('card_volume',    'HTML Vol Cartão Volume',  X[1],   Y_CARD, COL[1], H_CARD, 2),
+    ('card_situacao',  'HTML Vol Cartão Situação', X[2],  Y_CARD, COL[2], H_CARD, 3),
+    ('resumo',         'HTML Vol Resumo',         X[0],   Y_PAN,  COL[0], H_PAN,  4),
+    ('historico',      'HTML Vol Histórico',      X[1],   Y_PAN,  COL[1], H_PAN,  5),
+    ('diagnostico',    'HTML Vol Diagnóstico',    X[2],   Y_PAN,  COL[2], H_PAN,  6),
+    ('html_blend',     'HTML Vol Blend Mês',      MARG,   Y_VAR,  LARG2,  H_VAR,  7),
+    ('html_perdas',    'HTML Vol Perdas Mês',     X2,     Y_VAR,  LARG2,  H_VAR,  8),
 ]
 
 FILTROS = [
-    ('slicer_mesano', 'dCalendario', 'Mês/Ano', 'Mês de referência',
+    ('slicer_mesano', 'Meses Volumes', 'Mês/Ano', 'Mês de referência',
      MARG + LARG - 440, Y_CAB + 26, 186, 58, 30, True),
-    ('slicer_cliente', 'Clientes', 'Cliente', 'Cliente',
-     X[0] + 16, Y_CARD + 44, COL[0] - 32, 46, 31, False),
 ]
 
 destino = PAGES / PAGE_ID
@@ -125,4 +124,4 @@ page = {
     },
 }
 (destino / 'page.json').write_text(json.dumps(page, indent=2, ensure_ascii=False), encoding='utf-8')
-print('OK:', len(PAINEIS), 'paineis +', len(FILTROS), 'filtros')
+print('OK:', len(PAINEIS), 'paineis +', len(FILTROS), 'filtro')

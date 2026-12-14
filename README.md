@@ -10,8 +10,9 @@ Relatório do Power BI salvo como projeto PBIP: o relatório está em PBIR e o m
      `mkdir C:\Aquapolo` e depois `mklink /J C:\Aquapolo\Base_PowerBI "<caminho da Base_PowerBI no seu OneDrive>"`. Assim a base se atualiza sozinha.
    - **Manual:** crie a pasta e copie os arquivos para ela sempre que houver uma extração nova.
 3. A página **Visão Geral** não usa essa base: ela lê a planilha `G:\OME\Operacao\BI\Dados BI.xlsx`, na VPS da Aquapolo (parâmetro `ArquivoDadosBI`; se o caminho for outro na sua máquina, troque em **Transformar dados > Editar parâmetros**). O Power BI só lê a planilha, nunca grava nela.
-4. Clique em **Atualizar**.
-5. Se os visuais HTML da página **Visão Geral** aparecerem vazios, clique com o botão direito na tabela **Medidas HTML**, no painel Dados, e escolha **Atualizar dados**.
+4. A página **Volumes** também lê uma planilha da VPS: `G:\OME\Operacao\BI\Dados BI - Copia.xlsx` (parâmetro `ArquivoVolumesBI`, tabela **Volumes BI**). Ela só é lida, nunca gravada. Entre na VPN antes de atualizar, porque o `G:` só existe com ela conectada.
+5. Clique em **Atualizar**.
+6. Se os visuais HTML da página **Visão Geral** aparecerem vazios, clique com o botão direito na tabela **Medidas HTML**, no painel Dados, e escolha **Atualizar dados**.
 
 ## Painel operacional
 
@@ -85,6 +86,20 @@ As metas abaixo foram trocadas pelas referências do painel que a operação usa
 
 - **A confirmar com a operação:** a devolutiva traz só a referência 0,10 para o Alimento/Microorg.; o piso de 0,08 é o que já estava.
 - **Blend:** tem teto, mas subir não é ruim por si só. Por isso a variação dele sai sem "melhorou" ou "piorou" (campo `var_neutra`).
+
+## Página Volumes
+
+Painel dos três indicadores do grupo VOLUMES da planilha `Dados BI - Copia.xlsx`: **Clientes** (vazão em L/s, mostrada também em m³/d, × 86,4), **Blend** e **Perdas**. A planilha não traz volume por cliente, então a página mostra o total dos clientes. Não usa mais o parquet.
+
+- **Fonte:** tabela **Volumes BI**, com uma linha por dia que tenha vazão (`Data`, `Vazão L/s`, `Volume m³/d`, `Blend`, `Perdas`, `MesIdx`, mais as duas datas de carga). Zero e texto viram "sem leitura", e os dias futuros da planilha ficam de fora. A tabela solta **Meses Volumes** só serve ao seletor. As outras páginas não leem esta tabela.
+- **Mês de referência:** seletor no canto superior direito. Sem escolha, vale o último mês **completo**; o mês em andamento aparece na lista e fica marcado como parcial (menos de 25 dias).
+- **Cartões:** meta contratual (26.950 m³/d, 311,9 L/s), volume médio do mês com a variação sobre o mês anterior e a situação do volume: verde no piso, amarelo até 10% abaixo e vermelho além disso.
+- **Resumo do mês:** Clientes, Blend e Perdas, cada um contra a sua meta (piso de 26.950 m³/d; tetos de 30% e 18%), com a barra, o percentual da meta e a variação sobre o mês anterior (em p.p. para Blend e Perdas).
+- **Histórico mensal:** até 13 meses, com volume, vazão, Blend, Perdas, dias com leitura e variação sobre o mês anterior. Média, mínimo e máximo só contam meses com 25 dias ou mais.
+- **Diagnóstico:** média dos últimos 7 e 30 dias, até a última leitura do mês em foco, desvio contra a meta e maior e menor mês do ano.
+- **Blend e Perdas por mês:** colunas coloridas pelo status, com o tracejado do teto. O mês de referência fica em destaque.
+- **Contas:** volume e vazão são média simples dos dias; Blend e Perdas são médias ponderadas pela vazão do dia. As metas não vêm da planilha: ficam em `ferramentas/preview/indicadores_op.py`, as mesmas da Visão Geral.
+- A página é gerada pelos scripts de `ferramentas/preview/` (veja o `LEIAME.md` de lá) e não deve ser editada à mão.
 
 ## Página Indicadores Químicos
 

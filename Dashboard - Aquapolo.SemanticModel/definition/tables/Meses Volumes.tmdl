@@ -1,0 +1,37 @@
+/// Meses da planilha para o seletor 'Mês de referência' da página Volumes. Tabela solta: o seletor só diz qual mês as medidas 'Vol ...' devem usar.
+table 'Meses Volumes'
+	lineageTag: 9203b4da-168c-4ae3-b029-84f0da5b1ccb
+
+	column MesIdx
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a314c5eb-279f-4bd4-c13a-95a1eb6c2ddc
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [MesIdx]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Mês/Ano'
+		dataType: string
+		formatString: General
+		lineageTag: b425d6fc-38a0-4ce5-d24b-a6b2fc7d3eed
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Mês/Ano]
+		sortByColumn: MesIdx
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Meses Volumes' = calculated
+		mode: import
+		source =
+				VAR _meses = DISTINCT ( SELECTCOLUMNS ( 'Volumes BI', "MesIdx", 'Volumes BI'[MesIdx] ) )
+				RETURN
+					ADDCOLUMNS (
+						_meses,
+						"Mês/Ano", FORMAT ( DATE ( INT ( ( [MesIdx] - 1 ) / 12 ), MOD ( [MesIdx] - 1, 12 ) + 1, 1 ), "mmm/yy", "pt-BR" )
+					)
+
+	annotation PBI_Id = MesesVolumes
