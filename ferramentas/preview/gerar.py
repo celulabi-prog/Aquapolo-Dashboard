@@ -40,6 +40,12 @@ FMT_N = 'FORMAT ( %s, "#,##0" )'
 FMT_N1 = 'FORMAT ( %s, "#,##0.0" )'
 FMT_P = 'FORMAT ( %s, "+0.0%%;-0.0%%" )'
 FMT_PC = 'FORMAT ( %s, "0.0%%" )'
+FMT_PCN = 'IF ( ISBLANK ( %s ), "&#8212;", FORMAT ( %s, "0.0%%" ) )'   # sem leitura vira travessão
+
+
+def pcn(x):
+    return FMT_PCN % (x, x)
+
 FMT_PP = 'FORMAT ( %s * 100, "+0.0;-0.0" ) & " p.p."'
 SETA = 'IF ( %s >= 0, "&#9650;", "&#9660;" )'
 TRACO = '"&#8212;"'
@@ -114,15 +120,15 @@ def _linha(nome, meta, valor, at, cor, var, cor_var):
     return molde.linha_resumo({
         'nome': nome, 'meta': meta, 'valor': valor, 'cor': F(cor),
         'larg': F('FORMAT ( MIN ( MAX ( DIVIDE ( %s, 1.3 ) * 100, 0 ), 100 ), "0" )' % at),
-        'pct': F('FORMAT ( %s, "0%%" )' % at), 'var': var, 'cor_var': cor_var})
+        'pct': F('IF ( ISBLANK ( %s ), "&#8212;", FORMAT ( %s, "0%%" ) )' % (at, at)), 'var': var, 'cor_var': cor_var})
 
 
 LINHAS = (
     _linha('Clientes', 'Meta &#8805; ' + F(FMT_N % '_meta') + ' m&#179;/d', F(FMT_N % '_vC') + ' m&#179;/d', '_atC', '_corC',
            F('IF ( _temC, ' + (SETA % '_dC') + ' & " " & ' + (FMT_P % '_dC') + ', ' + TRACO + ' )'), F(COR_V % ('_temC', '_dC')))
-    + _linha('Blend', 'Teto &#8804; ' + F(FMT_PC % '_tB'), F(FMT_PC % '_vB'), '_atB', '_corB',
+    + _linha('Blend', 'Teto &#8804; ' + F(FMT_PC % '_tB'), F(pcn('_vB')), '_atB', '_corB',
              F('IF ( _temB, ' + (SETA % '_dB') + ' & " " & ' + (FMT_PP % '_dB') + ', ' + TRACO + ' )'), CLARO)
-    + _linha('Perdas', 'Teto &#8804; ' + F(FMT_PC % '_tP'), F(FMT_PC % '_vP'), '_atP', '_corP',
+    + _linha('Perdas', 'Teto &#8804; ' + F(FMT_PC % '_tP'), F(pcn('_vP')), '_atP', '_corP',
              F('IF ( _temP, ' + (SETA % '_dP') + ' & " " & ' + (FMT_PP % '_dP') + ', ' + TRACO + ' )'), F(COR_VM % ('_temP', '_dP'))))
 
 m('HTML Vol Resumo', 'Os três indicadores do mês de referência (volume dos clientes, Blend e Perdas), cada um contra a sua meta, com a variação sobre o mês anterior. A barra é colorida pelo status e traz um tracejado na marca de 100% da meta.', """
@@ -156,7 +162,7 @@ RETURN IF ( ISBLANK ( _m ) || ISBLANK ( _vC ), """ + SEMDADOS + """, _html )
 # ------------------------------------------------------------ histórico mensal
 LINHA_HIST = molde.linha_historico({
     'rot': F('[@Rot]'), 'vol': F(FMT_N % '_v'), 'ls': F(FMT_N1 % '[@LS]'),
-    'blend': F(FMT_PC % '[@B]'), 'perdas': F(FMT_PC % '[@P]'), 'dias': F('FORMAT ( [@D] + 0, "0" )'),
+    'blend': F(pcn('[@B]')), 'perdas': F(pcn('[@P]')), 'dias': F('FORMAT ( [@D] + 0, "0" )'),
     'larg': F('FORMAT ( _larg, "0" )'),
     'fundo': F('IF ( _foco, "#16304f", "transparent" )'),
     'cor_rot': F('IF ( _foco, "' + BRANCO + '", "' + SEC + '" )'),
@@ -169,7 +175,7 @@ m('HTML Vol Histórico', 'Os meses da planilha até o mês de referência (no m�
 VAR _m = [Vol Mês Idx]
 VAR _tB = [Vol Teto Blend]
 VAR _tP = [Vol Teto Perdas]
-VAR _meses = FILTER ( ALL ( 'Meses Volumes'[MesIdx] ), 'Meses Volumes'[MesIdx] >= _m - 12 && 'Meses Volumes'[MesIdx] <= _m )
+VAR _meses = FILTER ( ALL ( 'Meses Volumes' ), 'Meses Volumes'[MesIdx] >= _m - 12 && 'Meses Volumes'[MesIdx] <= _m )
 VAR _hist =
     ADDCOLUMNS (
         _meses,
@@ -229,8 +235,8 @@ LINHAS_DIAG = (
 
 FRASE = ("Em <b style='color:#fff'>" + F('_rot') + "</b>, o volume está <b style='color:" + F('_cor') + "'>"
          + F(FMT_PC % 'ABS ( _dMeta )') + F('IF ( _dMeta >= 0, " acima", " abaixo" )') + "</b> da meta contratual. "
-         + "O blend ficou em <b style='color:" + F(cor_teto('_vB', '_tB')) + "'>" + F(FMT_PC % '_vB') + "</b> (teto "
-         + F(FMT_PC % '_tB') + ") e as perdas em <b style='color:" + F(cor_teto('_vP', '_tP')) + "'>" + F(FMT_PC % '_vP')
+         + "O blend ficou em <b style='color:" + F(cor_teto('_vB', '_tB')) + "'>" + F(pcn('_vB')) + "</b> (teto "
+         + F(FMT_PC % '_tB') + ") e as perdas em <b style='color:" + F(cor_teto('_vP', '_tP')) + "'>" + F(pcn('_vP'))
          + "</b> (teto " + F(FMT_PC % '_tP') + ").")
 
 m('HTML Vol Diagnóstico', 'Meta, médias de 7 e 30 dias, desvio do mês contra a meta e extremos do ano. Maior e menor mês só consideram meses com 25 dias ou mais.', """
@@ -251,12 +257,12 @@ VAR _vP = [Vol Perdas do Mês]
 VAR _todos =
     FILTER (
         ADDCOLUMNS (
-            ALL ( 'Meses Volumes'[MesIdx] ),
+            ALL ( 'Meses Volumes' ),
             "@Rot", VAR _k = 'Meses Volumes'[MesIdx] RETURN """ + rot('_k') + """,
             "@V", VAR _k = 'Meses Volumes'[MesIdx] RETURN """ + media('Volume m³/d', do_mes('_k')) + """,
             "@D", VAR _k = 'Meses Volumes'[MesIdx] RETURN CALCULATE ( COUNTROWS ( 'Volumes BI' ), """ + do_mes('_k') + """ )
         ),
-        [@D] >= """ + str(DIAS_CHEIO) + """
+        [@D] >= """ + str(DIAS_CHEIO) + """ && INT ( ( 'Meses Volumes'[MesIdx] - 1 ) / 12 ) = INT ( ( _m - 1 ) / 12 )
     )
 VAR _pico = MAXX ( _todos, [@V] )
 VAR _vale = MINX ( _todos, [@V] )
@@ -276,6 +282,10 @@ COLUNA = molde.coluna_mes({
     'mes': F('[@Rot]'), 'cor_mes': F('IF ( _foco, "' + BRANCO + '", "' + SEC + '" )'),
     'peso': F('IF ( _foco, "700", "400" )')})
 
+VAZIA = molde.coluna_vazia({
+    'cx': F('FORMAT ( _cx, "0" )'), 'mes': F('[@Rot]'),
+    'cor_mes': F('IF ( _foco, "' + BRANCO + '", "' + SEC + '" )'), 'peso': F('IF ( _foco, "700", "400" )')})
+
 
 def mensal(nome, medida, titulo, coluna, teto_medida):
     m(medida, 'Colunas de %s mês a mês, até o mês de referência (no máximo 13), ponderadas pela vazão do dia. O mês de referência fica em destaque e o tracejado marca o teto.' % nome, """
@@ -283,7 +293,7 @@ VAR _m = [Vol Mês Idx]
 VAR _teto = [""" + teto_medida + """]
 VAR _tab =
     ADDCOLUMNS (
-        TOPN ( 13, FILTER ( ALL ( 'Meses Volumes'[MesIdx] ), 'Meses Volumes'[MesIdx] <= _m ), 'Meses Volumes'[MesIdx], DESC ),
+        TOPN ( 13, FILTER ( ALL ( 'Meses Volumes' ), 'Meses Volumes'[MesIdx] <= _m ), 'Meses Volumes'[MesIdx], DESC ),
         "@Rot", VAR _k = 'Meses Volumes'[MesIdx] RETURN """ + rot('_k') + """,
         "@V", VAR _k = 'Meses Volumes'[MesIdx] RETURN """ + pond(coluna, do_mes('_k')) + """
     )
@@ -303,7 +313,7 @@ VAR _colunas =
         VAR _y = """ + str(molde.BASE_Y) + """ - _h
         VAR _foco = _k = _m
         VAR _cor = """ + cor_teto('_v', '_teto') + """
-        RETURN """ + texto(COLUNA) + """,
+        RETURN IF ( ISBLANK ( _v ), """ + texto(VAZIA) + """, """ + texto(COLUNA) + """ ),
         "",
         'Meses Volumes'[MesIdx], ASC
     )

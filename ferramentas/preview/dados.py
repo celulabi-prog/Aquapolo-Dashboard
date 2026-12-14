@@ -114,7 +114,9 @@ def calcular(arquivo=ARQUIVO, escolhido=None):
     fim = c['fim']
     w7 = t[(t['Data'] > fim - pd.Timedelta(days=7)) & (t['Data'] <= fim)]['vol'].mean()
     w30 = t[(t['Data'] > fim - pd.Timedelta(days=30)) & (t['Data'] <= fim)]['vol'].mean()
-    todos_cheios = [{'rot': rot(i), 'vol': x['vol']} for i, x in m.items() if x['dias'] >= DIAS_CHEIO]
+    # maior e menor mês só do ano do mês em foco (mesma regra do DAX: INT((MesIdx - 1) / 12))
+    todos_cheios = [{'rot': rot(i), 'vol': x['vol']} for i, x in m.items()
+                    if x['dias'] >= DIAS_CHEIO and (i - 1) // 12 == (foco - 1) // 12]
     pico = max(todos_cheios, key=lambda x: x['vol'])
     vale = min(todos_cheios, key=lambda x: x['vol'])
 

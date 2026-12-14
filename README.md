@@ -96,8 +96,9 @@ Painel dos três indicadores do grupo VOLUMES da planilha `Dados BI - Copia.xlsx
 - **Cartões:** meta contratual (26.950 m³/d, 311,9 L/s), volume médio do mês com a variação sobre o mês anterior e a situação do volume: verde no piso, amarelo até 10% abaixo e vermelho além disso.
 - **Resumo do mês:** Clientes, Blend e Perdas, cada um contra a sua meta (piso de 26.950 m³/d; tetos de 30% e 18%), com a barra, o percentual da meta e a variação sobre o mês anterior (em p.p. para Blend e Perdas).
 - **Histórico mensal:** até 13 meses, com volume, vazão, Blend, Perdas, dias com leitura e variação sobre o mês anterior. Média, mínimo e máximo só contam meses com 25 dias ou mais.
-- **Diagnóstico:** média dos últimos 7 e 30 dias, até a última leitura do mês em foco, desvio contra a meta e maior e menor mês do ano.
+- **Diagnóstico:** média dos últimos 7 e 30 dias, até a última leitura do mês em foco, desvio contra a meta e maior e menor mês **do ano do mês em foco**.
 - **Blend e Perdas por mês:** colunas coloridas pelo status, com o tracejado do teto. O mês de referência fica em destaque.
+- **Sem leitura:** se Blend ou Perdas não tiverem leitura no mês, o resumo, o histórico e a frase do diagnóstico mostram travessão, e o gráfico mensal deixa só o nome do mês, sem coluna.
 - **Contas:** volume e vazão são média simples dos dias; Blend e Perdas são médias ponderadas pela vazão do dia. As metas não vêm da planilha: ficam em `ferramentas/preview/indicadores_op.py`, as mesmas da Visão Geral.
 - A página é gerada pelos scripts de `ferramentas/preview/` (veja o `LEIAME.md` de lá) e não deve ser editada à mão.
 
