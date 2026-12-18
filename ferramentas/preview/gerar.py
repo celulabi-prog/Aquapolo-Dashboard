@@ -276,16 +276,15 @@ ABA_HIST = molde.aba(
 
 LINHA_HIST = molde.linha_historico({
     'borda': F('IF ( _foco, "' + AZUL + '", "transparent" )'),
-    'fundo': F('IF ( _foco, "' + molde.TINTA_FOCO + '", "transparent" )'),
-    'marca': F(marca('_s')), 'rot': F('[@Rot]'), 'cor_rot': F('IF ( _foco, "' + TEXTO + '", "' + CLARO + '" )'),
+    'fundo': F('IF ( _foco, "' + molde.TINTA_FOCO + '", IF ( MOD ( _pos, 2 ) = 1, "' + molde.ZEBRA + '", "transparent" ) )'),
+    'marca': F(marca('_s')),
+    'rot': F('[@Rot] & IF ( [@D] < %d, " " & %s, "" )' % (DIAS_CHEIO, lit(molde.PARCIAL))),
+    'cor_rot': F('IF ( _foco, "' + TEXTO + '", "' + CLARO + '" )'),
     'peso': F('IF ( _foco, "700", "400" )'), 'larg': F('FORMAT ( _larg, "0", "en-US" )'),
-    'vol': F(N('_v')), 'ls': F(N1('[@LS]')),
-    'blend': F(pcn('[@B]')), 'cor_blend': F(cor_sit(sit_teto('[@B]', '_tB'), SEC, TEXTO)),
-    'perdas': F(pcn('[@P]')), 'cor_perdas': F(cor_sit(sit_teto('[@P]', '_tP'), SEC, TEXTO)),
-    'dias': F('IF ( [@D] < %d, %s, FORMAT ( [@D] + 0, "0" ) )' % (DIAS_CHEIO, texto(molde.parcial(F('FORMAT ( [@D] + 0, "0" )'))))),
+    'lm': F('FORMAT ( _lm, "0.0", "en-US" )'), 'vol': F(N('_v')),
     'variacao': F('IF ( _te0, _vr0, ' + lit(molde.SEM_VAR) + ' )'), 'dica': F('_dc')})
 
-m('HTML Vol Histórico', 'Os meses da planilha até o mês de referência (no máximo 13), um por linha: situação do volume, volume, vazão, Blend, Perdas, dias com leitura e variação sobre o mês anterior. A barra é escalada a partir de 94% do menor valor, não do zero, para as diferenças ficarem legíveis. Média, mínimo e máximo do rodapé só contam meses com 25 dias ou mais. Ao passar o mouse num mês, abre a aba com o detalhe dele.', """
+m('HTML Vol Histórico', 'Os meses da planilha até o mês de referência (no máximo 13), um por linha: situação do volume, barra com o tracejado da meta contratual, volume e variação sobre o mês anterior. Vazão, Blend, Perdas e dias com leitura ficam na aba que abre ao passar o mouse num mês. A barra é escalada a partir de 94% do menor valor (meses e meta), não do zero, para as diferenças ficarem legíveis.', """
 VAR _m = [Vol Mês Idx]
 VAR _meta = [Vol Meta]
 VAR _tB = [Vol Teto Blend]
@@ -302,14 +301,9 @@ VAR _hist =
         "@A", VAR _k = 'Meses Volumes'[MesIdx] - 1 RETURN """ + media('Volume m³/d', do_mes('_k')) + """,
         "@D", VAR _k = 'Meses Volumes'[MesIdx] RETURN CALCULATE ( COUNTROWS ( 'Volumes BI' ), """ + do_mes('_k') + """ )
     )
-VAR _piso = MINX ( _hist, [@V] ) * 0.94
-VAR _faixa = MAX ( MAXX ( _hist, [@V] ) - _piso, 0.0001 )
-VAR _cheios = FILTER ( _hist, [@D] >= """ + str(DIAS_CHEIO) + """ )
-VAR _media = AVERAGEX ( _cheios, [@V] )
-VAR _min = MINX ( _cheios, [@V] )
-VAR _max = MAXX ( _cheios, [@V] )
-VAR _mMin = MAXX ( TOPN ( 1, FILTER ( _cheios, [@V] = _min ), 'Meses Volumes'[MesIdx], DESC ), [@Rot] )
-VAR _mMax = MAXX ( TOPN ( 1, FILTER ( _cheios, [@V] = _max ), 'Meses Volumes'[MesIdx], DESC ), [@Rot] )
+VAR _piso = MIN ( MINX ( _hist, [@V] ), _meta ) * 0.94
+VAR _faixa = MAX ( MAX ( MAXX ( _hist, [@V] ), _meta ) - _piso, 0.0001 )
+VAR _lm = 55 + DIVIDE ( _meta - _piso, _faixa ) * 45
 VAR _linhas =
     CONCATENATEX (
         _hist,
@@ -328,11 +322,7 @@ VAR _linhas =
         "",
         'Meses Volumes'[MesIdx], ASC
     )
-VAR _html = """ + texto(molde.historico({
-    'contexto': F('COUNTROWS ( _hist ) & IF ( COUNTROWS ( _hist ) = 1, " mês", " meses" )') + ' até ' + F(rot('_m')),
-    'media': F(N('_media')),
-    'min': F(N('_min')), 'min_mes': F('_mMin'),
-    'max': F(N('_max')), 'max_mes': F('_mMax')}, F('_linhas'))) + """
+VAR _html = """ + texto(molde.historico({'contexto': F(N('_meta')) + ' m&#179;/d'}, F('_linhas'))) + """
 RETURN IF ( ISBLANK ( _m ) || COUNTROWS ( _hist ) = 0, """ + SEMDADOS + """, _html )
 """, 'historico')
 

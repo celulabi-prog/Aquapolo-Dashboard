@@ -159,56 +159,47 @@ def resumo(d, linhas):
 
 
 # ------------------------------------------------------------ histórico mensal
-GRADE_H = '100px minmax(0,1fr) 76px 62px 64px 64px 96px 104px'
-LINHA_H = ('display:grid;grid-template-columns:' + GRADE_H + ';column-gap:10px;align-items:center;'
-           'padding:0 14px 0 8px;white-space:nowrap;')
+# Só quatro colunas: mês, barra (com o tracejado da meta), volume e variação. Vazão, Blend, Perdas e
+# dias com leitura ficam na aba de cada mês: Blend e Perdas já têm os gráficos de baixo, e a vazão é
+# o mesmo volume em L/s. As linhas são listradas, para o olho seguir a linha de ponta a ponta.
+GRADE_H = '172px minmax(0,1fr) 112px 120px'
+LINHA_H = ('display:grid;grid-template-columns:' + GRADE_H + ';column-gap:16px;align-items:center;'
+           'padding:0 16px 0 8px;white-space:nowrap;')
 DIR = "<div style='text-align:right"
+ZEBRA = 'rgba(255,255,255,0.035)'                # fundo das linhas pares do histórico
 
 
 def linha_historico(L):
-    """Um mês: marca de situação do volume, nome, barra, volume, vazão, Blend, Perdas, dias com
-    leitura e variação sobre o mês anterior. L: borda, fundo, marca, rot, cor_rot, peso, larg, vol,
-    ls, blend, cor_blend, perdas, cor_perdas, dias, variacao, dica."""
+    """Um mês: marca de situação do volume, nome (com o aviso de mês parcial), barra com o tracejado
+    da meta, volume e variação sobre o mês anterior. L: borda, fundo, marca, rot, cor_rot, peso,
+    larg (% da barra), lm (% onde fica a meta), vol, variacao, dica."""
     return ("<div class='ind' style='position:relative;flex:0 1 " + str(LINHA_MES) + "px;min-height:0;" + LINHA_H
-            + "border-top:1px solid " + DIV + ";border-left:6px solid " + L['borda'] + ";background:" + L['fundo']
-            + ";font-size:20px;line-height:24px'>"
-            + "<div style='display:flex;align-items:center;gap:6px;font-weight:" + L['peso'] + ";color:" + L['cor_rot'] + "'>"
+            + "border-left:6px solid " + L['borda'] + ";background:" + L['fundo'] + ";font-size:22px;line-height:26px'>"
+            + "<div style='display:flex;align-items:center;gap:8px;font-weight:" + L['peso'] + ";color:" + L['cor_rot'] + "'>"
             + marca_caixa(L['marca']) + L['rot'] + "</div>"
-            + "<div style='height:10px;background:" + TRILHO + "'><div style='width:" + L['larg'] + "%;height:10px;background:"
-            + AZUL + "'></div></div>"
-            + DIR + ";font-weight:700'>" + L['vol'] + "</div>"
-            + DIR + ";color:" + CLARO + "'>" + L['ls'] + "</div>"
-            + DIR + ";font-weight:600;color:" + L['cor_blend'] + "'>" + L['blend'] + "</div>"
-            + DIR + ";font-weight:600;color:" + L['cor_perdas'] + "'>" + L['perdas'] + "</div>"
-            + DIR + ";color:" + CLARO + "'>" + L['dias'] + "</div>"
+            + "<div style='position:relative;height:14px;background:" + TRILHO + "'><div style='width:" + L['larg']
+            + "%;height:14px;background:" + AZUL + "'></div>"
+            + "<div style='position:absolute;left:" + L['lm'] + "%;top:-6px;height:26px;border-left:2px dashed " + TEXTO
+            + "'></div></div>"
+            + DIR + ";font-weight:700;color:" + TEXTO + "'>" + L['vol'] + "</div>"
             + "<div style='display:flex;justify-content:flex-end'>" + L['variacao'] + "</div>" + L['dica'] + "</div>")
 
 
 SEM_VAR = "<span style='color:" + SEC + "'>" + TRACO + "</span>"       # mês sem mês anterior para comparar
-
-
-def parcial(dias):
-    """O número de dias de um mês parcial, com o aviso ao lado."""
-    return dias + "<span style='color:" + SEC + "'> parcial</span>"
+PARCIAL = "<span style='font-size:20px;font-weight:400;color:" + SEC + "'>parcial</span>"     # ao lado do mês parcial
 
 
 def historico(d, linhas):
-    """d: contexto, media, min, min_mes, max, max_mes."""
+    """d: contexto (a meta, para ler o tracejado)."""
     th = lambda t, lado='right': "<div style='text-align:" + lado + "'>" + t + "</div>"
-    forte = lambda t: "<b style='font-size:22px;color:" + TEXTO + "'>" + t + "</b>"
     return RESET + DICA_CSS + (
-        BLOCO + titulo('Histórico mensal' + PONTO + 'Clientes', d['contexto'])
-        + "<div style='height:30px;flex:none;" + LINHA_H + "border-left:6px solid transparent;font-size:20px;"
-        + "font-weight:600;color:" + SEC + "'>"
-        + th('Mês', 'left;padding-left:28px') + "<div></div>" + th(M3D) + th('L/s') + th('Blend') + th('Perdas')
-        + th('Dias') + th('Variação') + "</div>"
-        + "<div style='flex:1;min-height:0;display:flex;flex-direction:column'>" + linhas
-        + "<div style='flex:1 1 0;min-height:0;border-top:1px solid " + DIV + "'></div></div>"
-        + "<div style='height:40px;flex:none;display:flex;align-items:center;gap:6px;padding:0 16px;background:" + CAB_CALMO
-        + ";border-top:1px solid " + LINHA + ";font-size:20px;color:" + SEC + ";white-space:nowrap'>"
-        + "<span>Média</span>" + forte(d['media']) + "<span>" + M3D + "</span>"
-        + "<span style='margin-left:auto'>Mín.</span>" + forte(d['min']) + "<span>(" + d['min_mes'] + ")" + PONTO
-        + "Máx.</span>" + forte(d['max']) + "<span>(" + d['max_mes'] + ")</span></div></div>")
+        BLOCO + titulo('Histórico mensal' + PONTO + 'Clientes',
+                       TRACEJADO + "<span style='color:" + CLARO + "'>meta " + d['contexto'] + "</span>")
+        + "<div style='height:34px;flex:none;" + LINHA_H + "border-left:6px solid transparent;font-size:20px;"
+        + "color:" + SEC + "'>"
+        + th('Mês', 'left;padding-left:34px') + "<div></div>" + th(M3D) + th('Variação') + "</div>"
+        + "<div style='flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid " + DIV + "'>" + linhas
+        + "</div></div>")
 
 
 # ----------------------------------------------------------------- diagnóstico
@@ -336,7 +327,7 @@ def legenda():
             + item(M.MARCA_TV['f'], 'Fora da meta', 10)
             + item(M.MARCA_TV['s'], 'Sem leitura')
             + div + item(medidor, 'Faixa verde = meta' + PONTO + 'ponteiro = valor', 10)
-            + div + item(TRACEJADO, 'Tracejado = teto', 10)
+            + div + item(TRACEJADO, 'Tracejado = meta ou teto', 10)
             + div + "<div style='display:flex;align-items:center;gap:4px;white-space:nowrap'>" + seta(SETA['+'])
             + seta(SETA['-']) + "<span style='margin-left:4px'>Variação sobre o mês anterior</span></div>"
             + "</div>")

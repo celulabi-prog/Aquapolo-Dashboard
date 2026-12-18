@@ -159,8 +159,10 @@ def paineis(c):
         + linha_resumo(3, 'perdas', mes['perdas'], ant['perdas'] if ant else None, TETO_PERDAS, False)))
 
     # ---------------------------------------------------------------- histórico
-    piso = min(h['vol'] for h in c['hist']) * 0.94
-    faixa = max(max(h['vol'] for h in c['hist']) - piso, 0.0001)
+    # escala da barra: de 94% do menor valor (meses e meta) até o maior; a meta vira o tracejado
+    piso = min(min(h['vol'] for h in c['hist']), META_VOL) * 0.94
+    faixa = max(max(max(h['vol'] for h in c['hist']), META_VOL) - piso, 0.0001)
+    lm = '%.1f' % (55 + (META_VOL - piso) / faixa * 45)
     lh = ''
     for pos, h in enumerate(c['hist']):
         s = sit_piso(h['vol'], META_VOL)
@@ -177,21 +179,15 @@ def paineis(c):
             + molde.celula('Blend', pc(h['blend']), da_meta(h['blend'], TETO_BLEND))
             + molde.celula('Perdas', pc(h['perdas']), da_meta(h['perdas'], TETO_PERDAS)))
         lh += molde.linha_historico({
-            'borda': AZUL if h['foco'] else 'transparent', 'fundo': molde.TINTA_FOCO if h['foco'] else 'transparent',
-            'marca': marca(s), 'rot': h['rot'], 'cor_rot': TEXTO if h['foco'] else CLARO,
+            'borda': AZUL if h['foco'] else 'transparent',
+            'fundo': molde.TINTA_FOCO if h['foco'] else (molde.ZEBRA if pos % 2 == 1 else 'transparent'),
+            'marca': marca(s), 'rot': h['rot'] + (' ' + molde.PARCIAL if h['dias'] < DIAS_CHEIO else ''),
+            'cor_rot': TEXTO if h['foco'] else CLARO,
             'peso': '700' if h['foco'] else '400',
-            'larg': IX.br(55 + (h['vol'] - piso) / faixa * 45, 0),
-            'vol': num(h['vol']), 'ls': num(h['ls'], 1),
-            'blend': pc(h['blend']), 'cor_blend': cor_sit(sit_teto(h['blend'], TETO_BLEND), SEC, TEXTO),
-            'perdas': pc(h['perdas']), 'cor_perdas': cor_sit(sit_teto(h['perdas'], TETO_PERDAS), SEC, TEXTO),
-            'dias': molde.parcial(dias) if h['dias'] < DIAS_CHEIO else dias,
+            'larg': IX.br(55 + (h['vol'] - piso) / faixa * 45, 0), 'lm': lm,
+            'vol': num(h['vol']),
             'variacao': variacao(d, True, None, 'linha_tv') if d is not None else molde.SEM_VAR, 'dica': aba})
-    n = len(c['hist'])
-    hist = molde.historico({
-        'contexto': str(n) + (' mês' if n == 1 else ' meses') + ' até ' + r,
-        'media': num(c['media']),
-        'min': num(c['min']['vol']) if c['min'] else '', 'min_mes': c['min']['rot'] if c['min'] else '',
-        'max': num(c['max']['vol']) if c['max'] else '', 'max_mes': c['max']['rot'] if c['max'] else ''}, lh)
+    hist = molde.historico({'contexto': num(META_VOL) + M3D}, lh)
 
     # --------------------------------------------------------------- diagnóstico
     d_meta = c['at'] - 1
