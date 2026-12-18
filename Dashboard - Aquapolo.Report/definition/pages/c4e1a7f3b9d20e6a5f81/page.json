@@ -14,7 +14,7 @@
               "color": {
                 "expr": {
                   "Literal": {
-                    "Value": "'#041430'"
+                    "Value": "'#000f21'"
                   }
                 }
               }
@@ -25,7 +25,7 @@
               "name": {
                 "expr": {
                   "Literal": {
-                    "Value": "'fundo_indicadores_quimicos.png'"
+                    "Value": "'fundo_pagina_quimicos.png'"
                   }
                 }
               },
@@ -34,7 +34,7 @@
                   "ResourcePackageItem": {
                     "PackageName": "RegisteredResources",
                     "PackageType": 1,
-                    "ItemName": "fundo_indicadores_quimicos4471902836551209.png"
+                    "ItemName": "fundo_pagina_quimicos.png"
                   }
                 }
               },
@@ -65,9 +65,16 @@
               "color": {
                 "expr": {
                   "Literal": {
-                    "Value": "'#020B1C'"
+                    "Value": "'#02080f'"
                   }
                 }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
               }
             }
           }
