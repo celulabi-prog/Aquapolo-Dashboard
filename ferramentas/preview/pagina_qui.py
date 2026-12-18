@@ -17,7 +17,9 @@ import fundo_padrao
 PAGE_ID = 'c4e1a7f3b9d20e6a5f81'
 NOME_PAGINA = 'Indicadores Químicos'
 IMAGEM = fundo_padrao.PAGINAS['quimicos'][0]          # fundo_pagina_quimicos.png, já registrada em report.json
-MES_PADRAO = 'Último mês'                             # a opção que já vem marcada (tabela Meses)
+# A opção que já vem marcada (tabela Meses). "Último mês" acompanha a planilha sozinho. Com None, a lista
+# fica sem nada marcado (mostra "Tudo") e as medidas usam o último mês com leitura do mesmo jeito.
+MES_PADRAO = 'Último mês'
 
 
 def painel(nome, tabela, medida, pos):
@@ -31,7 +33,10 @@ def painel(nome, tabela, medida, pos):
 
 def seletor_mes():
     x, y, w, h = GQ.SELETOR
-    v = PO.seletor('qui_seletor_mes', 'Meses', 'Período', MES_PADRAO, x, y, w, h, 2000, 2000)
+    v = PO.seletor('qui_seletor_mes', 'Meses', 'Período', MES_PADRAO or '', x, y, w, h, 2000, 2000)
+    if MES_PADRAO is None:          # sem seleção salva: escolha única, mas não obrigatória
+        del v['visual']['objects']['general']
+        del v['visual']['objects']['selection'][0]['properties']['strictSingleSelect']
     campo = v['visual']['query']['queryState']['Values']['projections'][0]['field']
     # do mês mais recente para o mais antigo: "Último mês" fica no alto da lista
     v['visual']['query']['sortDefinition'] = {'sort': [{'field': campo, 'direction': 'Descending'}]}

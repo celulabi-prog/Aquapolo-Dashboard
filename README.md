@@ -121,6 +121,7 @@ Painel dos três indicadores do grupo VOLUMES da planilha `Dados BI - Copia.xlsx
 - **O que saiu:** estoque (kg e L), consumo em kg por dia, previsão de término, os gráficos de evolução e a página de dica **Detalhe do químico**: a planilha nova não traz esses dados. Os químicos são os 8 da planilha: entrou o Vitec 5100 e não há mais Vitec 1400 nem RoClean.
 - **Para mudar a lista, a ordem, a coluna da planilha ou a autonomia alvo de um químico:** edite a tabela **Químicos**; a página se ajusta sozinha.
 - As medidas ficam na tabela **Medidas Químicos** (`Qui ...` para as contas e `HTML Qui ...` para os visuais). A tabela e os visuais são gerados por `gerar_qui.py` e `pagina_qui.py`, de `ferramentas/preview/` (veja o `LEIAME.md` de lá), e não devem ser editados à mão.
+- **Depois de atualizar o repositório:** abra o `.pbip` e clique em **Atualizar**. Se os visuais da página ficarem vazios, clique com o botão direito nas tabelas **Químicos**, **Meses** e **Medidas Químicos**, no painel Dados, e escolha **Atualizar dados**: as três são tabelas calculadas e mudaram de definição.
 
 ## Página Energia
 
