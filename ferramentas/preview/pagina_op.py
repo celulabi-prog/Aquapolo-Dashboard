@@ -81,7 +81,7 @@ def seletor(nome, tabela, coluna, marcado, x, y, w, h, z, tab):
                                               'selectAllCheckboxEnabled': L('false')}}],
                 'header': [{'properties': {'show': L('false')}}],
                 'items': [{'properties': {
-                    'fontColor': cor(BRANCO), 'background': cor(BOTAO), 'textSize': L('16D'),
+                    'fontColor': cor(BRANCO), 'background': cor(BOTAO), 'textSize': L('20D'),
                     'fontFamily': L("'''Segoe UI Semibold'', wf_segoe-ui_semibold, helvetica, arial, sans-serif'")}}],
                 # A moldura clara em volta da lista é do próprio controle (segue a cor da
                 # fonte); outlineColor e outlineWeight não mexem nela.
@@ -123,7 +123,8 @@ def intervalo(nome, tabela, coluna, x, y, w, h, z, tab):
                 'header': [{'properties': {'show': L('false')}}],
                 'slider': [{'properties': {'show': L('false')}}],
                 'date': [{'properties': {'fontColor': cor(BRANCO), 'background': cor(BOTAO),
-                                         'textSize': L('11D')}}],
+                                         # 14: duas datas dd/mm/aaaa num visual de 274 px; maior que isso não cabe
+                                         'textSize': L('14D')}}],
             },
             'visualContainerObjects': {
                 'title': [{'properties': {'show': L('false')}}],

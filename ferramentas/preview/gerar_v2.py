@@ -100,7 +100,7 @@ def vars_medidor(ind, n, W=160):
     w = F(w)
     alem = {'cor': F('_cr%d' % n), 'corte': F('IF ( _s%d = "a", "%s", "%s" )' % (n, CORTE['a'], CORTE['f']))}
     casos = ['_s{n} = "s" || _s{n} = "n", '.format(n=n)
-             + texto(M.medidor(kind, 's', {'txt': F('IF ( _s%d = "n", "%s", "%s" )' % (n, P.SEM['n'], P.SEM['s']))}, W)),
+             + texto(M.medidor(kind, 's', {'txt': F('IF ( _s%d = "n", "%s", "%s" )' % (n, P.SEM['n'], P.SEM['s']))}, W, 20)),
              '_s%d = "d", ' % n + texto(M.medidor(kind, 'd', {'x': F(fx(x)), 'xt': F(fx(x + ' - 5'))}, W)),
              '_br%d > 156, ' % n + texto(M.medidor(kind, 'dir', alem, W)),
              '_br%d < 4, ' % n + texto(M.medidor(kind, 'esq', alem, W)),
@@ -143,7 +143,7 @@ def medida_coluna(etapa, itens, estreito):
     for n, ind in enumerate(itens, start=1):
         i = n - 1
         onde = 'left:12px;margin:3px 0;' + ('top:100%' if i < (n_it + 1) // 2 else 'bottom:100%')
-        L += vars_frase(ind, n) + vars_medidor(ind, n) + vars_variacao(ind, n, 'linha') + vars_dica(ind, n, onde, False)
+        L += vars_frase(ind, n) + vars_medidor(ind, n) + vars_variacao(ind, n, 'linha_v2') + vars_dica(ind, n, onde, False)
         d = {'nome': ind['nome'], 'um': P.um(ind), 'valor': F(nuM('_v%d' % n, ind['dec'])), 'medidor': F('_md%d' % n),
              'variacao': F('_vr%d' % n), 'dica': F('_dc%d' % n), 'q': F('_q%d' % n), 'ref': F('_rt%d' % n),
              'frase_css': F('_fc%d' % n)}
@@ -151,7 +151,7 @@ def medida_coluna(etapa, itens, estreito):
                  % (n, n, texto(M.linha(d, 'f', estreito)), texto(M.linha(d, 'a', estreito)), texto(M.linha(d, 'd', estreito))))
     com_meta = sum(1 for i in itens if IX.referencia(i) is not None)
     L += ['VAR _vc = IF ( _nf > 0, %s, "" ) & IF ( _na > 0, IF ( _nf > 0, %s, %s ), "" )'
-          % (texto(M.ver_fora(F('_nf'))), texto(M.ver_atencao(F('_na'), False)), texto(M.ver_atencao(F('_na'), True))),
+          % (texto(M.ver_fora(F('_nf'))), texto(M.ver_atencao(F('_na'), False, TAM_ATENCAO)), texto(M.ver_atencao(F('_na'), True, TAM_ATENCAO))),
           'VAR _ver = IF ( _nf + _na = 0, %s, %s )' % (texto(M.ver_ok(F('_nd'), com_meta)), texto(M.ver_alerta(F('_vc')))),
           'VAR _ft = ' + ' & '.join('SWITCH ( _s%d, "f", %s, "a", %s, "d", %s, %s )' % (
               n, lit(M.segmento('f')), lit(M.segmento('a')), lit(M.segmento('d')), lit(M.segmento('s')))
@@ -183,7 +183,7 @@ def medida_clientes():
           'VAR _md1 = IF ( ISBLANK ( _v1 ), %s, %s )' % (
               texto(M.medidor_heroi({'x': '4.0', 'xt': '-3.0', 'cor': TEXTO, 'falta': ''})),
               texto(M.medidor_heroi({'x': F(fx('_xh')), 'xt': F(fx('_xh - 7')), 'cor': F('_ch'), 'falta': F('_fa')})))]
-    L += vars_variacao(ind, n, 'heroi') + vars_dica(ind, n, 'left:10px;top:118px', True, True)
+    L += vars_variacao(ind, n, 'heroi_tv') + vars_dica(ind, n, 'left:10px;top:118px', True, True)
     # A diferença para a meta, com sinal. Espelha prep_v2.folga().
     folga = ('IF ( ISBLANK ( _v1 ) || ISBLANK ( _rf1 ), %s, FORMAT ( ROUND ( _v1 - _rf1, 1 ), "+#,##0.0;-#,##0.0" ) )' % TRACO)
     corpo = M.heroi({
@@ -205,7 +205,7 @@ def medida_clientes():
 def html_cartao(ind, n, lado):
     """Os VAR de um cartão e a expressão que escolhe a forma dele. Espelha prep_v2.cartao()."""
     W = P.W_MEDIDOR.get(ind['k'], 160)
-    L = vars_base(ind, n, True) + vars_variacao(ind, n) + vars_dica(ind, n, 'top:0;' + lado, True)
+    L = vars_base(ind, n, True) + vars_variacao(ind, n, 'cartao_v2') + vars_dica(ind, n, 'top:0;' + lado, True)
     d = {'nome': ind['nome'], 'um': P.um(ind), 'valor': F(nuM('_v%d' % n, ind['dec'])), 'sufixo': M.sufixo(P.sufixo(ind)),
          'variacao': F('_vr%d' % n), 'dica': F('_dc%d' % n)}
     if IX.referencia(ind) is None:
@@ -213,10 +213,10 @@ def html_cartao(ind, n, lado):
             L.append('VAR _x{n} = 4 + {w} * MIN ( MAX ( DIVIDE ( _v{n}, {e} ), 0 ), 1 )'.format(n=n, w=W - 8, e=numero(ind['escala'])))
             x = '_x%d' % n
             com = dict(d, medidor=M.medidor_escala({'x': F(fx(x)), 'xt': F(fx(x + ' - 5')), 'w': F(fx(x + ' - 4'))}, W))
-            sem = dict(d, medidor=M.medidor('max', 's', {'txt': P.SEM['n']}, W))
+            sem = dict(d, medidor=M.medidor('max', 's', {'txt': P.SEM['n']}, W, 20))
             L.append('VAR _h%d = IF ( ISBLANK ( _v%d ), %s, %s )' % (n, n, texto(M.cartao(sem, 's')), texto(M.cartao(com, 'e'))))
         else:
-            d['medidor'] = M.medidor('max', 's', {'txt': F('IF ( ISBLANK ( _v%d ), "%s", "%s" )' % (n, P.SEM['n'], P.SEM['s']))}, W)
+            d['medidor'] = M.medidor('max', 's', {'txt': F('IF ( ISBLANK ( _v%d ), "%s", "%s" )' % (n, P.SEM['n'], P.SEM['s']))}, W, 20)
             L.append('VAR _h%d = %s' % (n, texto(M.cartao(d, 's'))))
         return L
     L += vars_frase(ind, n) + vars_medidor(ind, n, W)
@@ -255,10 +255,10 @@ def medida_situacao():
         apag = forma == 's'
         zero = 'FALSE ()' if apag else '%s = 0' % var
         cn = cor if forma in 'af' else (SEC if apag else TEXTO)
-        marca = F('IF ( %s, %s, %s )' % (zero, lit(M.marca_cont(forma, TRAC)), lit(M.marca_cont(forma, cor))))
+        marca = F('IF ( %s, %s, %s )' % (zero, lit(M.marca_cont(forma, TRAC, 20)), lit(M.marca_cont(forma, cor, 20))))
         return M.contador(marca, {'n': F(var), 'cor_n': F('IF ( %s, "%s", "%s" )' % (zero, TRAC, cn)), 'rotulo': rotulo,
                                   'cor_r': F('IF ( %s, "%s", "%s" )' % (zero, SEC, SEC if apag else TEXTO)),
-                                  'peso': '400' if apag else '600'})
+                                  'peso': '400' if apag else '600'}, TAM_CONTADOR)
     L.append('RETURN\n    ' + texto(M.situacao(N, um('f', '_nf', 'fora da meta', FORA) + um('a', '_na', 'em atenção', ATENCAO)
                                                 + um('d', '_nd', 'dentro da meta', DENTRO) + um('s', '_ns', 'sem meta', SEC))))
     return '\n'.join(L)
@@ -267,21 +267,26 @@ def medida_situacao():
 def medida_dados():
     """O estado dos dados. Os VAR são os de gerar_op.medida_status(); espelha prep_v2.dados()."""
     base = G.medida_status().rsplit('RETURN', 1)[0].rstrip()
-    assert '_nivel' in base and '_falta' in base and '_ha' in base
+    assert '_nivel' in base and '_falta' in base and '_atraso' in base
+    # o "há N dias" é desta página: a Visão Geral não o mostra mais
+    base += '\nVAR _ha_v2 = SWITCH ( TRUE (), _atraso <= 0, "hoje", _atraso = 1, "ontem", "há " & _atraso & " dias" )'
     col = lambda i: 'SWITCH ( _nivel, 1, "%s", 2, "%s", 3, "%s", "%s" )' % tuple(P.NIVEL[k][i] for k in (1, 2, 3, 0))
     data_hora = lambda v: 'IF ( ISBLANK ( %s ), %s, FORMAT ( %s, "dd/mm hh:nn" ) )' % (v, TRACO, v)
     data = lambda fmt: 'IF ( ISBLANK ( _dados ), %s, FORMAT ( _dados, "%s" ) )' % (TRACO, fmt)
     return base + '\nRETURN\n    ' + texto(M.dados({
         'fundo': F(col(1)), 'borda': F(col(2)), 'tinta': F(col(3)), 'titulo': F(col(0)),
-        'ha': F('IF ( ISBLANK ( _dados ), %s, _ha )' % TRACO), 'ate': F(data('dd/mm')), 'dados': F(data('dd/mm/yyyy')),
+        'ha': F('IF ( ISBLANK ( _dados ), %s, _ha_v2 )' % TRACO), 'ate': F(data('dd/mm')), 'dados': F(data('dd/mm/yyyy')),
         'plan': F(data_hora('_plan')), 'bi': F(data_hora('_bi')), 'falta': F('_falta')}))
 
 
 def medida_periodo():
     base = G.medida_periodo().rsplit('RETURN', 1)[0].rstrip()
-    assert '_rotulo' in base and '_nota' in base
+    assert '_exatas' in base and '_tamanho' in base and '_nota' in base
+    # o rótulo com o tamanho ("Período exibido · 30 dias") é desta página; espelha prep_v2.periodo()
+    base += ('\nVAR _rotulo_v2 = IF ( _exatas, "%s", "%s" ) & "%s" & _tamanho & IF ( _tamanho = 1, " dia", " dias" )'
+             % (IX.ROTULO_PERIODO[True], IX.ROTULO_PERIODO[False], P.PONTO))
     return base + '\nRETURN\n    ' + texto(M.periodo({
-        'rotulo': F('_rotulo'), 'valor': F(G.faixa('_fim')), 'completo': F(G.faixa('_fim', 'dd/mm/yyyy')), 'nota': F('_nota')}))
+        'rotulo': F('_rotulo_v2'), 'valor': F(G.faixa('_fim')), 'completo': F(G.faixa('_fim', 'dd/mm/yyyy')), 'nota': F('_nota')}))
 
 
 # ------------------------------------------------------------------ medidas

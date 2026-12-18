@@ -30,7 +30,9 @@ Tudo vem de `estilo_v2.py` e de `molde_v2.py`. Não invente cor nem tamanho novo
   o mouse podem ser menores, porque não aparecem na TV.
 - **Peças comuns em tamanho de TV** (`molde_v2.py`): `variacao(t, 'linha_tv' | 'cartao_tv' | 'heroi_tv')`, `MARCA_TV`,
   `marca_cont(forma, cor, tam=20)`, `contador(marca, t, tam=(44, 24))`, `medidor(..., tam_txt=20)` e
-  `_par_heroi(..., tam_rot=22, tam_sob=20)`. Os valores padrão dessas funções são os da Visão Geral v2, que não muda.
+  `_par_heroi(..., tam_rot=22, tam_sob=20)`. A Visão Geral v2 usa as formas `linha_v2` e `cartao_v2`: variação sem
+  seta (o sinal do número já dá o sentido); só a Entrega mantém a seta.
+- **Exceção:** a segmentação Data das Visões Gerais fica em 14 px, porque duas datas dd/mm/aaaa não cabem maiores em 274 px.
 - **Situação:** `DENTRO` (verde), `ATENCAO` (amarelo) e `FORA` (vermelho), com a mesma regra de sempre: dentro da meta, até
   10% fora, além disso. As marcas são as da v2: círculo, triângulo, losango e anel (sem meta).
 - **Medidor:** faixa verde = meta, ponteiro = valor (`medidor()` em `molde_v2.py`). É a barra padrão de todo indicador com meta.

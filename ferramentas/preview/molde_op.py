@@ -88,19 +88,15 @@ def chip(icone, tam=60, ic=31, cor=CLARO, fundo=CHIP, borda=CHIP_B, raio=14):
 
 
 # ------------------------------------------------------- cabeçalho de painel
-def cab_painel(titulo, sub, icones, grad, sub_dir=True):
-    """sub_dir=False cola o subtítulo no título — nos painéis largos, encostado
-    na borda direita ele ficaria longe demais do que está nomeando."""
-    ic = ''.join("<span style='color:" + c + ";display:flex'>" + _svg(ICONE[n], 34, 1.9) + "</span>"
+def cab_painel(titulo, icones, grad):
+    """Ícones e título, sem subtítulo: em letra de TV ele não cabe ao lado do título."""
+    ic = ''.join("<span style='color:" + c + ";display:flex'>" + _svg(ICONE[n], 36, 1.9) + "</span>"
                  for n, c in icones)
-    folga = 'margin-left:auto;padding-left:14px' if sub_dir else 'margin-left:34px'
-    sb = ("<span style='" + folga + ";font-size:16px;color:#9dbbd8;"
-          "font-weight:400;white-space:nowrap'>" + sub + "</span>") if sub else ''
     return ("<div style='height:" + str(H_FAIXA) + "px;flex:none;border-radius:10px;background:" + grad
             + ";border:1px solid #2a6ca8;display:flex;align-items:center;gap:14px;padding:0 18px'>"
             + ic
-            + "<span style='font-size:27px;font-weight:700;color:" + BRANCO
-            + ";letter-spacing:0.8px;white-space:nowrap'>" + titulo + "</span>" + sb + "</div>")
+            + "<span style='font-size:31px;font-weight:700;color:" + BRANCO
+            + ";letter-spacing:0.8px;white-space:nowrap'>" + titulo + "</span></div>")
 
 
 def barra(larg, cor, marcadores, alt=24):
@@ -156,31 +152,31 @@ def dica(D, onde):
 
 # ------------------------------------------------------- linha de indicador
 def linha_ind(L, i, n):
-    """Uma linha: ícone | nome/unidade | valor | barra | meta. É a linha i de n: as de
-    cima abrem a aba para baixo e as de baixo, para cima."""
-    uni = ("<div style='font-size:17px;color:" + SEC + ";margin-top:2px'>"
+    """Uma linha: ícone | nome/unidade | valor | barra com a meta embaixo. É a linha i
+    de n: as de cima abrem a aba para baixo e as de baixo, para cima."""
+    uni = ("<div style='font-size:20px;color:" + SEC + ";margin-top:1px;white-space:nowrap'>"
            + L['unidade'] + "</div>") if L['unidade'] else ''
     onde = 'left:12px;margin:3px 0;' + ('top:100%' if i < (n + 1) // 2 else 'bottom:100%')
     return ("<div class='ind' style='position:relative;flex:1;min-height:0;display:flex;align-items:center;"
-            "gap:14px;padding:0 14px 0 18px;border-top:1px solid " + SEP + "'>"
-            + chip(L['icone'])
+            "gap:12px;padding:0 14px 0 12px;border-top:1px solid " + SEP + "'>"
+            + chip(L['icone'], 50, 27, raio=12)
             + "<div style='flex:1;min-width:0'>"
-            + "<div style='font-size:19px;font-weight:600;color:" + BRANCO + ";line-height:1.15;"
+            + "<div style='font-size:24px;font-weight:600;color:" + BRANCO + ";line-height:1.15;"
             "white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" + L['nome'] + "</div>"
             + uni + "</div>"
-            + "<div style='width:88px;flex:none;text-align:right;font-size:34px;font-weight:700;color:"
-            + BRANCO + ";white-space:nowrap'>" + L['valor'] + "</div>"
-            + "<div style='width:132px;flex:none'>" + L['barra'] + "</div>"
-            + "<div style='width:96px;flex:none;text-align:left;line-height:1.22'>"
-            + "<div style='font-size:17px;color:" + SEC + "'>Meta</div>"
-            + "<div style='font-size:19px;font-weight:700;color:" + CLARO + ";white-space:nowrap'>"
-            + (L['meta'] or '&#8212;') + "</div></div>" + dica(L, onde) + "</div>")
+            + "<div style='width:100px;flex:none;text-align:right;font-size:42px;font-weight:700;color:"
+            + BRANCO + ";line-height:1;white-space:nowrap'>" + L['valor'] + "</div>"
+            + "<div style='width:184px;flex:none'>" + L['barra']
+            + "<div style='margin-top:8px;line-height:1.15;white-space:nowrap'>"
+            + "<span style='font-size:20px;color:" + SEC + "'>Meta </span>"
+            + "<b style='font-size:22px;color:" + CLARO + "'>" + (L['meta'] or '&#8212;') + "</b></div></div>"
+            + dica(L, onde) + "</div>")
 
 
 def painel_linhas(d, linhas):
     return RESET + DICA_CSS + (
         "<div style='" + FONTE + "height:100vh;width:100%;display:flex;flex-direction:column;gap:5px'>"
-        + cab_painel(d['titulo'], d['sub'], d['icones'], d['grad'], d.get('sub_dir', True))
+        + cab_painel(d['titulo'], d['icones'], d['grad'])
         + "<div style='flex:1;min-height:0;display:flex;flex-direction:column;background:" + PANEL
         + ";border:1px solid " + BORDA + ";border-radius:10px;overflow:hidden'>" + linhas + "</div></div>")
 
@@ -188,33 +184,30 @@ def painel_linhas(d, linhas):
 # -------------------------------------------------------- cartão de consumo
 def cartao_ind(C, i, n):
     """Um cartão. É o cartão i de n: a aba abre no alto do painel, por cima do título e
-    dos nomes, do lado em que o cartão está. Os números continuam à vista."""
-    uni = ("<div style='font-size:16px;color:" + SEC + ";margin-top:1px;white-space:nowrap'>"
+    dos nomes, do lado em que o cartão está. Os números continuam à vista.
+    Sem ícone: em letra de TV, nome e ícone não cabem lado a lado no cartão."""
+    uni = ("<div style='font-size:20px;color:" + SEC + ";margin-top:1px;white-space:nowrap'>"
            + C['unidade'] + "</div>") if C['unidade'] else ''
     onde = 'top:0;' + ('left:0' if i < n / 2 else 'right:0')
     if C['meta']:
-        pe = ("<span>Meta " + C['meta'] + "</span><span style='margin-left:auto;padding-left:8px'>"
-              "<b style='font-size:17px;color:" + BRANCO + "'>" + C['pct'] + "</b> da meta</span>")
+        pct = "<b style='flex:none;font-size:20px;color:" + BRANCO + "'>" + C['pct'] + "</b>"
+        pe = "Meta <b style='font-size:22px;color:" + CLARO + "'>" + C['meta'] + "</b>"
     else:
-        pe = ("<span>" + ('Sem meta' if C['obs'] else IX.SEM_META) + "</span>"
-              "<span style='margin-left:auto;padding-left:8px'>" + C['obs'] + "</span>")
+        pct, pe = '', 'Sem meta'
     return ("<div class='ind' style='flex:1;min-width:0;display:flex;flex-direction:column;background:" + CARTAO
-            + ";border:1px solid " + BORDA_C + ";border-radius:10px;padding:13px 12px 12px 12px'>"
-            + "<div style='display:flex;align-items:center;gap:11px'>" + chip(C['icone'], 44, 23, raio=11)
-            + "<div style='min-width:0'><div style='font-size:16px;font-weight:600;color:" + BRANCO
-            + ";line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>"
-            + C['nome'] + "</div>" + uni + "</div></div>"
+            + ";border:1px solid " + BORDA_C + ";border-radius:10px;padding:10px 10px 8px 10px'>"
+            + "<div style='font-size:22px;font-weight:600;color:" + BRANCO + ";line-height:1.15;"
+            "white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" + C['nome'] + "</div>" + uni
             + "<div style='flex:1'></div>"
-            + "<div style='display:flex;align-items:flex-end;gap:6px'>"
-            + "<div style='font-size:38px;font-weight:700;color:" + BRANCO + ";line-height:1;"
+            + "<div style='display:flex;align-items:baseline;gap:6px'>"
+            + "<div style='font-size:42px;font-weight:700;color:" + BRANCO + ";line-height:1;"
             "white-space:nowrap'>" + C['valor'] + "</div>"
-            + "<div style='margin-left:auto;text-align:right'>"
-            + "<div style='font-size:18px;font-weight:700;color:" + C['cor_var'] + ";white-space:nowrap'>"
-            + C['seta'] + " " + C['var'] + "</div>"
-            + "<div style='font-size:15px;color:" + SEC + ";margin-top:2px'>&#916; Per.</div></div></div>"
-            + "<div style='margin-top:12px'>" + C['barra'] + "</div>"
-            + "<div style='margin-top:7px;height:24px;display:flex;align-items:baseline;font-size:14px;"
-            "line-height:24px;color:" + SEC + ";white-space:nowrap'>" + pe + "</div>" + dica(C, onde) + "</div>")
+            + "<div style='margin-left:auto;font-size:20px;font-weight:700;color:" + C['cor_var']
+            + ";white-space:nowrap'>" + C['seta'] + " " + C['var'] + "</div></div>"
+            + "<div style='margin-top:10px;display:flex;align-items:center;gap:8px'>"
+            + "<div style='flex:1;min-width:0'>" + C['barra'] + "</div>" + pct + "</div>"
+            + "<div style='margin-top:6px;font-size:20px;line-height:26px;color:" + SEC + ";white-space:nowrap'>"
+            + pe + "</div>" + dica(C, onde) + "</div>")
 
 
 def painel_cartoes(d, cartoes):
@@ -222,8 +215,8 @@ def painel_cartoes(d, cartoes):
     return RESET + DICA_CSS + (
         "<div style='" + FONTE + "position:relative;height:100vh;width:100%;display:flex;"
         "flex-direction:column;gap:5px'>"
-        + cab_painel(d['titulo'], d['sub'], d['icones'], d['grad'], d.get('sub_dir', True))
-        + "<div style='flex:1;min-height:0;display:flex;gap:9px;padding:11px;background:" + PANEL2
+        + cab_painel(d['titulo'], d['icones'], d['grad'])
+        + "<div style='flex:1;min-height:0;display:flex;gap:8px;padding:10px;background:" + PANEL2
         + ";border:1px solid " + BORDA + ";border-radius:10px'>" + cartoes + "</div></div>")
 
 
@@ -236,14 +229,14 @@ def _caixa(icone, cor_icone, rotulo, valor, cor_valor, larg=None):
     """A parte sempre visível: ícone, uma linha pequena e uma linha em destaque.
     Com `larg`, a caixa é mais estreita que o visual e fica encostada à direita."""
     return ("<div class='cx' style='" + ('width:%dpx;margin-left:auto;' % larg if larg else '')
-            + "height:" + str(H_BOTAO) + "px;display:flex;align-items:center;gap:12px;"
-            "padding:0 12px 0 16px;background:" + BOTAO + ";border:1px solid " + BOTAO_B
+            + "height:" + str(H_BOTAO) + "px;display:flex;align-items:center;gap:10px;"
+            "padding:0 10px 0 14px;background:" + BOTAO + ";border:1px solid " + BOTAO_B
             + ";border-radius:10px;cursor:default'>"
             + "<span style='color:" + cor_icone + ";display:flex;flex:none'>" + _svg(ICONE[icone], 34, 1.8) + "</span>"
             + "<div style='min-width:0'>"
-            + "<div style='font-size:15px;color:" + CLARO + ";white-space:nowrap;overflow:hidden;"
+            + "<div style='font-size:20px;color:" + CLARO + ";white-space:nowrap;overflow:hidden;"
             "text-overflow:ellipsis'>" + rotulo + "</div>"
-            + "<div style='font-size:23px;font-weight:700;color:" + cor_valor + ";line-height:1.25;"
+            + "<div style='font-size:26px;font-weight:700;color:" + cor_valor + ";line-height:1.25;"
             "white-space:nowrap'>" + valor + "</div></div></div>")
 
 
@@ -286,34 +279,28 @@ def periodo(d):
 
 # -------------------------------------------------------------------- rodapé
 def _glossario(termo, texto):
-    return ("<div style='display:flex;align-items:center;gap:11px'>"
-            "<b style='font-size:17px;color:" + CLARO + ";white-space:nowrap'>" + termo + "</b>"
-            "<span style='font-size:15px;color:" + SEC + ";line-height:1.3'>" + texto + "</span></div>")
+    return ("<div style='display:flex;align-items:center;gap:12px'>"
+            "<b style='font-size:22px;color:" + CLARO + ";white-space:nowrap'>" + termo + "</b>"
+            "<span style='font-size:20px;color:" + SEC + ";line-height:1.2;white-space:nowrap'>"
+            + texto + "</span></div>")
 
 
 def rodape():
-    """Como ler a página: o aviso da aba de explicação e a legenda das cores, da meta,
-    da barra e da variação. A data dos dados fica na caixa do cabeçalho."""
-    div = "<div style='width:1px;height:42px;background:#2a5f78;flex:none'></div>"
-    pt = ("<span style='display:inline-block;width:14px;height:14px;border-radius:50%;"
-          "vertical-align:-2px;margin-right:8px;background:")
+    """Como ler a página: a legenda das cores, da meta, da barra e da variação.
+    A data dos dados fica na caixa do cabeçalho."""
+    div = "<div style='width:1px;height:46px;background:#2a5f78;flex:none'></div>"
+    cor = lambda c, t: ("<span style='white-space:nowrap'><span style='display:inline-block;width:16px;"
+                        "height:16px;border-radius:50%;vertical-align:-2px;margin-right:8px;background:"
+                        + c + "'></span>" + t + "</span>")
     return RESET + (
-        "<div style='" + FONTE + "height:100vh;width:100%;display:flex;align-items:center;gap:22px;"
-        "padding:0 24px;background:#04182a;border:1px solid #1f5a66;border-radius:10px'>"
-        + "<span style='color:" + CLARO + ";display:flex;flex:none'>" + _svg(ICONE['info'], 28, 1.6) + "</span>"
-        + "<span style='font-size:16px;color:" + CLARO + ";line-height:1.3;white-space:nowrap'>"
-        + "<b>Passe o mouse</b> num indicador para ver<br>como é calculado e com o que é comparado</span>"
-        + div
-        + "<div><div style='font-size:17px;color:" + CLARO + ";white-space:nowrap'>"
-        + "<b>Cores</b> <span style='font-size:15px;color:" + SEC
-        + "'>(valor em relação à meta)</span></div>"
-        + "<div style='margin-top:7px;font-size:16px;color:" + CLARO + ";white-space:nowrap'>"
-        + pt + VERDE + "'></span>Dentro da meta &nbsp;&nbsp;"
-        + pt + AMARELO + "'></span>Atenção: até " + ('%d' % (IX.TOLERANCIA * 100)) + "% fora &nbsp;&nbsp;"
-        + pt + VERMELHO + "'></span>Fora da meta &nbsp;&nbsp;"
-        + pt + AZUL + "'></span>Sem meta</div></div>"
-        + div + _glossario('Meta', '&#8804; no máximo &nbsp;&#183;&nbsp; &#8805; no mínimo<br>'
-                                   'a &#8211; b: dentro da faixa')
-        + div + _glossario('Barra', 'Valor em relação à meta;<br>o tracejado marca a meta')
-        + div + _glossario('&#916; Per.', 'Variação sobre o período<br>anterior, de mesmo tamanho')
+        "<div style='" + FONTE + "height:100vh;width:100%;display:flex;align-items:center;"
+        "justify-content:center;gap:28px;padding:0 24px;background:#04182a;border:1px solid #1f5a66;"
+        "border-radius:10px'>"
+        + "<div style='display:flex;gap:26px;font-size:20px;color:" + CLARO + "'>"
+        + cor(VERDE, 'Dentro da meta')
+        + cor(AMARELO, 'Até ' + ('%d' % (IX.TOLERANCIA * 100)) + '% fora')
+        + cor(VERMELHO, 'Fora da meta') + cor(AZUL, 'Sem meta') + "</div>"
+        + div + _glossario('Meta', '&#8804; no máximo &#183; &#8805; no mínimo<br>a &#8211; b: dentro da faixa')
+        + div + _glossario('Barra', 'valor em relação à meta;<br>o tracejado marca a meta')
+        + div + _glossario('&#9650; &#9660;', 'variação sobre o<br>período anterior')
         + "</div>")

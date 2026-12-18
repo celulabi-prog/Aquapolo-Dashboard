@@ -36,6 +36,10 @@ FONTE = 'font-family:Segoe UI,sans-serif;font-variant-numeric:tabular-nums;color
 # Indicadores cuja frase do desvio sai na unidade (singular, plural), e não em %.
 ABSOLUTOS = {'idade_lodo': ('dia', 'dias')}
 
+# ---- letra para a TV --------------------------------------------------------
+TAM_ATENCAO  = (30, 26)  # "n em atenção" no cabeçalho do bloco: sozinha, ao lado do "fora"
+TAM_CONTADOR = (44, 24)  # número e rótulo das contagens da faixa de situação
+
 # ---- grade da página (1920x1080) -------------------------------------------
 MARG   = 16
 H_CAB  = 104             # faixa do cabeçalho (imagem de fundo)

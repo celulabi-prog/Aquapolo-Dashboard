@@ -142,7 +142,9 @@ COMUM = ('position:relative;display:grid;grid-template-columns:minmax(0,1fr) aut
          'align-items:center;padding:0 14px 0 12px;border-top:1px solid ' + DIV + ';')
 TXT = 'display:flex;flex-direction:column;align-items:flex-start;white-space:nowrap'
 ETIQUETA = 'margin:0 -6px;padding:0 6px;background:' + FORA + ';border-radius:2px;color:#1c0508'
-UM = '<div style="font-size:16px;line-height:20px;color:#a8bfd6">§um§</div>'
+UM = '<div style="font-size:20px;line-height:22px;color:#a8bfd6">§um§</div>'
+# O expoente da unidade (g/g.d-1) não pode alargar a linha: com tudo fora, cada linha do TMBR tem 73 px.
+SUP = '<style>sup{line-height:0}</style>'
 
 
 def estilo_frase(sit, extremo):
@@ -161,9 +163,9 @@ def linha(d, sit, estreito):
     medidor, variacao, dica e, em destaque, q e ref (a frase do desvio) e frase_css.
     `estreito`: os blocos EEBC e OR, em que o nome fica em cima."""
     if sit == 'd':
-        return sub(q('<div class="ind" style="flex:1 1 0;min-height:58px;' + COMUM + 'border-left:6px solid transparent">'
-                     '<div style="white-space:nowrap"><div style="font-size:20px;font-weight:600;line-height:24px">§nome§</div>'
-                     + UM + '</div><div style="font-size:36px;font-weight:700;line-height:40px;text-align:right">§valor§</div>'
+        return sub(q('<div class="ind" style="flex:1 1 0;min-height:62px;' + COMUM + 'border-left:6px solid transparent">'
+                     '<div style="white-space:nowrap"><div style="font-size:24px;font-weight:600;line-height:28px">§nome§</div>'
+                     + UM + '</div><div style="font-size:40px;font-weight:700;line-height:44px;text-align:right">§valor§</div>'
                      + col3() + '§dica§</div>'), **d)
     f = sit == 'f'
     c = COR[sit]
@@ -171,38 +173,39 @@ def linha(d, sit, estreito):
     if not estreito:      # bloco largo (TMBR): texto e valor lado a lado, frase em uma linha
         val = 'font-size:%dpx;font-weight:700;line-height:%dpx;%stext-align:right;color:%s' % (
             ((56, 60, 'letter-spacing:-1px;') if f else (44, 48, '')) + (c,))
-        return sub(q('<div class="ind" style="flex:%s 1 0;min-height:%dpx;%s%s">' % ('2' if f else '1.5', 72 if f else 70, COMUM, fundo)
-                     + '<div style="%s"><div style="font-size:%dpx;font-weight:700;line-height:%dpx">§nome§</div>' % (
-                         TXT, 22 if f else 20, 26 if f else 24)
-                     + UM + '<div style="font-size:%dpx;font-weight:700;line-height:%dpx;§frase_css§">§q§ §ref§</div></div>' % (
-                         (20, 24) if f else (17, 20))
+        return sub(q('<div class="ind" style="flex:%s 1 0;min-height:73px;%s%s">' % ('2' if f else '1.5', COMUM, fundo)
+                     + '<div style="%s"><div style="font-size:%dpx;font-weight:700;line-height:26px">§nome§</div>' % (
+                         TXT, 26 if f else 24)
+                     + UM + '<div style="font-size:20px;font-weight:700;line-height:22px;§frase_css§">§q§ §ref§</div></div>'
                      + '<div style="%s">§valor§</div>' % val + col3() + '§dica§</div>'), **d)
+    # bloco estreito (EEBC e OR): com as 5 linhas do EEBC fora, cada uma tem 88 px (no TMBR, 6 de 73 px).
+    # O valor fora fica em 48 (e não 52) para "1.430" não encostar na unidade.
     val = 'font-size:%dpx;font-weight:700;line-height:%dpx;%stext-align:right;color:%s' % (
-        ((52, 56, 'letter-spacing:-1px;') if f else (44, 48, '')) + (c,))
+        ((48, 52, 'letter-spacing:-1px;') if f else (44, 48, '')) + (c,))
     return sub(q('<div class="ind" style="flex:%s 1 0;min-height:%dpx;%sgrid-template-rows:auto auto;align-content:center;%s">' % (
-                     '2' if f else '1.5', 88 if f else 86, COMUM, fundo)
+                     '2' if f else '1.5', 88 if f else 90, COMUM, fundo)
                  + '<div style="grid-row:1;grid-column:1 / 3;font-size:%dpx;font-weight:700;line-height:24px;white-space:nowrap">'
-                   '§nome§</div>' % (22 if f else 20)
+                   '§nome§</div>' % (26 if f else 24)
                  + col3(True) + '<div style="grid-row:2;grid-column:1;%s">' % TXT + UM
-                 + '<div style="font-size:%dpx;font-weight:700;line-height:%dpx;§frase_css§"><div>§q§</div><div>§ref§</div></div></div>' % (
-                     (18, 20) if f else (16, 18))
+                 + '<div style="font-size:20px;font-weight:700;line-height:20px;§frase_css§"><div>§q§</div><div>§ref§</div></div></div>'
                  + '<div style="grid-row:2;grid-column:2;%s">§valor§</div>§dica§</div>' % val), **d)
 
 
 # ------------------------------------------------------------ bloco de etapa
 def ver_ok(n, total):
     return sub(q('<div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap;line-height:36px">'
-                 '<span style="font-size:28px;font-weight:700">§n§ de §total§</span>'
-                 '<span style="font-size:24px;color:#d3e1ef">dentro da meta</span></div>'), n=n, total=total)
+                 '<span style="font-size:30px;font-weight:700">§n§ de §total§</span>'
+                 '<span style="font-size:26px;color:#d3e1ef">dentro da meta</span></div>'), n=n, total=total)
 
 
 def ver_fora(n):
-    return sub(q('<span style="font-size:28px;font-weight:700;color:%s">§n§ fora da meta</span>' % FORA), n=n)
+    return sub(q('<span style="font-size:30px;font-weight:700;color:%s">§n§ fora da meta</span>' % FORA), n=n)
 
 
-def ver_atencao(n, so):
-    """so: não há indicador fora na etapa, e a atenção ganha o tamanho principal."""
-    return sub(q('<span style="font-size:%dpx;font-weight:700;color:%s">§n§ em atenção</span>' % (28 if so else 24, ATENCAO)), n=n)
+def ver_atencao(n, so, tam=(28, 24)):
+    """so: não há indicador fora na etapa, e a atenção ganha o tamanho principal.
+    tam: (sozinha, ao lado do fora); a Visão Geral v2 usa TAM_ATENCAO (estilo_v2)."""
+    return sub(q('<span style="font-size:%dpx;font-weight:700;color:%s">§n§ em atenção</span>' % (tam[0] if so else tam[1], ATENCAO)), n=n)
 
 
 def ver_alerta(conteudo):
@@ -244,7 +247,7 @@ def _caixa_no(k, estica=False):
             + '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="§cor§" stroke-width="1.8" '
               'stroke-linecap="round" stroke-linejoin="round" style="flex:none">' + ICONE[ic].replace("'", '"') + '</svg>'
             + '<span style="font-size:26px;font-weight:700;letter-spacing:1px">%s</span>' % sigla
-            + '<span style="font-size:17px;color:#a8bfd6">%s</span></div>' % nome)
+            + '<span style="font-size:20px;color:#a8bfd6">%s</span></div>' % nome)
 
 
 def no(k, t):
@@ -259,8 +262,8 @@ def no(k, t):
              'border-radius:8px 8px 0 0"></div>' % AZUL
              + '<div style="position:absolute;left:50%;top:0;transform:translateX(-50%);height:20px;display:flex;'
                'align-items:center;gap:7px;padding:0 12px;background:' + PAG + ';white-space:nowrap;line-height:20px">'
-               '<span style="font-size:17px;color:#a8bfd6">Blend</span>'
-               '<span style="font-size:20px;font-weight:700">§blend§</span></div>'
+               '<span style="font-size:20px;color:#a8bfd6">Blend</span>'
+               '<span style="font-size:22px;font-weight:700">§blend§</span></div>'
              + vao + '<div style="position:relative;height:52px;flex:none;display:flex;align-items:center">'
              + '<div style="width:28px;flex:none;height:6px;background:%s"></div>' % AZUL
              + '<div style="flex:1;height:4px;background:%s"></div>' % AZUL
@@ -281,7 +284,7 @@ def no(k, t):
 
 def coluna(no_html, corpo):
     """Um visual: a célula do trem em cima e o bloco da etapa embaixo."""
-    return RESET + DICA_CSS + RAIZ + "display:flex;flex-direction:column'>" + no_html + corpo + "</div>"
+    return RESET + DICA_CSS + SUP + RAIZ + "display:flex;flex-direction:column'>" + no_html + corpo + "</div>"
 
 
 # ---------------------------------------------------- entrega aos clientes
@@ -295,18 +298,22 @@ SETA = {'+': 'M8 13.5V2.5M3 7.5l5-5 5 5', '-': 'M8 2.5v11M3 8.5l5 5 5-5'}
 
 # (seta, número, palavra, altura da linha, vão) em cada lugar em que a variação aparece.
 # As formas _tv são as das páginas vistas de longe, na TV (Volumes, Indicadores Químicos e Energia).
+# As formas _v2 (linhas e cartões da Visão Geral v2) não têm a seta: o sinal do número já
+# diz o sentido, e sem ela "-13,7% melhorou" em letra de TV cabe nos 160 px do medidor.
 VAR_FORMA = {'heroi': (20, 26, 17, 32, 8), 'cartao': (16, 18, 16, 24, 6), 'linha': (14, 16, 16, 20, 5),
-             'heroi_tv': (24, 30, 22, 36, 8), 'cartao_tv': (20, 24, 20, 30, 7), 'linha_tv': (18, 21, 20, 26, 6)}
+             'heroi_tv': (24, 30, 22, 36, 8), 'cartao_tv': (20, 24, 20, 30, 7), 'linha_tv': (18, 21, 20, 26, 6),
+             'cartao_v2': (0, 22, 20, 28, 6), 'linha_v2': (0, 21, 20, 26, 6)}
 
 
 def variacao(t, forma='cartao'):
     """A variação sobre o período anterior: seta, número e, quando há sentido bom ou
     ruim, a palavra. Sem cor de situação. t: seta (o caminho), var, rot.
-    forma: 'linha' (sob o medidor), 'cartao' ou 'heroi' (a entrega)."""
+    forma: uma chave de VAR_FORMA; seta de tamanho 0 = sem seta."""
     a, b, c, alt, vao = VAR_FORMA[forma]
+    seta = ('<svg width="%d" height="%d" viewBox="0 0 16 16" fill="none" stroke="#f3f8fd" stroke-width="2.4" '
+            'stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="§seta§"/></svg>' % (a, a)) if a else ''
     return sub(q('<div style="display:flex;align-items:center;gap:%dpx;white-space:nowrap">' % vao
-                 + '<svg width="%d" height="%d" viewBox="0 0 16 16" fill="none" stroke="#f3f8fd" stroke-width="2.4" '
-                   'stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="§seta§"/></svg>' % (a, a)
+                 + seta
                  + '<span style="font-size:%dpx;font-weight:700;line-height:%dpx">§var§</span>' % (b, alt)
                  + '<span style="font-size:%dpx;line-height:%dpx;color:#a8bfd6;margin-left:2px">§rot§</span></div>' % (c, alt)), **t)
 
@@ -346,14 +353,14 @@ def heroi(t):
                  '<span style="font-size:24px;font-weight:600;color:#7cc4f8">§unidade§</span></div>'
                  '<div style="display:flex;align-items:center;gap:10px;margin-top:2px;white-space:nowrap">§marca§'
                  '<span style="font-size:30px;font-weight:700;line-height:36px;color:§cor_pct§">§pct§ da meta</span>'
-                 '<span style="flex:1"></span><span style="font-size:17px;color:#a8bfd6">§meta§</span></div>'
+                 '<span style="flex:1"></span><span style="font-size:20px;color:#a8bfd6">§meta§</span></div>'
                  '§medidor§'
                  '<div style="margin-top:18px;padding-top:14px;border-top:1px solid ' + LINHA + '">§variacao§'
-                 '<div style="font-size:16px;line-height:20px;color:#a8bfd6">sobre o período anterior</div></div>'
+                 '<div style="font-size:20px;line-height:24px;color:#a8bfd6">sobre o período anterior</div></div>'
                  '<div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end">'
-                 + _par_heroi('Período exibido', '', '§periodo§', 22)
-                 + _par_heroi('Período anterior', '§ant_periodo§', '§ant§')
-                 + _par_heroi('Diferença para a meta', '', '§folga§')
+                 + _par_heroi('Período exibido', '', '§periodo§', 22, 22, 20)
+                 + _par_heroi('Período anterior', '§ant_periodo§', '§ant§', 30, 22, 20)
+                 + _par_heroi('Diferença para a meta', '', '§folga§', 30, 22, 20)
                  + '</div>§dica§</div>'), **t)
 
 
@@ -361,15 +368,15 @@ def heroi(t):
 CART = ('position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;'
         'padding:8px 12px;border-radius:3px;')
 CART_CALMO = CART + 'background:%s;border:1px solid %s;border-left:6px solid %s' % (PAINEL, LINHA, LINHA)
-UM_C = '<div style="font-size:16px;line-height:20px;color:#a8bfd6;white-space:nowrap">§um§</div>'
-NOME_C = ('<div style="height:26px;display:flex;align-items:center;white-space:nowrap">'
-          '<span style="font-size:19px;font-weight:600;line-height:24px">§nome§</span></div>')
-VALOR_C = ('<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:38px;font-weight:700;'
+UM_C = '<div style="font-size:20px;line-height:22px;color:#a8bfd6;white-space:nowrap">§um§</div>'
+NOME_C = ('<div style="height:28px;display:flex;align-items:center;white-space:nowrap">'
+          '<span style="font-size:24px;font-weight:600;line-height:28px">§nome§</span></div>')
+VALOR_C = ('<div style="display:flex;align-items:baseline;gap:4px"><span style="font-size:40px;font-weight:700;'
            'line-height:48px">§valor§</span>§sufixo§</div>')
 
 
 def sufixo(txt):
-    return q('<span style="font-size:22px;color:#a8bfd6">%s</span>' % txt) if txt else ''
+    return q('<span style="font-size:20px;color:#a8bfd6">%s</span>' % txt) if txt else ''
 
 
 def cartao(d, sit):
@@ -383,19 +390,19 @@ def cartao(d, sit):
     if sit == 'd':
         return sub(q('<div class="ind" style="' + CART_CALMO + '"><div>' + NOME_C + UM_C + '</div>'
                      '<div style="height:48px;display:flex;align-items:center;justify-content:space-between;white-space:nowrap">'
-                     + VALOR_C + '<div style="text-align:right"><div style="font-size:22px;font-weight:700;line-height:24px">§pct§</div>'
-                     '<div style="font-size:16px;line-height:20px;color:#a8bfd6">da meta</div></div></div>'
+                     + VALOR_C + '<div style="text-align:right"><div style="font-size:24px;font-weight:700;line-height:26px">§pct§</div>'
+                     '<div style="font-size:20px;line-height:22px;color:#a8bfd6">da meta</div></div></div>'
                      '§medidor§§variacao§§dica§</div>'), **d)
     c = COR[sit]
     return sub(q('<div class="ind" style="' + CART + 'background:rgba(%s,%s);border:1px solid %s;border-left:6px solid %s">' % (
                      RGB[sit], TINTA[sit], c, c)
-                 + '<div><div style="height:26px;display:flex;align-items:center;justify-content:space-between;gap:8px;'
-                   'white-space:nowrap"><span style="font-size:19px;font-weight:700;line-height:24px">§nome§</span></div>'
+                 + '<div><div style="height:28px;display:flex;align-items:center;justify-content:space-between;gap:8px;'
+                   'white-space:nowrap"><span style="font-size:24px;font-weight:700;line-height:28px">§nome§</span></div>'
                  + UM_C + '</div>'
                  '<div style="height:48px;display:flex;align-items:center;justify-content:space-between;white-space:nowrap">'
-                 '<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:40px;font-weight:700;'
+                 '<div style="display:flex;align-items:baseline;gap:4px"><span style="font-size:40px;font-weight:700;'
                  'line-height:48px;color:%s">§valor§</span>§sufixo§</div>' % c
-                 + '<div style="text-align:right"><div style="font-size:18px;font-weight:700;line-height:22px;§frase_css§">'
+                 + '<div style="text-align:right"><div style="font-size:20px;font-weight:700;line-height:22px;§frase_css§">'
                    '<div>§q§</div><div>§ref§</div></div></div></div>§medidor§§variacao§§dica§</div>'), **d)
 
 
@@ -404,7 +411,7 @@ def grupo(titulo, ligado, cartoes):
     tracejada, com a seta de ligação em cima); senão, é total da planta."""
     borda = 'border-top:2px dashed %s;padding-top:4px' % TRAC if ligado else 'border-top:1px solid %s;padding-top:5px' % LINHA
     return (q('<div style="display:flex;flex-direction:column;%s">' % borda
-              + '<div style="height:26px;flex:none;display:flex;align-items:center;font-size:16px;font-weight:700;'
+              + '<div style="height:26px;flex:none;display:flex;align-items:center;font-size:20px;font-weight:700;'
                 'letter-spacing:1px;color:#a8bfd6">%s</div><div style="flex:1;min-height:0;display:flex;gap:12px">' % titulo)
             + cartoes + '</div></div>')
 
@@ -417,7 +424,7 @@ LIGACAO = q('<div style="display:flex;flex-direction:column;align-items:center">
 def utilidades(g):
     """g: os quatro grupos, na ordem das colunas (EEBC, TMBR, OR, Clientes)."""
     v = '<div></div>'
-    return (RESET + DICA_CSS + RAIZ + "display:grid;grid-template-columns:" + GRADE
+    return (RESET + DICA_CSS + SUP + RAIZ + "display:grid;grid-template-columns:" + GRADE
             + ";grid-template-rows:%dpx %dpx'>" % (H_LIG, H_UTIL)
             + v + v + LIGACAO + v + LIGACAO + v + v
             + g[0] + v + g[1] + v + g[2] + v + g[3] + "</div>")
@@ -456,8 +463,8 @@ def marca_cont(forma, cor, tam=16):
 def situacao(total, contadores):
     return (RESET + RAIZ + "display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 20px;background:"
             + PAINEL + ";border:1px solid " + LINHA + ";border-radius:3px'>"
-            + q('<div style="white-space:nowrap"><div style="font-size:16px;font-weight:700;letter-spacing:1.5px;'
-                'line-height:20px;color:#a8bfd6">PLANTA</div><div style="font-size:20px;font-weight:600;line-height:26px">'
+            + q('<div style="white-space:nowrap"><div style="font-size:20px;font-weight:700;letter-spacing:1.5px;'
+                'line-height:22px;color:#a8bfd6">PLANTA</div><div style="font-size:24px;font-weight:600;line-height:28px">'
                 '%d indicadores</div></div><div style="width:1px;flex:none;height:40px;background:%s"></div>' % (total, LINHA))
             + contadores + "</div>")
 
@@ -476,14 +483,12 @@ def dados(t):
                + q('<div class="cx" style="width:%dpx;flex:none;height:%dpx;display:flex;align-items:center;gap:12px;'
                    'padding:0 16px 0 14px;background:§fundo§;border:1px solid §borda§;border-radius:3px;color:§tinta§;'
                    'cursor:default">' % (W_DADOS, H_SIT)
-                   + '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="§tinta§" stroke-width="2" '
-                     'stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="9"/>'
-                     '<path d="M12 7v5.5l3.5 2"/></svg>'
-                     '<div style="white-space:nowrap"><div style="font-size:16px;font-weight:700;letter-spacing:1px;'
-                     'line-height:20px">§titulo§</div><div style="font-size:26px;font-weight:700;line-height:30px">§ha§</div></div>'
+                   # sem o relógio: em letra de TV, "DADOS ATRASADOS" e "dados até" só cabem sem ele nos 356 px
+                   + '<div style="white-space:nowrap"><div style="font-size:20px;font-weight:700;letter-spacing:0.5px;'
+                     'line-height:22px">§titulo§</div><div style="font-size:28px;font-weight:700;line-height:32px">§ha§</div></div>'
                      '<div style="flex:1"></div><div style="text-align:right;white-space:nowrap">'
-                     '<div style="font-size:16px;font-weight:600;line-height:20px">dados até</div>'
-                     '<div style="font-size:26px;font-weight:700;line-height:30px">§ate§</div></div></div>')
+                     '<div style="font-size:20px;font-weight:600;line-height:22px">dados até</div>'
+                     '<div style="font-size:28px;font-weight:700;line-height:32px">§ate§</div></div></div>')
                + ("<div class='dt' style='display:none;flex:1;min-width:0;height:%dpx;align-items:center;gap:40px;"
                   "padding:0 24px;background:#04182a;border:1px solid " % H_SIT) + BOTAO_B
                + ";border-radius:3px;white-space:nowrap'>"
@@ -501,7 +506,7 @@ def periodo(t):
                    + '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="%s" stroke-width="1.7" '
                      'stroke-linecap="round" stroke-linejoin="round" style="flex:none">' % AZUL
                    + ICONE['calendario'].replace("'", '"') + '</svg>'
-                     '<div style="white-space:nowrap"><div style="font-size:17px;line-height:22px;color:#a8bfd6">§rotulo§</div>'
+                     '<div style="white-space:nowrap"><div style="font-size:20px;line-height:24px;color:#a8bfd6">§rotulo§</div>'
                      '<div style="font-size:30px;font-weight:700;line-height:36px">§valor§</div></div></div>')
                + "<div class='dt' style='display:none;margin-left:auto;width:max-content;padding:8px 14px 9px 14px;"
                  "background:#04182a;border:1px solid " + BOTAO_B + ";border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,0.6)'>"
@@ -517,7 +522,7 @@ def legenda():
     seta = lambda d: ('<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#f3f8fd" stroke-width="2.4" '
                       'stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="%s"/></svg>' % d)
     return (RESET + RAIZ + "display:flex;align-items:center;justify-content:space-between;padding:0 18px;border:1px solid "
-            + LINHA + ";border-radius:3px;font-size:16px;color:" + CLARO + "'>"
+            + LINHA + ";border-radius:3px;font-size:20px;color:" + CLARO + "'>"
             + q(item('<span style="width:14px;height:14px;flex:none;border-radius:50%%;background:%s"></span>' % DENTRO, 'Dentro da meta')
                 + item('<span style="width:0;height:0;flex:none;border-left:8px solid transparent;border-right:8px solid transparent;'
                        'border-bottom:14px solid %s"></span>' % ATENCAO, 'Atenção: até %d%% fora' % (IX.TOLERANCIA * 100))
@@ -527,12 +532,12 @@ def legenda():
                 + div
                 + item('<svg width="34" height="24" viewBox="0 0 34 24"><rect x="0" y="1" width="34" height="3" fill="%s"/>'
                        '<rect x="0" y="7" width="34" height="11" fill="%s"/><rect x="0" y="21" width="34" height="3" fill="%s"/></svg>'
-                       % (TRAC, FORA, TRAC), 'Fora ou em atenção: a linha cresce &#183; a ordem não muda', 10)
+                       % (TRAC, FORA, TRAC), 'Fora ou em atenção: a linha cresce', 10)
                 + div
                 + item('<svg width="80" height="24" viewBox="0 0 107 32"><rect x="3" y="16" width="101" height="6" fill="%s"/>'
                        '<rect x="3" y="16" width="63" height="6" fill="%s"/><path d="M66 11v16" stroke="#f3f8fd" stroke-width="2"/>'
                        '<path d="M34 2h12l-6 9z" fill="#f3f8fd"/><path d="M40 10v17" stroke="#f3f8fd" stroke-width="3"/></svg>'
-                       % (TRILHO, ZONA), 'Faixa verde e tracejado = meta &#183; ponteiro = valor', 10)
+                       % (TRILHO, ZONA), 'Faixa verde = meta &#183; ponteiro = valor', 10)
                 + '<div style="display:flex;align-items:center;gap:4px;white-space:nowrap">' + seta(SETA['+']) + seta(SETA['-'])
                 + '<span style="margin-left:4px">Variação sobre o período anterior</span></div>')
             + "</div>")
