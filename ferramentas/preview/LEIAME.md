@@ -169,6 +169,55 @@ visual nativo, que fica por cima do cabeçalho. Serve para conferir o espaço qu
 `dados.py` e `apoio.py` fazem as mesmas contas, uma em Python e outra em DAX: volume e vazão são média simples
 dos dias do mês; Blend e Perdas, média ponderada pela vazão do dia. Mexeu em uma, mexa na outra.
 
+## Página Indicadores Químicos
+
+A página lê só a planilha `Dados BI - Copia.xlsx`, pela tabela **Dados BI**, e segue a moldura de `PADRAO.md`. Os arquivos
+têm o sufixo `_qui`. Não há preview em Python: o HTML é pedido ao motor do Power BI (veja "Como testar", abaixo).
+
+```
+python dados_qui.py            # refaz as contas em pandas e imprime os números do último mês
+python dados_qui.py 2026-11    # idem, de outro mês
+python gerar_qui.py            # reescreve Medidas Químicos.tmdl
+python pagina_qui.py           # reescreve os visuais da página Indicadores Químicos
+python fundo_padrao.py quimicos    # refaz o PNG de fundo (o mesmo script das outras páginas secundárias)
+```
+
+| Arquivo | Papel |
+| --- | --- |
+| `gerar_qui.py` | a posição dos visuais, as contas em DAX (`Qui ...`) e as 6 medidas `HTML Qui ...` (uma por visual), com as peças de `molde_v2.py`: medidor, variação, marcas e aba de detalhe. Escreve a tabela **Medidas Químicos** |
+| `pagina_qui.py` | os 8 visuais e o `page.json` da página: os 6 visuais HTML da página, o estado dos dados (a medida `[HTML v2 Dados]`, da Visão Geral v2) e a lista suspensa **Mês** |
+| `dados_qui.py` | as mesmas contas em pandas, direto na planilha, para conferir os números |
+
+O que **não** é gerado, e se edita no próprio modelo (os dois têm `EDITAR AQUI` ou comentário na partição):
+
+- tabela **Químicos** (`Químicos.tmdl`): a ordem, o nome, a coluna de consumo, a coluna de autonomia e a autonomia alvo de cada químico.
+  A página percorre essa tabela: acrescentar ou tirar um químico não pede mudança nos scripts.
+- tabela **Meses** (`Meses.tmdl`): os meses com leitura; o mais recente aparece como "Último mês".
+
+### Mudanças mais comuns nos químicos
+
+- **Autonomia alvo, coluna da planilha, nome ou ordem de um químico:** tabela **Químicos**, no modelo.
+- **Meta do consumo unitário total:** `meta_max` do indicador `quimicos` em `indicadores_op.py` (vale também para a Visão Geral);
+  depois, `python gerar_op.py`, `python gerar_v2.py` e `python gerar_qui.py`.
+- **Quando uma leitura de consumo é descartada como pico:** `FATOR_PICO`, em `gerar_qui.py` e em `dados_qui.py`.
+- **Posição e tamanho dos visuais:** `POS`, `SELETOR` e `H_CART`, no começo de `gerar_qui.py`; depois, `python pagina_qui.py`.
+- **Aparência das linhas, dos cartões e das abas:** as funções `medida_...` de `gerar_qui.py`. As cores e as peças vêm de
+  `estilo_v2.py` e de `molde_v2.py`.
+
+As contas existem duas vezes, em DAX (`gerar_qui.py`) e em pandas (`dados_qui.py`). Mexeu numa, mexa na outra.
+
+### Como testar sem reabrir o Power BI
+
+```
+python gerar_qui.py teste C:\uma\pasta\de\teste
+```
+
+grava nessa pasta uma cópia de `Medidas Químicos.tmdl` em que as tabelas **Químicos** e **Meses** se chamam `QuiT` e `MesT`, e
+um `teste_qui.json` com a definição DAX das duas (`defs`) e a posição de cada visual. Com isso dá para pedir o HTML de cada medida
+ao motor de um Power BI Desktop já aberto, numa consulta `DEFINE TABLE ... MEASURE ... EVALUATE ROW ( "h", [HTML Qui Consumo] )`,
+sem salvar nem reabrir o `.pbip`. A troca de nome existe porque o motor não deixa redefinir, numa consulta, uma tabela que já
+está no modelo. Para simular o seletor, filtre `'MesT'[Início] = DATE ( 2026, 11, 1 )`.
+
 ## Regra que vale para os dois
 
 Nada de **aspas duplas** no HTML dos moldes. Ele vira literal de string no DAX, e uma aspa
