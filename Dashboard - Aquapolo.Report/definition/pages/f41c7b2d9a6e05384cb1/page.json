@@ -14,7 +14,34 @@
               "color": {
                 "expr": {
                   "Literal": {
-                    "Value": "'#0b1628'"
+                    "Value": "'#000f21'"
+                  }
+                }
+              }
+            }
+          },
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'fundo_pagina_volumes.png'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "fundo_pagina_volumes.png"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fit'"
                   }
                 }
               }
@@ -38,7 +65,7 @@
               "color": {
                 "expr": {
                   "Literal": {
-                    "Value": "'#071022'"
+                    "Value": "'#02080f'"
                   }
                 }
               }

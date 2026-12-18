@@ -73,11 +73,6 @@
           "type": "CustomTheme"
         },
         {
-          "name": "fundo_indicadores_quimicos4471902836551209.png",
-          "path": "fundo_indicadores_quimicos4471902836551209.png",
-          "type": "Image"
-        },
-        {
           "name": "fundo_painel_operacional3936334463390476.png",
           "path": "fundo_painel_operacional3936334463390476.png",
           "type": "Image"
@@ -85,6 +80,21 @@
         {
           "name": "fundo_visao_geral_v2.png",
           "path": "fundo_visao_geral_v2.png",
+          "type": "Image"
+        },
+        {
+          "name": "fundo_pagina_energia.png",
+          "path": "fundo_pagina_energia.png",
+          "type": "Image"
+        },
+        {
+          "name": "fundo_pagina_quimicos.png",
+          "path": "fundo_pagina_quimicos.png",
+          "type": "Image"
+        },
+        {
+          "name": "fundo_pagina_volumes.png",
+          "path": "fundo_pagina_volumes.png",
           "type": "Image"
         }
       ]

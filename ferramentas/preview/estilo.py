@@ -1,55 +1,51 @@
 # -*- coding: utf-8 -*-
-"""Paleta e geometria — fonte única para o preview e para o gerador de DAX."""
+"""Grade da página Volumes: fonte única do preview, do gerador de DAX e do escritor dos visuais.
 
-PAG     = '#0b1628'
-PANEL   = '#0f1f38'
-HEADBG  = '#152a48'
-BORDA   = '#1e3150'
-BRANCO  = '#ffffff'
-CLARO   = '#c3d8ee'
-SEC     = '#8fa9c4'
-TER     = '#5f7d9c'
-AZUL    = '#4a9eff'
-VERDE   = '#22c55e'
-AMARELO = '#eab308'
-VERMELHO= '#ef4444'
-CINZA   = '#64809c'
-TRILHO  = '#152840'
-BARRA   = '#3b82f6'
+A paleta, as letras e a moldura (cabeçalho, faixa de situação e legenda) são as da
+Visão Geral v2: vêm de estilo_v2.py. Aqui fica só o que é desta página. Veja PADRAO.md.
+"""
+from estilo_v2 import *
 
-COR = {'verde': VERDE, 'amarelo': AMARELO, 'vermelho': VERMELHO, 'cinza': CINZA}
+# ---- conteúdo (x de 16 a 1904, y de 112 a 952) -------------------------------
+VAO = 12                              # vão entre blocos
+COL = [560, 780, 524]                 # resumo, histórico, diagnóstico
+X = [MARG, MARG + COL[0] + VAO, MARG + COL[0] + COL[1] + 2 * VAO]       # 16, 588, 1380
+Y_CARD, H_CARD = Y_COL, 116           # faixa dos cartões
+Y_PAN, H_PAN = Y_CARD + H_CARD + VAO, 452          # 240: faixa dos três blocos
+Y_VAR, H_VAR = Y_PAN + H_PAN + VAO, 248            # 704: Blend e Perdas por mês (termina em 952)
+LARG2 = (LARG - VAO) // 2             # 938: cada um dos dois blocos de baixo
+X2 = MARG + LARG2 + VAO               # 966
 
-# ---- grade da página (1920x1080) -------------------------------------------
-MARG   = 24          # margem lateral
-TOPO   = 22          # margem superior
-COL    = [531, 720, 569]          # larguras das três colunas
-GAP    = 26                        # vão entre colunas
-H_CAB  = 92          # faixa do cabeçalho
-H_CARD = 104         # faixa dos cartões
-H_PAN  = 500         # faixa dos painéis
-H_VAR  = 256         # faixa do gráfico de variação
-V1, V2, V3 = 24, 30, 30            # vãos verticais
+# ---- cabeçalho: caixa do período e o seletor de mês (nativo) ------------------
+# A caixa é um visual só, da largura da área de filtros: à esquerda o período em uso, à direita o
+# rótulo do seletor. Ela é mais alta que o cabeçalho: o detalhe abre embaixo, sobre os cartões
+# (que por isso não têm nada que dependa do mouse).
+X_CXP, W_CXP, H_CXP = 1233, 671, 204
+X_SEL, Y_SEL, W_SEL, H_SEL = 1630, 53, 274, 42     # lista suspensa do mês, sob o rótulo
 
-X = [MARG, MARG + COL[0] + GAP, MARG + COL[0] + GAP + COL[1] + GAP]
-Y_CAB  = TOPO
-Y_CARD = Y_CAB + H_CAB + V1
-Y_PAN  = Y_CARD + H_CARD + V2
-Y_VAR  = Y_PAN + H_PAN + V3
-LARG   = COL[0] + COL[1] + COL[2] + 2 * GAP
-LARG2  = (LARG - GAP) // 2         # cada um dos dois painéis da faixa de baixo
-X2     = MARG + LARG2 + GAP
+# ---- medidas dos blocos, usadas pelo molde e pelas contas das colunas ---------
+H_TIT = 46                            # barra de título dos blocos
+LINHA_MES = 36                        # altura máxima de uma linha do histórico
+ABRE_ABAIXO = 6                       # histórico: as 6 primeiras linhas abrem a aba embaixo; as outras, em cima
+W_MED = 172                           # largura do medidor no resumo
+H_NOMES, H_ROT = 30, 22               # colunas por mês: faixa do nome do mês e do valor em cima da coluna
+ALTO_PLOT = H_VAR - 2 - H_TIT - 10 - H_ROT - H_NOMES - 6      # 132: altura máxima de uma coluna
+COL_MAX = 110                         # largura máxima da célula de um mês
 
-CARD = ('height:100vh;width:100%;box-sizing:border-box;overflow:hidden;display:flex;'
-        'flex-direction:column;background:' + PANEL + ';border:1px solid ' + BORDA
-        + ';border-radius:8px')
-
-
-def cabecalho_painel(titulo, contexto):
-    """Quadradinho azul + titulo em CAIXA ALTA espacada + contexto cinza a direita."""
-    return ("<div style='padding:9px 15px;background:" + HEADBG + ";border-bottom:1px solid " + BORDA
-            + ";display:flex;align-items:center;gap:8px;flex:none'>"
-            + "<span style='color:" + AZUL + ";font-size:9px;line-height:1'>&#9632;</span>"
-            + "<span style='font-size:12px;font-weight:700;color:" + BRANCO
-            + ";letter-spacing:1.1px'>" + titulo + "</span>"
-            + "<span style='margin-left:auto;font-size:10px;color:" + TER + "'>" + contexto + "</span>"
-            + "</div>")
+# ---- os visuais HTML da página: (x, y, largura, altura, z) --------------------
+# 'dados' é o mesmo visual da Visão Geral v2 (medida [HTML v2 Dados]): ocupa a faixa inteira,
+# por cima, porque o detalhe dele abre à direita, sobre a faixa de situação.
+POS = {
+    'legenda':     (MARG, Y_LEG, LARG, H_LEG, 0),
+    'meta':        (X[0], Y_CARD, COL[0], H_CARD, 1),
+    'volume':      (X[1], Y_CARD, COL[1], H_CARD, 2),
+    'situacao':    (X[2], Y_CARD, COL[2], H_CARD, 3),
+    'resumo':      (X[0], Y_PAN, COL[0], H_PAN, 4),
+    'historico':   (X[1], Y_PAN, COL[1], H_PAN, 5),
+    'diagnostico': (X[2], Y_PAN, COL[2], H_PAN, 6),
+    'blend':       (MARG, Y_VAR, LARG2, H_VAR, 7),
+    'perdas':      (X2, Y_VAR, LARG2, H_VAR, 8),
+    'faixa':       (MARG + W_DADOS + VAO, Y_SIT, LARG - W_DADOS - VAO, H_SIT, 9),
+    'dados':       (MARG, Y_SIT, LARG, H_SIT, 1000),
+    'periodo':     (X_CXP, 0, W_CXP, H_CXP, 1100),
+}

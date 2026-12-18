@@ -5,11 +5,11 @@ Relatório do Power BI salvo como projeto PBIP: o relatório está em PBIR e o m
 ## Como abrir
 
 1. Abra `Dashboard - Aquapolo.pbip` no Power BI Desktop.
-2. O repositório não traz dados. O parâmetro `PastaBase` lê a base de `C:\Aquapolo\Base_PowerBI\`, um caminho igual em todos os computadores. Essa pasta precisa ter `fato_indicadores.parquet`, `dim_indicadores.parquet` e a subpasta `Planilhas\` com `Consumo de quimicos EPAI.xlsm` (usada pela página **Indicadores Químicos**). Há duas formas de montá-la:
+2. O repositório não traz dados. As páginas antigas (Entrega e Qualidade e Tratamento Biológico) ainda leem a base do parâmetro `PastaBase`, em `C:\Aquapolo\Base_PowerBI\`, um caminho igual em todos os computadores. Essa pasta precisa ter `fato_indicadores.parquet` e `dim_indicadores.parquet`. Há duas formas de montá-la:
    - **Recomendado:** sincronize a pasta compartilhada `Base_PowerBI` do OneDrive e crie um atalho para ela no Prompt de Comando, uma vez só:
      `mkdir C:\Aquapolo` e depois `mklink /J C:\Aquapolo\Base_PowerBI "<caminho da Base_PowerBI no seu OneDrive>"`. Assim a base se atualiza sozinha.
    - **Manual:** crie a pasta e copie os arquivos para ela sempre que houver uma extração nova.
-3. As páginas **Visão Geral**, **Visão Geral v2** (indicadores de processo) e **Energia** não usam essa base: elas leem a planilha `G:\OME\Operacao\BI\Dados BI - Copia.xlsx`, na rede da Aquapolo (parâmetro `ArquivoDadosBI`). O caminho é o da rede, igual em todos os computadores, e não depende da pasta de cada máquina. O Power BI só lê a planilha, nunca grava nela.
+3. As páginas **Visão Geral**, **Visão Geral v2** (indicadores de processo), **Energia** e **Indicadores Químicos** não usam essa base: elas leem a planilha `G:\OME\Operacao\BI\Dados BI - Copia.xlsx`, na rede da Aquapolo (parâmetro `ArquivoDadosBI`). O caminho é o da rede, igual em todos os computadores, e não depende da pasta de cada máquina. O Power BI só lê a planilha, nunca grava nela.
 4. A página **Volumes** lê a mesma planilha (parâmetro `ArquivoVolumesBI`, tabela **Volumes BI**). Entre na VPN antes de atualizar, porque o `G:` só existe com ela conectada.
 5. Clique em **Atualizar**.
 6. Se os visuais HTML da página **Visão Geral** aparecerem vazios, clique com o botão direito na tabela **Medidas HTML**, no painel Dados, e escolha **Atualizar dados**.
@@ -92,50 +92,72 @@ As metas abaixo foram trocadas pelas referências do painel que a operação usa
 Painel dos três indicadores do grupo VOLUMES da planilha `Dados BI - Copia.xlsx`: **Clientes** (vazão em L/s, mostrada também em m³/d, × 86,4), **Blend** e **Perdas**. A planilha não traz volume por cliente, então a página mostra o total dos clientes. Não usa mais o parquet.
 
 - **Fonte:** tabela **Volumes BI**, com uma linha por dia que tenha vazão (`Data`, `Vazão L/s`, `Volume m³/d`, `Blend`, `Perdas`, `MesIdx`, mais as duas datas de carga). Zero e texto viram "sem leitura", e os dias futuros da planilha ficam de fora. A tabela solta **Meses Volumes** só serve ao seletor. As outras páginas não leem esta tabela.
-- **Mês de referência:** seletor no canto superior direito. Sem escolha, vale o último mês **completo**; o mês em andamento aparece na lista e fica marcado como parcial (menos de 25 dias).
-- **Cartões:** meta contratual (26.950 m³/d, 311,9 L/s), volume médio do mês com a variação sobre o mês anterior e a situação do volume: verde no piso, amarelo até 10% abaixo e vermelho além disso.
-- **Resumo do mês:** Clientes, Blend e Perdas, cada um contra a sua meta (piso de 26.950 m³/d; tetos de 30% e 18%), com a barra, o percentual da meta e a variação sobre o mês anterior (em p.p. para Blend e Perdas).
-- **Histórico mensal:** até 13 meses, com volume, vazão, Blend, Perdas, dias com leitura e variação sobre o mês anterior. Média, mínimo e máximo só contam meses com 25 dias ou mais.
-- **Diagnóstico:** média dos últimos 7 e 30 dias, até a última leitura do mês em foco, desvio contra a meta e maior e menor mês **do ano do mês em foco**.
-- **Blend e Perdas por mês:** colunas coloridas pelo status, com o tracejado do teto. O mês de referência fica em destaque.
+- **Visual:** a página segue o padrão da Visão Geral v2 (`ferramentas/preview/PADRAO.md`): o mesmo cabeçalho (imagem `fundo_pagina_volumes.png`), a mesma paleta, o medidor (faixa verde = meta, ponteiro = valor), a variação com seta e "melhorou" ou "piorou", as marcas de situação (círculo, triângulo, losango) e nenhuma letra abaixo de 16 px.
+- **Mês de referência:** seletor no cabeçalho, à direita, ao lado da caixa **Período exibido**, que mostra o mês em uso (do dia 1º à última leitura dele). Sem escolha, vale o último mês **completo**; o mês em andamento aparece na lista e fica marcado como parcial (menos de 25 dias). Com o mouse na caixa, aparecem as datas com o ano, os dias com leitura e a última leitura de vazão da planilha.
+- **Cartões:** meta contratual (26.950 m³/d, 311,9 L/s), volume médio do mês com a variação sobre o mês anterior e a situação do volume, com o percentual da meta e o medidor: dentro da meta no piso, atenção até 10% abaixo e abaixo da meta além disso.
+- **Resumo do mês:** Clientes, Blend e Perdas, cada um contra a sua meta (piso de 26.950 m³/d; tetos de 30% e 18%), com a marca de situação, o percentual da meta, o medidor e a variação sobre o mês anterior (em p.p. para Blend e Perdas). O indicador em atenção ou fora da meta ganha a cor da situação.
+- **Histórico mensal:** até 13 meses, um por linha, com a situação do volume, volume, vazão, Blend, Perdas, dias com leitura e variação sobre o mês anterior. Média, mínimo e máximo só contam meses com 25 dias ou mais.
+- **Diagnóstico:** média dos últimos 7 e 30 dias, até a última leitura do mês em foco, desvio contra a meta, maior e menor mês **do ano do mês em foco** e a frase que resume o mês.
+- **Blend e Perdas por mês:** colunas coloridas pela situação, com o tracejado do teto. O mês de referência fica em destaque.
+- **Faixa inferior:** à esquerda, o estado dos dados (o mesmo bloco da Visão Geral v2, medida `HTML v2 Dados`); ao lado, quantos dos três indicadores do mês estão fora da meta, em atenção, dentro da meta e sem leitura; embaixo, a legenda.
+- **Passar o mouse:** cada indicador do resumo, cada mês do histórico e cada coluna do Blend e das Perdas ganha contorno e abre uma aba com o detalhe (mês anterior, meta, percentual da meta). Os cartões do topo não têm aba: é sobre eles que abre o detalhe da caixa do período.
+- **Variação que arredonda para zero** sai sem seta, sem sinal e sem palavra (`0,0 p.p.`). No Blend a variação não ganha "melhorou" nem "piorou" (subir não é ruim por si só).
 - **Sem leitura:** se Blend ou Perdas não tiverem leitura no mês, o resumo, o histórico e a frase do diagnóstico mostram travessão, e o gráfico mensal deixa só o nome do mês, sem coluna.
 - **Contas:** volume e vazão são média simples dos dias; Blend e Perdas são médias ponderadas pela vazão do dia. As metas não vêm da planilha: ficam em `ferramentas/preview/indicadores_op.py`, as mesmas da Visão Geral.
 - A página é gerada pelos scripts de `ferramentas/preview/` (veja o `LEIAME.md` de lá) e não deve ser editada à mão.
 
 ## Página Indicadores Químicos
 
-- **Período:** seletor de mês no canto superior direito. "Último mês" é o mês mais recente com dado e acompanha a base sozinho a cada atualização.
-- **Cartões:** consumo unitário total (kg/m³, da base, com variação contra o mês anterior e meta da `dim_indicadores`), menor autonomia e quantos químicos estão abaixo da autonomia alvo.
-- **Tabelas:** consumo unitário por químico (g/m³) e autonomia (dias) de cada químico, com barra e status. Passe o mouse numa linha para abrir a dica **Detalhe do químico**: estoque, consumo médio de 7 e 30 dias, previsão de término, comparações e evolução no ano.
-- **Comparativo mensal:** mês selecionado contra o mesmo mês do ano anterior.
-- **Evolução:** Jan–Dez do ano do período. O seletor **Químico** troca entre o total (kg/m³) e um químico (g/m³), e a caixa **Comparar** liga a linha do ano anterior.
-- **Fontes:** consumo diário (kg) e estoque (L) de cada químico vêm da planilha `Planilhas\Consumo de quimicos EPAI.xlsm` (tabela oculta **Químicos Diário**). Consumo unitário = consumo (kg) × 1000 / volume de clientes (m³) da base. Estoque em kg = litros × densidade da própria planilha. Autonomia e metas vêm da base.
-- **Status:** verde no alvo, amarelo até 10% fora (a mesma regra da Visão Geral) e vermelho além disso. Cinza indica que não há meta ou dado.
-- **Ainda sem dado:** RoClean 902 e RoClean 193 não têm autonomia nem estoque na planilha. Também não existe meta de consumo por químico; ao preencher `Target_Max` na `dim_indicadores`, o status do consumo passa a ter cor sozinho.
-- Para mudar a lista ou a ordem dos químicos, edite a tabela **Químicos** e o `Mapa` da consulta **Químicos Diário** (os dois têm um comentário `EDITAR AQUI`). As medidas ficam na tabela **Medidas Químicos**.
+- **Fonte:** só a planilha `Dados BI - Copia.xlsx`, pela tabela **Dados BI** (parâmetro `ArquivoDadosBI`). A página não usa mais a planilha `Consumo de quimicos EPAI.xlsm` (tabela **Químicos Diário**, removida) nem os arquivos `.parquet`. As colunas usadas são as dos grupos **Consumo de químicos** (g/m³) e **Autonomia químicos** (dias), mais `Químicos (Kg/m³)`, o consumo unitário total, e `Clientes (L/s)`, o peso das médias.
+- **Moldura:** a de `ferramentas/preview/PADRAO.md`, igual à da Visão Geral v2: fundo `fundo_pagina_quimicos.png`, filtro no cabeçalho, estado dos dados e resumo na faixa inferior, e a legenda. São 7 visuais **HTML Content** e 1 segmentação.
+- **Mês** (lista suspensa no cabeçalho, à direita): escolhe o mês exibido. "Último mês" é o mês mais recente com leitura e acompanha a planilha sozinho a cada atualização; é a opção que já vem marcada. Sem nada marcado, as medidas também usam o último mês com leitura. A caixa ao lado mostra o mês e as datas da primeira à última leitura.
+- **Cartões:** consumo unitário total (kg/m³, com a meta, o medidor e a variação sobre o mês anterior), menor autonomia (o químico com menos dias de estoque) e quantos químicos estão abaixo do alvo de autonomia.
+- **Consumo por químico (g/m³):** o valor do mês, o do mês anterior, a barra azul com a participação do químico na soma dos oito e a variação sobre o mês anterior. Não existe meta de consumo por químico, por isso a variação sai sem "melhorou" ou "piorou".
+- **Autonomia dos químicos (dias):** os dias de estoque na última leitura do mês, o medidor contra o alvo (a faixa verde é o alvo, o ponteiro é o valor) e a situação. A linha em atenção ou abaixo do alvo ganha cor.
+- **Abas:** ao passar o mouse num cartão ou num químico, abre a aba de detalhe. No consumo: o mês, o mês anterior, o acumulado do ano e a participação. Na autonomia: a leitura, o alvo, a menor autonomia do mês e a do fim do mês anterior.
+- **Dia com leitura:** dia em que `Químicos (Kg/m³)` é diferente de zero e que já passou. Na planilha, zero no total é célula vazia na origem, e as linhas futuras já existem.
+- **Consumo unitário total:** média dos dias com leitura, ponderada pelo volume entregue aos clientes (equivale a somar o consumo e dividir pelo volume somado). É a mesma conta do indicador Químicos da Visão Geral; a diferença é só o período, que aqui é o mês do calendário.
+- **Consumo de cada químico:** a mesma média ponderada. Entram todos os dias com leitura, inclusive os de consumo zero (dia sem dosagem: o Ácido Cítrico só é usado nas limpezas) e os negativos (ao que tudo indica, acertos de estoque: compensam o dia vizinho e também entram no total da planilha). Ficam de fora só os **picos**: leitura acima de 50 vezes a mediana dos dias com consumo do químico, que é erro de planilha (divisão por um volume perto de zero). Hoje há um, o Vitec 5100 de 27/11/2026 (5.227 g/m³, contra uma mediana de 2,4); a aba do químico avisa quando alguma leitura ficou fora da conta. O fator fica em `FATOR_PICO`, em `gerar_qui.py`. A soma dos oito químicos fica perto do consumo total, mas não bate exatamente (em dezembro de 2026, 127 g/m³ contra 116): pelo que os números mostram, IK-220 e Vitec 5100 são calculados na planilha sobre outro volume. A confirmar com a operação.
+- **Autonomia:** a última leitura positiva do mês, até o último dia com leitura de químicos (zero e negativo não são leitura).
+- **Metas:** a planilha não traz metas. A autonomia alvo de cada químico fica na tabela **Químicos** (comentário `EDITAR AQUI`): PAC > 3 dias, Soda > 5 dias e os demais > 15 dias. A meta do consumo unitário total (≤ 0,14 kg/m³) é a do indicador Químicos em `ferramentas/preview/indicadores_op.py`, a mesma da Visão Geral.
+- **Situação:** dentro da meta ou acima do alvo, atenção (até 10% fora) e fora, com as mesmas cores e marcas da Visão Geral v2.
+- **Comparações:** com o mês anterior e com o acumulado do ano, porque a planilha só traz o ano corrente. Não há mais comparação com o mesmo mês do ano anterior.
+- **O que saiu:** estoque (kg e L), consumo em kg por dia, previsão de término, os gráficos de evolução e a página de dica **Detalhe do químico**: a planilha nova não traz esses dados. Os químicos são os 8 da planilha: entrou o Vitec 5100 e não há mais Vitec 1400 nem RoClean.
+- **Para mudar a lista, a ordem, a coluna da planilha ou a autonomia alvo de um químico:** edite a tabela **Químicos**; a página se ajusta sozinha.
+- As medidas ficam na tabela **Medidas Químicos** (`Qui ...` para as contas e `HTML Qui ...` para os visuais). A tabela e os visuais são gerados por `gerar_qui.py` e `pagina_qui.py`, de `ferramentas/preview/` (veja o `LEIAME.md` de lá), e não devem ser editados à mão.
+- **Depois de atualizar o repositório:** abra o `.pbip` e clique em **Atualizar**. Se os visuais da página ficarem vazios, clique com o botão direito nas tabelas **Químicos**, **Meses** e **Medidas Químicos**, no painel Dados, e escolha **Atualizar dados**: as três são tabelas calculadas e mudaram de definição.
 
 ## Página Energia
 
-- Página **Energia** (`definition/pages/pagina_energia`): cabeçalho, card de consumo específico por área, card de perdas, bloco de comparativo mensal (colunas, tabela de variação e rosca) e rodapé. São 5 visuais **HTML Content** e 3 segmentações.
+- Página **Energia** (`definition/pages/pagina_energia`), na moldura da **Visão Geral v2** (veja `ferramentas/preview/PADRAO.md`): o cabeçalho é a imagem de fundo `fundo_pagina_energia.png`, os filtros ficam no topo, à direita, e a faixa de baixo traz o estado dos dados, o resumo e a legenda. São 8 visuais **HTML Content** e 3 segmentações.
+- **Filtros (no cabeçalho):** a caixa **Mês de referência** mostra o mês em uso e, ao lado dela, ficam as segmentações **Ano**, **Mês** e **Área**.
+  - **Ano** e **Mês** são de escolha única e ficam sem nada marcado. Sem escolha, vale o último mês com leitura de energia. Ao passar o mouse na caixa, ela mostra quantos dias do mês têm leitura, de que dia a que dia, e se o mês veio dos filtros ou é o último com leitura.
+  - **Área** aceita uma área, várias (Ctrl + clique) ou **Selecionar tudo**. Filtra o gráfico de colunas e destaca as fatias na rosca. Os blocos de cima e a tabela mostram sempre as 6 áreas.
+- **Conteúdo:**
+  - **Planta:** o consumo unitário de energia do mês em destaque (kWh/m³), com a porcentagem da meta, o medidor, a variação sobre o mês anterior, o valor do mês anterior e o acumulado do ano.
+  - **Consumo específico por área** e **Perdas da unidade:** uma linha por indicador, com a marca de situação, a meta, o valor, o medidor e a variação sobre o mês anterior. A linha fora da meta ou em atenção ganha cor e o desvio em palavras ("18% acima da meta"). O título do bloco diz quantos estão fora, em atenção, dentro da meta e sem meta.
+  - **Comparativo mensal:** três painéis lado a lado, com as colunas por área (mês exibido e mês anterior), a tabela de variação (por área e para a planta: o mês, o mês anterior, a variação e o acumulado do ano) e a rosca de participação.
+- **Faixa de baixo:** à esquerda, o **estado dos dados** (o mesmo visual da Visão Geral v2, com a medida `HTML v2 Dados`). No resto da faixa, o **resumo**: quantas áreas estão fora da meta, em atenção, dentro da meta e sem meta, a energia estimada das 6 áreas e a perda total do mês. Embaixo, a **legenda**.
 - **Fonte:** a planilha `Dados BI - Copia.xlsx`, pela tabela **Dados BI** (parâmetro `ArquivoDadosBI`). A página não usa mais os arquivos `.parquet`. As colunas usadas são as dos grupos **Consumo de energia** (EEBC, MBR, SOP, OR, EEAUX e EEAC, em kWh/m³) e **Perdas** (Filtro Disco, Lodo, Azud, Rejeito OR e Selagem), mais `Energia (KWh/m³)` e `Perdas %` para os totais.
-- As medidas ficam na tabela **Medidas Energia**. Os gráficos são SVG gerados em DAX (pasta `SVG`), os blocos da página ficam na pasta `HTML`, e as contas, na pasta `Base`.
-- **Período:** é o mês escolhido nas segmentações **Ano** e **Mês**. Sem seleção, vale o último mês com leitura de energia.
+- **Medidas:** ficam na tabela **Medidas Energia**. As contas estão na pasta `Base` e são escritas direto no arquivo `.tmdl`. O desenho (pastas `SVG` e `HTML`) é gerado por script, como nas outras páginas do padrão:
+  - `ferramentas/preview/gerar_en.py` regrava as medidas de desenho (`python gerar_en.py`), com as peças de `molde_v2.py` e as cores de `estilo_v2.py`. Ele não toca nas medidas da pasta `Base`.
+  - `ferramentas/preview/pagina_en.py` regrava os visuais e o `page.json` da página (`python pagina_en.py`). As posições ficam em `estilo_en.py`.
+  - Mexer na medida ou no `visual.json` direto no Power BI funciona, mas a próxima rodada dos scripts desfaz. Mude nos scripts.
 - **Valor do mês:** média dos dias com leitura, ponderada pelo volume entregue aos clientes no dia (medida `En Valor`). É a mesma conta da Visão Geral para Energia e Perdas. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
-- **Energia em MWh (rosca e pop-ups):** é uma estimativa. A planilha traz só o consumo específico, então a energia do dia é o consumo (kWh/m³) vezes o volume entregue (L/s × 86,4). As 6 áreas somam cerca de 96% da energia total da planta.
-- **Metas:** a planilha não traz metas. As das áreas ficam na tabela **Energia Área** (`Target_Max` e `Target`), as das perdas na lista do início da medida `HTML Energia Perdas`, e a do consumo unitário (0,98) na medida `HTML Energia Cabeçalho`. Todas têm um comentário `EDITAR AQUI`.
+- **Energia em MWh (rosca, resumo e abas):** é uma estimativa. A planilha traz só o consumo específico, então a energia do dia é o consumo (kWh/m³) vezes o volume entregue (L/s × 86,4). As 6 áreas somam cerca de 96% da energia total da planta.
+- **Metas:** a planilha não traz metas. As das áreas ficam na tabela **Energia Área** (`Target_Max` e `Target`). As das perdas e a do consumo unitário da planta (0,98) ficam em `gerar_en.py`, nos trechos `EDITAR AQUI` de `CONTA_PERDAS` e `CONTA_PLANTA`: altere lá e rode `python gerar_en.py`.
   - Hoje têm meta: EEBC (< 0,07), EEAC (< 0,41), Perda Total (< 18) e Perda Filtro Disco (< 6), os mesmos valores da base antiga.
   - A **OR** ficou sem meta: a de 0,50 foi definida para a energia por m³ de permeado, e a coluna `OR (kWh/m³)` da planilha é por m³ entregue (cerca de 3,5 vezes menor). A confirmar com a operação.
-- **Área:** aceita uma área, várias (Ctrl + clique) ou **Selecionar tudo**. Filtra o gráfico de colunas e destaca as fatias na rosca.
-- **Medidor:** em cada linha dos cards, a faixa verde é o target e o ponteiro é o valor (o trilho vai até 160% do target). Indicador sem meta ganha uma barra azul, na escala do maior valor do card.
-- **Variação:** cada linha mostra a variação sobre o mês anterior, com "melhorou" ou "piorou" (menos consumo e menos perda é melhor). A tabela do comparativo traz, por área e para a planta, o mês, o mês anterior, a variação e o acumulado do ano. A variação só aparece quando o mês anterior tem ao menos 5 dias com leitura.
-- **Comparações:** são com o mês anterior e com o acumulado do ano, porque a planilha só traz o ano corrente. Não há mais comparação com o mesmo mês do ano anterior.
-- **Status:** verde até a meta, amarelo até 10% acima, vermelho acima disso e cinza quando o indicador não tem meta.
-- **Rosca:** participação de cada área na energia estimada das 6 áreas no mês.
-- **Pop-ups ao passar o mouse:** feitos só com CSS (`:hover`) dentro de cada visual HTML Content. Um visual não desenha fora do próprio retângulo, por isso cada pop-up abre dentro do seu card.
-  - **Linha de área:** status, consumo do mês, target, energia estimada, média diária, volume entregue, participação e a variação contra o mês anterior e contra o acumulado do ano.
-  - **Linha de perda:** status, perda do mês, target, parcela da perda total, dias com leitura, menor e maior leitura diária e as mesmas variações.
-  - **Coluna de uma área ou fatia da rosca:** mostra um cartão com os valores daquele ponto.
-  - Os pop-ups ficam ocultos por padrão. Se o CSS não carregar, a página funciona sem eles.
+- **Situação:** dentro da meta (círculo verde), atenção até 10% acima (triângulo amarelo), fora da meta além disso (losango vermelho) e sem meta (anel). É a mesma regra da Visão Geral.
+- **Medidor:** é o da Visão Geral v2. A faixa verde é a meta e o ponteiro é o valor; o trilho vai até 160% da meta e, além disso, o medidor vira uma seta. Indicador sem meta ganha uma barra azul, na escala do maior valor do bloco.
+- **Variação:** seta, número e "melhorou" ou "piorou" (menos consumo e menos perda é melhor), sem cor. A variação só aparece quando o mês anterior tem ao menos 5 dias com leitura; a que arredonda para zero sai sem seta e sem palavra.
+- **Comparações:** são com o mês anterior e com o acumulado do ano, porque a planilha só traz o ano corrente. Não há comparação com o mesmo mês do ano anterior.
+- **Rosca:** participação de cada área na energia estimada das 6 áreas no mês. As cores das fatias vêm da tabela **Energia Área** (`Cor` e `CorTexto`).
+- **Abas ao passar o mouse:** feitas só com CSS (`:hover`) dentro de cada visual HTML Content, no padrão `.ind` / `.dc` da Visão Geral v2. Um visual não desenha fora do próprio retângulo, por isso cada aba abre dentro do seu bloco.
+  - **Linha de área:** valor do mês, situação, mês anterior e acumulado do ano (com a variação), meta, energia estimada, média diária, volume entregue e participação.
+  - **Linha de perda:** valor do mês, situação, mês anterior e acumulado do ano (com a variação), meta, parcela da perda total, dias com leitura e a menor e a maior leitura diária.
+  - **Coluna de uma área:** os dois meses, a variação, a meta e a marca de situação. **Fatia da rosca:** a energia, a participação e o consumo específico da área, no centro da rosca.
+  - As abas ficam ocultas por padrão. Se o CSS não carregar, a página funciona sem elas.
 - As tabelas `Energia Ano`, `Energia Mês` e `Energia Área` são calculadas e desconectadas do modelo. Para mudar a coluna da planilha, a meta ou a cor de uma área, altere `Energia Área`.
 
 ## Estrutura
@@ -147,8 +169,8 @@ Painel dos três indicadores do grupo VOLUMES da planilha `Dados BI - Copia.xlsx
 | `Dashboard - Aquapolo.SemanticModel/` | Modelo semântico (TMDL). As medidas do painel ficam em `definition/tables/Medidas HTML.tmdl` e a consulta da planilha em `definition/tables/Dados BI.tmdl` |
 | `ferramentas/preview/` | Scripts que geram o painel operacional e a página Volumes: molde HTML único, preview em PNG, medidas DAX e visuais PBIR |
 | `fundo_painel_operacional.png` | Fundo da página Visão Geral (1920×1080): só o cabeçalho, o resto é cor chapada |
-| `fundo_indicadores_quimicos.png` | Imagem de fundo da página Indicadores Químicos (1920×1080) |
-| `Dashboard - Aquapolo.SemanticModel/definition/tables/Medidas Químicos.tmdl` | Medidas da página Indicadores Químicos. As tabelas de apoio dela são `Químicos Diário`, `Químicos`, `Meses`, `Mês do Ano`, `Seletor Químico` e `Comparar Ano Anterior` |
+| `fundo_pagina_quimicos.png` | Imagem de fundo da página Indicadores Químicos (1920×1080), feita por `fundo_padrao.py` |
+| `Dashboard - Aquapolo.SemanticModel/definition/tables/Medidas Químicos.tmdl` | Medidas da página Indicadores Químicos. As tabelas de apoio dela são `Químicos` (os químicos e a autonomia alvo) e `Meses` (o seletor Mês) |
 
 ## Diagramas e skill `diagram-design`
 
