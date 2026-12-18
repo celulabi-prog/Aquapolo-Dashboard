@@ -271,7 +271,6 @@ table 'Medidas Químicos'
 			VAR _per = IF ( ISBLANK ( _fim ), "&#8212;", IF ( _ini = _fim, FORMAT ( _ini, "dd/mm" ), FORMAT ( _ini, "dd/mm" ) & " a " & FORMAT ( _fim, "dd/mm" ) ) )
 			VAR _mesAnt = IF ( ISBLANK ( _ini ), "&#8212;", FORMAT ( EDATE ( _ini, -1 ), "mmm/yyyy", "pt-BR" ) )
 			VAR _perAno = IF ( ISBLANK ( _fim ), "&#8212;", "01/01 a " & FORMAT ( _fim, "dd/mm" ) )
-			VAR _nd = [Qui Dias com Leitura]
 			VAR _mes = IF ( ISBLANK ( _ini ), "sem leitura", FORMAT ( _ini, "mmmm", "pt-BR" ) & " de " & YEAR ( _ini ) )
 			RETURN
 			    "<style>html,body{margin:0;padding:0;height:100%;overflow:hidden}*{box-sizing:border-box}</style><div style='font-family:Segoe UI,sans-serif;font-variant-numeric:tabular-nums;color:#f3f8fd;height:100vh;width:100%;overflow:hidden;position:relative;display:flex'><div style='width:340px;height:103px;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:14px'><svg width='36' height='36' viewBox='0 0 24 24' fill='none' stroke='#3aa7f2' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' style='flex:none'><rect x='3.5' y='5' width='17' height='15.5' rx='2.2'/><path d='M3.5 10h17M8 3v4M16 3v4'/></svg><div style='white-space:nowrap'><div style='font-size:17px;line-height:22px;color:#a8bfd6'>" & _mes & "</div><div style='font-size:30px;font-weight:700;line-height:36px'>" & _per & "</div></div></div><div style='position:absolute;left:368px;top:20px;width:1px;height:64px;background:#1f4263'></div><div style='position:absolute;left:369px;top:31px;width:98px;height:42px;display:flex;align-items:center;justify-content:flex-end;font-size:17px;color:#a8bfd6'>M&#234;s</div></div>"
@@ -345,7 +344,6 @@ table 'Medidas Químicos'
 			VAR _tab = ADDCOLUMNS ( 'Químicos', "@v", [Qui Consumo Mês], "@an", [Qui Consumo Mês Anterior], "@ano", [Qui Consumo Ano], "@pic", [Qui Picos Descartados] )
 			VAR _soma = SUMX ( _tab, MAX ( [@v], 0 ) )
 			VAR _meio = AVERAGEX ( _tab, 'Químicos'[Ordem] )
-			VAR _npic = SUMX ( _tab, [@pic] ) + 0
 			VAR _linhas =
 			    CONCATENATEX (
 			        _tab,

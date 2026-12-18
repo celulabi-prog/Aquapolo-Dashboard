@@ -277,7 +277,6 @@ def medida_periodo():
                 'justify-content:flex-end;font-size:17px;color:%s">M&#234;s</div>'
               % (X_DIV + 1 - X_FILTROS, ys, xs - 14 - X_DIV - 1, hs, SEC))
     L = COMUM + [
-        'VAR _nd = [Qui Dias com Leitura]',
         'VAR _mes = IF ( ISBLANK ( _ini ), "sem leitura", FORMAT ( _ini, "mmmm", "pt-BR" ) & " de " & YEAR ( _ini ) )',
         'RETURN\n    ' + texto(M.RESET + M.RAIZ + "position:relative;display:flex'>" + sub(caixa, rotulo=F('_mes'), valor=F('_per')) + '</div>')]
     return '\n'.join(L)
@@ -420,8 +419,7 @@ def medida_consumo():
         'VAR _tab = ADDCOLUMNS ( %s, "@v", [Qui Consumo Mês], "@an", [Qui Consumo Mês Anterior], "@ano", [Qui Consumo Ano], '
         '"@pic", [Qui Picos Descartados] )' % TQ,
         'VAR _soma = SUMX ( _tab, MAX ( [@v], 0 ) )',
-        'VAR _meio = AVERAGEX ( _tab, %s[Ordem] )' % TQ,
-        'VAR _npic = SUMX ( _tab, [@pic] ) + 0']
+        'VAR _meio = AVERAGEX ( _tab, %s[Ordem] )' % TQ]
     R = ['VAR _v1 = [@v]', 'VAR _an1 = [@an]',
          'VAR _pa1 = IF ( NOT ISBLANK ( _v1 ) && _soma > 0, DIVIDE ( MAX ( _v1, 0 ), _soma ) )',
          'VAR _pt1 = IF ( ISBLANK ( _pa1 ), %s, FORMAT ( _pa1, "0%%", "pt-BR" ) )' % TRACO]
