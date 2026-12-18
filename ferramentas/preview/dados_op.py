@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Refaz em Python as contas das medidas do Painel Operacional, para o preview.
 
-Espelha o que o Power BI faz com a planilha 'Dados BI.xlsx':
+Espelha o que o Power BI faz com a planilha 'Dados BI - Copia.xlsx':
   ler()      = a consulta M da tabela 'Dados BI' (Data, Indicador, Valor; só números)
   calcular() = as medidas DAX '<indicador> Período' e '<indicador> Período Anterior'
   atualizacao() = a conta da medida 'HTML Status' (indicador de atualização)
@@ -16,7 +16,7 @@ import os
 import pandas as pd
 import indicadores_op as IX
 
-ARQUIVO = r'G:\OME\Operacao\BI\Dados BI.xlsx'     # o mesmo do parâmetro ArquivoDadosBI
+ARQUIVO = r'G:\OME\Operacao\BI\Dados BI - Copia.xlsx'     # o mesmo do parâmetro ArquivoDadosBI
 ABA = 'Dados BI'
 
 

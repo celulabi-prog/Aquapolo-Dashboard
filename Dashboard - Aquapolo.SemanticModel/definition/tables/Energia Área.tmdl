@@ -1,5 +1,6 @@
 /// Áreas de consumo de energia da página Energia (tabela desconectada).
-/// ID_Indicador liga cada área à base. Cor e CorTexto são usadas na rosca de participação.
+/// ID_Indicador = o título da coluna da área na planilha Dados BI - Copia.xlsx (linha 2), letra por letra.
+/// Target_Max e Target = a meta da área (a planilha não traz metas). Cor e CorTexto são usadas na rosca de participação.
 table 'Energia Área'
 	lineageTag: 5fb4b93a-41f3-45c7-8b15-3dca428c5e3e
 
@@ -54,22 +55,45 @@ table 'Energia Área'
 
 		annotation SummarizationSetBy = Automatic
 
+	column Target_Max
+		dataType: double
+		isHidden
+		lineageTag: 7c1e5a2b-3d4f-4a6b-8c9d-0e1f2a3b4c5d
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Target_Max]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Target
+		dataType: string
+		isHidden
+		lineageTag: 8d2f6b3c-4e5a-4b7c-9d0e-1f2a3b4c5d6e
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Target]
+
+		annotation SummarizationSetBy = Automatic
+
 	partition 'Energia Área' = calculated
 		mode: import
 		source =
+				-- ===== EDITAR AQUI: a coluna da planilha e a meta de cada área =====
 				DATATABLE (
 				    "Ordem", INTEGER,
 				    "Área", STRING,
 				    "ID_Indicador", STRING,
 				    "Cor", STRING,
 				    "CorTexto", STRING,
+				    "Target_Max", DOUBLE,
+				    "Target", STRING,
 				    {
-				        { 1, "EEBC", "Energia | Consumo EEBC", "#174A87", "#FFFFFF" },
-				        { 2, "AUX", "Energia | Consumo AUX", "#2A7FD9", "#FFFFFF" },
-				        { 3, "SOP", "Energia | Consumo SOP", "#1F63B3", "#FFFFFF" },
-				        { 4, "TMBR", "Energia | Consumo TMBR", "#3B9CFF", "#06162E" },
-				        { 5, "OR", "Energia | Consumo OR", "#5FB3FF", "#06162E" },
-				        { 6, "EEAC", "Energia | Consumo EEAC", "#9AD0FF", "#06162E" }
+				        { 1, "EEBC", "EEBC (kWh/m³)", "#174A87", "#FFFFFF", 0.07, "< 0,07" },
+				        { 2, "AUX", "EEAUX (kWh/m³)", "#2A7FD9", "#FFFFFF", BLANK (), BLANK () },
+				        { 3, "SOP", "SOP (kWh/m³)", "#1F63B3", "#FFFFFF", BLANK (), BLANK () },
+				        { 4, "TMBR", "MBR (kWh/m³)", "#3B9CFF", "#06162E", BLANK (), BLANK () },
+				        { 5, "OR", "OR (kWh/m³)", "#5FB3FF", "#06162E", BLANK (), BLANK () },
+				        { 6, "EEAC", "EEAC (kWh/m³)", "#9AD0FF", "#06162E", 0.41, "< 0,41" }
 				    }
 				)
 

@@ -17,8 +17,8 @@ table 'Energia Ano'
 		source =
 				DISTINCT (
 				    SELECTCOLUMNS (
-				        FILTER ( fato_indicadores, LEFT ( fato_indicadores[ID_Indicador], 9 ) = "Energia |" ),
-				        "Ano", YEAR ( fato_indicadores[Data] )
+				        FILTER ( 'Dados BI', 'Dados BI'[Indicador] = "Energia (KWh/m³)" && 'Dados BI'[Valor] <> 0 && 'Dados BI'[Data] <= TODAY () ),
+				        "Ano", YEAR ( 'Dados BI'[Data] )
 				    )
 				)
 

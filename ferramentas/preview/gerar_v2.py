@@ -122,14 +122,15 @@ def vars_dica(ind, n, onde, com_ant, em_coluna=False):
 
 def vars_variacao(ind, n, forma='cartao'):
     """Seta, número e palavra da variação sobre o período anterior. Espelha prep_v2.variacao()."""
-    fvar = ('FORMAT ( _dl{n}, "+0.0%;-0.0%" )' if ind['tipo_var'] == '%'
-            else 'FORMAT ( _dl{n}, "+0.0;-0.0" ) & " p.p."').format(n=n)
+    pct = ind['tipo_var'] == '%'
+    fvar = ('FORMAT ( _dr{n}, "+0.0%;-0.0%;0.0%" )' if pct else 'FORMAT ( _dr{n}, "+0.0;-0.0;0.0" ) & " p.p."').format(n=n)
     sentido = IX.sentido(ind)
-    boa = ('_dl{n} < 0' if sentido == 'menor' else '_dl{n} > 0').format(n=n)
-    rot = '""' if sentido is None else 'IF ( NOT _te{n} || _dl{n} = 0, "", IF ( {boa}, "melhorou", "piorou" ) )'.format(n=n, boa=boa)
-    t = {'seta': F('IF ( NOT _te{n}, "M3 8h10", IF ( _dl{n} >= 0, "{s}", "{d}" ) )'.format(n=n, s=M.SETA['+'], d=M.SETA['-'])),
+    boa = ('_dr{n} < 0' if sentido == 'menor' else '_dr{n} > 0').format(n=n)
+    rot = '""' if sentido is None else 'IF ( NOT _te{n} || _dr{n} = 0, "", IF ( {boa}, "melhorou", "piorou" ) )'.format(n=n, boa=boa)
+    t = {'seta': F('IF ( NOT _te{n} || _dr{n} = 0, "M3 8h10", IF ( _dr{n} > 0, "{s}", "{d}" ) )'.format(n=n, s=M.SETA['+'], d=M.SETA['-'])),
          'var': F('IF ( _te%d, %s, %s )' % (n, fvar, TRACO)), 'rot': F(rot)}
-    return ['VAR _vr%d = %s' % (n, texto(M.variacao(t, forma)))]
+    # _dr = a variação arredondada na casa que aparece: a seta e a palavra seguem o número mostrado
+    return ['VAR _dr%d = ROUND ( _dl%d, %d )' % (n, n, 3 if pct else 1), 'VAR _vr%d = %s' % (n, texto(M.variacao(t, forma)))]
 
 
 # -------------------------------------------------------- colunas das etapas

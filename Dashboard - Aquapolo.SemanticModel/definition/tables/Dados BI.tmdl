@@ -1,4 +1,4 @@
-/// Planilha 'Dados BI.xlsx' (aba 'Dados BI'), uma linha por dia e por indicador. A consulta só arruma a estrutura: cabeçalho em duas linhas, colunas viradas em linhas e textos descartados. As regras de negócio (zero sem leitura, datas futuras, médias, unidades) ficam nas medidas DAX da tabela 'Medidas HTML'.
+/// Planilha 'Dados BI - Copia.xlsx' (aba 'Dados BI'), uma linha por dia e por indicador. A consulta só arruma a estrutura: cabeçalho em duas linhas, colunas viradas em linhas e textos descartados. As regras de negócio (zero sem leitura, datas futuras, médias, unidades) ficam nas medidas DAX da tabela 'Medidas HTML'.
 table 'Dados BI'
 	lineageTag: ee4e13ee-fc31-483a-901f-fd96769f1aa4
 

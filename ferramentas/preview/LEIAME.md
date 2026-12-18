@@ -33,7 +33,7 @@ python dados_op.py 2026-09-14    # idem, como o painel estaria nesse dia
 python dados_op.py 2026-09-14 7  # idem, com o seletor Período em Semanal (7 dias)
 ```
 
-A página lê a planilha `G:\OME\Operacao\BI\Dados BI.xlsx` (só leitura). No Power BI ela entra
+A página lê a planilha `G:\OME\Operacao\BI\Dados BI - Copia.xlsx` (só leitura). No Power BI ela entra
 pela tabela **Dados BI**; aqui, por `dados_op.ler()`, que faz a mesma arrumação.
 
 | Arquivo | Papel |
