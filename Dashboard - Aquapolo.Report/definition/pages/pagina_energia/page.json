@@ -14,7 +14,34 @@
               "color": {
                 "expr": {
                   "Literal": {
-                    "Value": "'#061630'"
+                    "Value": "'#000f21'"
+                  }
+                }
+              }
+            }
+          },
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'fundo_pagina_energia.png'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "fundo_pagina_energia.png"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fit'"
                   }
                 }
               }
@@ -38,9 +65,16 @@
               "color": {
                 "expr": {
                   "Literal": {
-                    "Value": "'#061630'"
+                    "Value": "'#02080f'"
                   }
                 }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
               }
             }
           }

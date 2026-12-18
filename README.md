@@ -129,26 +129,35 @@ Painel dos três indicadores do grupo VOLUMES da planilha `Dados BI - Copia.xlsx
 
 ## Página Energia
 
-- Página **Energia** (`definition/pages/pagina_energia`): cabeçalho, card de consumo específico por área, card de perdas, bloco de comparativo mensal (colunas, tabela de variação e rosca) e rodapé. São 5 visuais **HTML Content** e 3 segmentações.
+- Página **Energia** (`definition/pages/pagina_energia`), na moldura da **Visão Geral v2** (veja `ferramentas/preview/PADRAO.md`): o cabeçalho é a imagem de fundo `fundo_pagina_energia.png`, os filtros ficam no topo, à direita, e a faixa de baixo traz o estado dos dados, o resumo e a legenda. São 8 visuais **HTML Content** e 3 segmentações.
+- **Filtros (no cabeçalho):** a caixa **Mês de referência** mostra o mês em uso e, ao lado dela, ficam as segmentações **Ano**, **Mês** e **Área**.
+  - **Ano** e **Mês** são de escolha única e ficam sem nada marcado. Sem escolha, vale o último mês com leitura de energia. Ao passar o mouse na caixa, ela mostra quantos dias do mês têm leitura, de que dia a que dia, e se o mês veio dos filtros ou é o último com leitura.
+  - **Área** aceita uma área, várias (Ctrl + clique) ou **Selecionar tudo**. Filtra o gráfico de colunas e destaca as fatias na rosca. Os blocos de cima e a tabela mostram sempre as 6 áreas.
+- **Conteúdo:**
+  - **Planta:** o consumo unitário de energia do mês em destaque (kWh/m³), com a porcentagem da meta, o medidor, a variação sobre o mês anterior, o valor do mês anterior e o acumulado do ano.
+  - **Consumo específico por área** e **Perdas da unidade:** uma linha por indicador, com a marca de situação, a meta, o valor, o medidor e a variação sobre o mês anterior. A linha fora da meta ou em atenção ganha cor e o desvio em palavras ("18% acima da meta"). O título do bloco diz quantos estão fora, em atenção, dentro da meta e sem meta.
+  - **Comparativo mensal:** três painéis lado a lado, com as colunas por área (mês exibido e mês anterior), a tabela de variação (por área e para a planta: o mês, o mês anterior, a variação e o acumulado do ano) e a rosca de participação.
+- **Faixa de baixo:** à esquerda, o **estado dos dados** (o mesmo visual da Visão Geral v2, com a medida `HTML v2 Dados`). No resto da faixa, o **resumo**: quantas áreas estão fora da meta, em atenção, dentro da meta e sem meta, a energia estimada das 6 áreas e a perda total do mês. Embaixo, a **legenda**.
 - **Fonte:** a planilha `Dados BI - Copia.xlsx`, pela tabela **Dados BI** (parâmetro `ArquivoDadosBI`). A página não usa mais os arquivos `.parquet`. As colunas usadas são as dos grupos **Consumo de energia** (EEBC, MBR, SOP, OR, EEAUX e EEAC, em kWh/m³) e **Perdas** (Filtro Disco, Lodo, Azud, Rejeito OR e Selagem), mais `Energia (KWh/m³)` e `Perdas %` para os totais.
-- As medidas ficam na tabela **Medidas Energia**. Os gráficos são SVG gerados em DAX (pasta `SVG`), os blocos da página ficam na pasta `HTML`, e as contas, na pasta `Base`.
-- **Período:** é o mês escolhido nas segmentações **Ano** e **Mês**. Sem seleção, vale o último mês com leitura de energia.
+- **Medidas:** ficam na tabela **Medidas Energia**. As contas estão na pasta `Base` e são escritas direto no arquivo `.tmdl`. O desenho (pastas `SVG` e `HTML`) é gerado por script, como nas outras páginas do padrão:
+  - `ferramentas/preview/gerar_en.py` regrava as medidas de desenho (`python gerar_en.py`), com as peças de `molde_v2.py` e as cores de `estilo_v2.py`. Ele não toca nas medidas da pasta `Base`.
+  - `ferramentas/preview/pagina_en.py` regrava os visuais e o `page.json` da página (`python pagina_en.py`). As posições ficam em `estilo_en.py`.
+  - Mexer na medida ou no `visual.json` direto no Power BI funciona, mas a próxima rodada dos scripts desfaz. Mude nos scripts.
 - **Valor do mês:** média dos dias com leitura, ponderada pelo volume entregue aos clientes no dia (medida `En Valor`). É a mesma conta da Visão Geral para Energia e Perdas. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
-- **Energia em MWh (rosca e pop-ups):** é uma estimativa. A planilha traz só o consumo específico, então a energia do dia é o consumo (kWh/m³) vezes o volume entregue (L/s × 86,4). As 6 áreas somam cerca de 96% da energia total da planta.
-- **Metas:** a planilha não traz metas. As das áreas ficam na tabela **Energia Área** (`Target_Max` e `Target`), as das perdas na lista do início da medida `HTML Energia Perdas`, e a do consumo unitário (0,98) na medida `HTML Energia Cabeçalho`. Todas têm um comentário `EDITAR AQUI`.
+- **Energia em MWh (rosca, resumo e abas):** é uma estimativa. A planilha traz só o consumo específico, então a energia do dia é o consumo (kWh/m³) vezes o volume entregue (L/s × 86,4). As 6 áreas somam cerca de 96% da energia total da planta.
+- **Metas:** a planilha não traz metas. As das áreas ficam na tabela **Energia Área** (`Target_Max` e `Target`). As das perdas e a do consumo unitário da planta (0,98) ficam em `gerar_en.py`, nos trechos `EDITAR AQUI` de `CONTA_PERDAS` e `CONTA_PLANTA`: altere lá e rode `python gerar_en.py`.
   - Hoje têm meta: EEBC (< 0,07), EEAC (< 0,41), Perda Total (< 18) e Perda Filtro Disco (< 6), os mesmos valores da base antiga.
   - A **OR** ficou sem meta: a de 0,50 foi definida para a energia por m³ de permeado, e a coluna `OR (kWh/m³)` da planilha é por m³ entregue (cerca de 3,5 vezes menor). A confirmar com a operação.
-- **Área:** aceita uma área, várias (Ctrl + clique) ou **Selecionar tudo**. Filtra o gráfico de colunas e destaca as fatias na rosca.
-- **Medidor:** em cada linha dos cards, a faixa verde é o target e o ponteiro é o valor (o trilho vai até 160% do target). Indicador sem meta ganha uma barra azul, na escala do maior valor do card.
-- **Variação:** cada linha mostra a variação sobre o mês anterior, com "melhorou" ou "piorou" (menos consumo e menos perda é melhor). A tabela do comparativo traz, por área e para a planta, o mês, o mês anterior, a variação e o acumulado do ano. A variação só aparece quando o mês anterior tem ao menos 5 dias com leitura.
-- **Comparações:** são com o mês anterior e com o acumulado do ano, porque a planilha só traz o ano corrente. Não há mais comparação com o mesmo mês do ano anterior.
-- **Status:** verde até a meta, amarelo até 10% acima, vermelho acima disso e cinza quando o indicador não tem meta.
-- **Rosca:** participação de cada área na energia estimada das 6 áreas no mês.
-- **Pop-ups ao passar o mouse:** feitos só com CSS (`:hover`) dentro de cada visual HTML Content. Um visual não desenha fora do próprio retângulo, por isso cada pop-up abre dentro do seu card.
-  - **Linha de área:** status, consumo do mês, target, energia estimada, média diária, volume entregue, participação e a variação contra o mês anterior e contra o acumulado do ano.
-  - **Linha de perda:** status, perda do mês, target, parcela da perda total, dias com leitura, menor e maior leitura diária e as mesmas variações.
-  - **Coluna de uma área ou fatia da rosca:** mostra um cartão com os valores daquele ponto.
-  - Os pop-ups ficam ocultos por padrão. Se o CSS não carregar, a página funciona sem eles.
+- **Situação:** dentro da meta (círculo verde), atenção até 10% acima (triângulo amarelo), fora da meta além disso (losango vermelho) e sem meta (anel). É a mesma regra da Visão Geral.
+- **Medidor:** é o da Visão Geral v2. A faixa verde é a meta e o ponteiro é o valor; o trilho vai até 160% da meta e, além disso, o medidor vira uma seta. Indicador sem meta ganha uma barra azul, na escala do maior valor do bloco.
+- **Variação:** seta, número e "melhorou" ou "piorou" (menos consumo e menos perda é melhor), sem cor. A variação só aparece quando o mês anterior tem ao menos 5 dias com leitura; a que arredonda para zero sai sem seta e sem palavra.
+- **Comparações:** são com o mês anterior e com o acumulado do ano, porque a planilha só traz o ano corrente. Não há comparação com o mesmo mês do ano anterior.
+- **Rosca:** participação de cada área na energia estimada das 6 áreas no mês. As cores das fatias vêm da tabela **Energia Área** (`Cor` e `CorTexto`).
+- **Abas ao passar o mouse:** feitas só com CSS (`:hover`) dentro de cada visual HTML Content, no padrão `.ind` / `.dc` da Visão Geral v2. Um visual não desenha fora do próprio retângulo, por isso cada aba abre dentro do seu bloco.
+  - **Linha de área:** valor do mês, situação, mês anterior e acumulado do ano (com a variação), meta, energia estimada, média diária, volume entregue e participação.
+  - **Linha de perda:** valor do mês, situação, mês anterior e acumulado do ano (com a variação), meta, parcela da perda total, dias com leitura e a menor e a maior leitura diária.
+  - **Coluna de uma área:** os dois meses, a variação, a meta e a marca de situação. **Fatia da rosca:** a energia, a participação e o consumo específico da área, no centro da rosca.
+  - As abas ficam ocultas por padrão. Se o CSS não carregar, a página funciona sem elas.
 - As tabelas `Energia Ano`, `Energia Mês` e `Energia Área` são calculadas e desconectadas do modelo. Para mudar a coluna da planilha, a meta ou a cor de uma área, altere `Energia Área`.
 
 ## Estrutura

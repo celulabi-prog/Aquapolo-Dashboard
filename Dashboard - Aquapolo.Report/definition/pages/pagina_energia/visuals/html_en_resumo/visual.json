@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
-  "name": "html_en_cabecalho",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "html_en_resumo",
   "position": {
-    "x": 0,
-    "y": 0,
-    "z": 1000,
-    "height": 204,
-    "width": 1920,
-    "tabOrder": 0
+    "x": 384,
+    "y": 960,
+    "z": 6,
+    "height": 64,
+    "width": 1520,
+    "tabOrder": 6
   },
   "visual": {
     "visualType": "htmlContent443BE3AD55E043BF878BED274D3A6855",
@@ -23,14 +23,32 @@
                       "Entity": "Medidas Energia"
                     }
                   },
-                  "Property": "HTML Energia Cabeçalho"
+                  "Property": "HTML Energia Resumo"
                 }
               },
-              "queryRef": "Medidas Energia.HTML Energia Cabeçalho",
-              "nativeQueryRef": "HTML Energia Cabeçalho"
+              "queryRef": "Medidas Energia.HTML Energia Resumo",
+              "nativeQueryRef": "HTML Energia Resumo"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Medidas Energia"
+                  }
+                },
+                "Property": "HTML Energia Resumo"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
       }
     },
     "objects": {
@@ -82,6 +100,40 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }
