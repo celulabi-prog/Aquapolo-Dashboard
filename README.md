@@ -5,11 +5,11 @@ Relatório do Power BI salvo como projeto PBIP: o relatório está em PBIR e o m
 ## Como abrir
 
 1. Abra `Dashboard - Aquapolo.pbip` no Power BI Desktop.
-2. O repositório não traz dados. O parâmetro `PastaBase` lê a base de `C:\Aquapolo\Base_PowerBI\`, um caminho igual em todos os computadores. Essa pasta precisa ter `fato_indicadores.parquet`, `dim_indicadores.parquet` e a subpasta `Planilhas\` com `Consumo de quimicos EPAI.xlsm` (usada pela página **Indicadores Químicos**). Há duas formas de montá-la:
+2. O repositório não traz dados. O parâmetro `PastaBase` lê a base de `C:\Aquapolo\Base_PowerBI\`, um caminho igual em todos os computadores. Essa pasta precisa ter `fato_indicadores.parquet` e `dim_indicadores.parquet`, que ainda alimentam as páginas **Entrega e Qualidade** e **Tratamento Biológico**. As páginas **Visão Geral**, **Energia**, **Volumes** e **Indicadores Químicos** não leem mais essa base, e a planilha `Consumo de quimicos EPAI.xlsm` deixou de ser usada. Há duas formas de montá-la:
    - **Recomendado:** sincronize a pasta compartilhada `Base_PowerBI` do OneDrive e crie um atalho para ela no Prompt de Comando, uma vez só:
      `mkdir C:\Aquapolo` e depois `mklink /J C:\Aquapolo\Base_PowerBI "<caminho da Base_PowerBI no seu OneDrive>"`. Assim a base se atualiza sozinha.
    - **Manual:** crie a pasta e copie os arquivos para ela sempre que houver uma extração nova.
-3. As páginas **Visão Geral**, **Visão Geral v2** (indicadores de processo) e **Energia** não usam essa base: elas leem a planilha `G:\OME\Operacao\BI\Dados BI - Copia.xlsx`, na rede da Aquapolo (parâmetro `ArquivoDadosBI`). O caminho é o da rede, igual em todos os computadores, e não depende da pasta de cada máquina. O Power BI só lê a planilha, nunca grava nela.
+3. As páginas **Visão Geral**, **Visão Geral v2** (indicadores de processo), **Energia** e **Indicadores Químicos** não usam essa base: elas leem a planilha `G:\OME\Operacao\BI\Dados BI - Copia.xlsx`, na rede da Aquapolo (parâmetro `ArquivoDadosBI`). O caminho é o da rede, igual em todos os computadores, e não depende da pasta de cada máquina. O Power BI só lê a planilha, nunca grava nela.
 4. A página **Volumes** lê a mesma planilha (parâmetro `ArquivoVolumesBI`, tabela **Volumes BI**). Entre na VPN antes de atualizar, porque o `G:` só existe com ela conectada.
 5. Clique em **Atualizar**.
 6. Se os visuais HTML da página **Visão Geral** aparecerem vazios, clique com o botão direito na tabela **Medidas HTML**, no painel Dados, e escolha **Atualizar dados**.
@@ -104,15 +104,18 @@ Painel dos três indicadores do grupo VOLUMES da planilha `Dados BI - Copia.xlsx
 
 ## Página Indicadores Químicos
 
-- **Período:** seletor de mês no canto superior direito. "Último mês" é o mês mais recente com dado e acompanha a base sozinho a cada atualização.
-- **Cartões:** consumo unitário total (kg/m³, da base, com variação contra o mês anterior e meta da `dim_indicadores`), menor autonomia e quantos químicos estão abaixo da autonomia alvo.
-- **Tabelas:** consumo unitário por químico (g/m³) e autonomia (dias) de cada químico, com barra e status. Passe o mouse numa linha para abrir a dica **Detalhe do químico**: estoque, consumo médio de 7 e 30 dias, previsão de término, comparações e evolução no ano.
-- **Comparativo mensal:** mês selecionado contra o mesmo mês do ano anterior.
-- **Evolução:** Jan–Dez do ano do período. O seletor **Químico** troca entre o total (kg/m³) e um químico (g/m³), e a caixa **Comparar** liga a linha do ano anterior.
-- **Fontes:** consumo diário (kg) e estoque (L) de cada químico vêm da planilha `Planilhas\Consumo de quimicos EPAI.xlsm` (tabela oculta **Químicos Diário**). Consumo unitário = consumo (kg) × 1000 / volume de clientes (m³) da base. Estoque em kg = litros × densidade da própria planilha. Autonomia e metas vêm da base.
+- **Fonte:** a planilha `Dados BI - Copia.xlsx`, pela tabela **Dados BI** (parâmetro `ArquivoDadosBI`). A página não usa mais os arquivos `.parquet` nem a planilha `Consumo de quimicos EPAI.xlsm`. As colunas usadas são `Químicos (Kg/m³)` (consumo total), `<químico> (g/m³)` e `<químico> (d)` (autonomia) de cada um dos 8 químicos, mais `Clientes (L/s)`, que pondera as contas.
+- **Valor do mês:** média dos dias com leitura, ponderada pelo volume entregue aos clientes no dia (medida `Qu Valor`), que equivale a somar o consumo e dividir pelo volume somado. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem. Dias de baixa de estoque, com consumo negativo, entram na conta e compensam os de alta.
+- **Período:** seletor de mês no canto superior direito. "Último mês" é o mês mais recente com dado (hoje, dezembro, ainda incompleto) e acompanha a planilha sozinho a cada atualização.
+- **Cartões:** consumo unitário total (kg/m³, com variação contra o mês anterior e meta), menor autonomia e quantos químicos estão abaixo da autonomia alvo.
+- **Tabelas:** consumo unitário por químico (g/m³) e autonomia (dias) de cada químico, com barra e status. Passe o mouse numa linha para abrir a dica **Detalhe do químico**: consumo do mês, consumo médio de 7 e 30 dias (g/m³), autonomia e target, previsão de término (data da última leitura + autonomia) e as comparações com o mês anterior e com a média do ano até o mês.
+- **Comparativo mensal:** mês selecionado contra o **mês anterior**. A planilha só traz o ano corrente, então saiu a comparação com o mesmo mês do ano anterior (a imagem de fundo foi ajustada para dizer isso).
+- **Evolução:** Jan–Dez do ano do período. O seletor **Químico** troca entre o total (kg/m³) e um químico (g/m³). Saíram a linha do ano anterior e a caixa **Comparar**, pelo mesmo motivo.
 - **Status:** verde no alvo, amarelo até 10% fora (a mesma regra da Visão Geral) e vermelho além disso. Cinza indica que não há meta ou dado.
-- **Ainda sem dado:** RoClean 902 e RoClean 193 não têm autonomia nem estoque na planilha. Também não existe meta de consumo por químico; ao preencher `Target_Max` na `dim_indicadores`, o status do consumo passa a ter cor sozinho.
-- Para mudar a lista ou a ordem dos químicos, edite a tabela **Químicos** e o `Mapa` da consulta **Químicos Diário** (os dois têm um comentário `EDITAR AQUI`). As medidas ficam na tabela **Medidas Químicos**.
+- **Metas:** a planilha não traz metas. O consumo total tem teto de **0,14 kg/m³**, o da devolutiva de dezembro de 2026 (antes, nesta página, era 0,12), na medida `Meta Consumo Unitário Total`. A autonomia mínima de cada químico fica na tabela **Químicos** (PAC 3 dias, Soda 5 dias e os demais 15), e não existe meta de consumo por químico: ao preencher `Meta Consumo` nessa tabela, o status do consumo passa a ter cor sozinho.
+- **O que mudou na lista de químicos:** saem RoClean 902 e RoClean 193, que não têm coluna na planilha, e o Vitec 1400 vira **Vitec 5100**, o nome que a planilha usa. O estoque (L e kg) saiu da página: a planilha só traz a autonomia em dias.
+- **Para conferir:** `python ferramentas/preview/conferir_quimicos.py "<caminho da planilha>" [AAAA-MM]` imprime os números que a página deve mostrar (consumo, autonomia, status e previsão de cada químico), refeitos em Python a partir da planilha.
+- Para mudar a lista, a ordem, a coluna da planilha ou o alvo de um químico, edite a tabela **Químicos** (comentário `EDITAR AQUI`). As medidas ficam na tabela **Medidas Químicos**.
 
 ## Página Energia
 
@@ -148,7 +151,7 @@ Painel dos três indicadores do grupo VOLUMES da planilha `Dados BI - Copia.xlsx
 | `ferramentas/preview/` | Scripts que geram o painel operacional e a página Volumes: molde HTML único, preview em PNG, medidas DAX e visuais PBIR |
 | `fundo_painel_operacional.png` | Fundo da página Visão Geral (1920×1080): só o cabeçalho, o resto é cor chapada |
 | `fundo_indicadores_quimicos.png` | Imagem de fundo da página Indicadores Químicos (1920×1080) |
-| `Dashboard - Aquapolo.SemanticModel/definition/tables/Medidas Químicos.tmdl` | Medidas da página Indicadores Químicos. As tabelas de apoio dela são `Químicos Diário`, `Químicos`, `Meses`, `Mês do Ano`, `Seletor Químico` e `Comparar Ano Anterior` |
+| `Dashboard - Aquapolo.SemanticModel/definition/tables/Medidas Químicos.tmdl` | Medidas da página Indicadores Químicos. As tabelas de apoio dela são `Químicos`, `Meses`, `Mês do Ano` e `Seletor Químico` |
 
 ## Diagramas e skill `diagram-design`
 

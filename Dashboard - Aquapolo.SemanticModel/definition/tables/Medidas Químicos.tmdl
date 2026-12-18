@@ -1,18 +1,35 @@
-/// Medidas da página Indicadores Químicos. Período = mês escolhido no seletor (padrão: último mês com dado).
+/// Medidas da página Indicadores Químicos. Período = mês escolhido no seletor (padrão: último mês com dado). Fonte: planilha Dados BI - Copia.xlsx, pela tabela Dados BI.
 table 'Medidas Químicos'
 	lineageTag: c913bcc8-282e-48e5-bb16-56c9ae9da463
 
-	/// Última data com leitura de químicos na base (autonomia).
+	/// Última data com leitura do consumo unitário total de químicos (kg/m³) na planilha. Zero e datas futuras ficam de fora.
 	measure 'Químicos Última Data' =
 			CALCULATE (
-				MAX ( fato_indicadores[Data] ),
-				REMOVEFILTERS ( fato_indicadores ),
-				REMOVEFILTERS ( dim_indicadores ),
-				fato_indicadores[Etapa] = "Químicos - Autonomia"
+				MAX ( 'Dados BI'[Data] ),
+				'Dados BI'[Indicador] = "Químicos (Kg/m³)",
+				'Dados BI'[Valor] <> 0,
+				KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
 			)
 		formatString: dd/mm/yyyy
 		displayFolder: Base
 		lineageTag: 9a916052-1ecb-4c2b-8908-1c231cdfdc21
+
+	/// Valor do indicador (coluna da planilha) no período em filtro: média dos dias com leitura, ponderada pelo volume entregue aos clientes no dia (coluna Clientes L/s).
+	/// Equivale a somar o consumo e dividir pelo volume somado. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+	/// Quem chama põe o filtro: CALCULATE ( [Qu Valor], 'Dados BI'[Indicador] = <coluna>, 'Dados BI'[Data] >= <de>, 'Dados BI'[Data] <= <até> ).
+	measure 'Qu Valor' =
+			VAR _dias = CALCULATETABLE ( VALUES ( 'Dados BI'[Data] ), 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) )
+			VAR _t =
+			    ADDCOLUMNS (
+			        _dias,
+			        "@v", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ) ),
+			        "@p", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = "Clientes (L/s)" )
+			    )
+			RETURN
+			    DIVIDE ( SUMX ( _t, [@v] * [@p] ), SUMX ( _t, [@p] ) )
+		formatString: 0.000
+		displayFolder: Base
+		lineageTag: ab173fc2-2ab3-5d9e-8e1b-21369ddce3e0
 
 	/// Último dia do mês escolhido em Período, ou a última leitura se ela for antes disso.
 	measure 'Químicos Data Fim' =
@@ -36,124 +53,69 @@ table 'Medidas Químicos'
 		displayFolder: Base
 		lineageTag: 5ddfc52d-2175-4418-a212-cc46d638268e
 
-	measure 'Químicos Mês Ano Anterior' = FORMAT ( EDATE ( [Químicos Data Início], -12 ), "mmm/yyyy", "pt-BR" )
+	/// Mês anterior ao do período, como texto (mmm/aaaa).
+	measure 'Químicos Mês Anterior' = FORMAT ( EDATE ( [Químicos Data Início], -1 ), "mmm/yyyy", "pt-BR" )
 		displayFolder: Base
 		lineageTag: dabeb7af-cd97-4b5c-b244-e823a006a71f
 
-	/// Consumo unitário de todos os químicos no mês (kg/m³), da base: soma dos consumos / soma do volume de clientes.
+	/// Consumo unitário de todos os químicos no mês (kg/m³), da coluna "Químicos (Kg/m³)" da planilha, ponderado pelo volume entregue no dia.
 	measure 'Consumo Unitário Total' =
 			VAR _ini = [Químicos Data Início]
 			VAR _fim = [Químicos Data Fim]
 			RETURN
-				CALCULATE (
-					[Valor Indicador],
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Químicos | Consumo Unitário - Químicos",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
+				CALCULATE ( [Qu Valor], 'Dados BI'[Indicador] = "Químicos (Kg/m³)", 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] <= _fim )
 		formatString: 0.000
 		displayFolder: Consumo
 		lineageTag: 2b4bcf99-bf75-422d-82cb-04e443bc02fd
 
+	/// Igual a Consumo Unitário Total, no mês anterior ao do período.
 	measure 'Consumo Unitário Total Mês Anterior' =
 			VAR _ini = EDATE ( [Químicos Data Início], -1 )
 			VAR _fim = EOMONTH ( _ini, 0 )
 			RETURN
-				CALCULATE (
-					[Valor Indicador],
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Químicos | Consumo Unitário - Químicos",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
+				CALCULATE ( [Qu Valor], 'Dados BI'[Indicador] = "Químicos (Kg/m³)", 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] <= _fim )
 		formatString: 0.000
 		displayFolder: Consumo
 		lineageTag: 2c579fc7-bddc-426c-a777-4ce2030188dd
 
-	/// Meta do consumo unitário total (Target_Max da dim_indicadores).
-	measure 'Meta Consumo Unitário Total' =
-			CALCULATE (
-				MAX ( dim_indicadores[Target_Max] ),
-				REMOVEFILTERS ( dim_indicadores ),
-				dim_indicadores[ID_Indicador] = "Químicos | Consumo Unitário - Químicos"
-			)
+	/// Meta do consumo unitário total (kg/m³): 0,14, a da devolutiva de dezembro de 2026 (a mesma da Visão Geral). A planilha não traz metas. EDITAR AQUI.
+	measure 'Meta Consumo Unitário Total' = 0.14
 		formatString: 0.00
 		displayFolder: Consumo
 		lineageTag: 8d860932-e4e6-42b6-8861-d7ed3e607989
 
-	/// Consumo unitário do químico no mês: consumo (kg) x 1000 / volume de clientes (m³) = g/m³.
+	/// Consumo unitário do químico no mês (g/m³), da coluna do químico na planilha, ponderado pelo volume entregue no dia.
 	measure 'Consumo Unitário Químico' =
 			VAR _ini = [Químicos Data Início]
 			VAR _fim = [Químicos Data Fim]
-			VAR _kg =
-				CALCULATE (
-					SUM ( 'Químicos Diário'[Consumo kg] ),
-					TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] ),
-					'Químicos Diário'[Data] >= _ini,
-					'Químicos Diário'[Data] <= _fim
-				)
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Consumo] )
 			RETURN
-				IF ( HASONEVALUE ( 'Químicos'[Químico] ), DIVIDE ( _kg * 1000, _vol ) )
+				IF ( HASONEVALUE ( 'Químicos'[Químico] ), CALCULATE ( [Qu Valor], 'Dados BI'[Indicador] = _col, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] <= _fim ) )
 		formatString: 0.0
 		displayFolder: Consumo
 		lineageTag: e54955c4-39ce-47e3-a5ad-72739202b025
 
+	/// Igual a Consumo Unitário Químico, no mês anterior ao do período.
 	measure 'Consumo Unitário Químico Mês Anterior' =
 			VAR _ini = EDATE ( [Químicos Data Início], -1 )
-			VAR _fim = EOMONTH ( _ini, 0 )
-			VAR _kg =
-				CALCULATE (
-					SUM ( 'Químicos Diário'[Consumo kg] ),
-					TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] ),
-					'Químicos Diário'[Data] >= _ini,
-					'Químicos Diário'[Data] <= _fim
-				)
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
+			VAR _fim = EOMONTH ( EDATE ( [Químicos Data Início], -1 ), 0 )
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Consumo] )
 			RETURN
-				IF ( HASONEVALUE ( 'Químicos'[Químico] ), DIVIDE ( _kg * 1000, _vol ) )
+				IF ( HASONEVALUE ( 'Químicos'[Químico] ), CALCULATE ( [Qu Valor], 'Dados BI'[Indicador] = _col, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] <= _fim ) )
 		formatString: 0.0
 		displayFolder: Consumo
 		lineageTag: 2f5c3b33-e5cb-48ee-ad48-50917f26220d
 
-	measure 'Consumo Unitário Químico Ano Anterior' =
-			VAR _ini = EDATE ( [Químicos Data Início], -12 )
-			VAR _fim = EOMONTH ( _ini, 0 )
-			VAR _kg =
-				CALCULATE (
-					SUM ( 'Químicos Diário'[Consumo kg] ),
-					TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] ),
-					'Químicos Diário'[Data] >= _ini,
-					'Químicos Diário'[Data] <= _fim
-				)
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
+	/// Consumo unitário do químico de 1º de janeiro até o fim do período (g/m³). A planilha só traz o ano corrente, por isso não há comparação com o mesmo mês do ano anterior.
+	measure 'Consumo Unitário Químico Acumulado Ano' =
+			VAR _ini = DATE ( YEAR ( [Químicos Data Fim] ), 1, 1 )
+			VAR _fim = [Químicos Data Fim]
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Consumo] )
 			RETURN
-				IF ( HASONEVALUE ( 'Químicos'[Químico] ), DIVIDE ( _kg * 1000, _vol ) )
+				IF ( HASONEVALUE ( 'Químicos'[Químico] ), CALCULATE ( [Qu Valor], 'Dados BI'[Indicador] = _col, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] <= _fim ) )
 		formatString: 0.0
 		displayFolder: Consumo
-		lineageTag: 935df134-1614-4fd1-8202-f78b88796128
+		lineageTag: 411147e6-3719-5cd2-9724-f18d40b726f7
 
 	measure 'Consumo Unitário Químico Texto' =
 			VAR _v = [Consumo Unitário Químico]
@@ -162,14 +124,8 @@ table 'Medidas Químicos'
 		displayFolder: Consumo
 		lineageTag: 7710d7c3-6a87-4df6-9e69-21491d61fcd0
 
-	/// Meta de consumo por químico (Target_Max da dim_indicadores). Hoje a base não tem; quando tiver, o status acende sozinho.
-	measure 'Meta Consumo Químico' =
-			VAR _id = "Químicos | " & SELECTEDVALUE ( 'Químicos'[Nome Base] )
-			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ),
-					CALCULATE ( MAX ( dim_indicadores[Target_Max] ), REMOVEFILTERS ( dim_indicadores ), dim_indicadores[ID_Indicador] = _id )
-				)
+	/// Meta de consumo do químico (g/m³), da coluna "Meta Consumo" da tabela Químicos. Hoje está vazia (não há meta por químico); quando for preenchida, o status acende sozinho.
+	measure 'Meta Consumo Químico' = IF ( HASONEVALUE ( 'Químicos'[Químico] ), SELECTEDVALUE ( 'Químicos'[Meta Consumo] ) )
 		formatString: 0.0
 		displayFolder: Consumo
 		lineageTag: 5baf9589-61b7-4399-945e-920560c9d75c
@@ -185,64 +141,44 @@ table 'Medidas Químicos'
 		displayFolder: Consumo
 		lineageTag: 07bdd5ae-2fb1-4b05-9954-076b3ef48bb6
 
-	/// Média de consumo (kg/dia) dos 7 dias que terminam na última leitura do período.
+	/// Consumo médio do químico (g/m³) nos 7 dias que terminam na última leitura do período, ponderado pelo volume entregue no dia.
 	measure 'Consumo Médio 7 Dias' =
 			VAR _fim = [Químicos Data Fim]
-			VAR _filtro = TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] )
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Consumo] )
 			VAR _d =
-				CALCULATE ( MAX ( 'Químicos Diário'[Data] ), _filtro, 'Químicos Diário'[Data] <= _fim, NOT ISBLANK ( 'Químicos Diário'[Consumo kg] ) )
+				CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = _col, 'Dados BI'[Valor] <> 0, 'Dados BI'[Data] <= _fim )
 			RETURN
 				IF (
 					HASONEVALUE ( 'Químicos'[Químico] ) && NOT ISBLANK ( _d ),
-					DIVIDE ( CALCULATE ( SUM ( 'Químicos Diário'[Consumo kg] ), _filtro, 'Químicos Diário'[Data] > _d - 7, 'Químicos Diário'[Data] <= _d ), 7 )
+					CALCULATE ( [Qu Valor], 'Dados BI'[Indicador] = _col, 'Dados BI'[Data] > _d - 7, 'Dados BI'[Data] <= _d )
 				)
-		formatString: #,0
+		formatString: #,0.0
 		displayFolder: Consumo
 		lineageTag: de24b62b-c51a-4896-8d2b-f0441edcab2e
 
-	/// Média de consumo (kg/dia) dos 30 dias que terminam na última leitura do período.
+	/// Consumo médio do químico (g/m³) nos 30 dias que terminam na última leitura do período, ponderado pelo volume entregue no dia.
 	measure 'Consumo Médio 30 Dias' =
 			VAR _fim = [Químicos Data Fim]
-			VAR _filtro = TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] )
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Consumo] )
 			VAR _d =
-				CALCULATE ( MAX ( 'Químicos Diário'[Data] ), _filtro, 'Químicos Diário'[Data] <= _fim, NOT ISBLANK ( 'Químicos Diário'[Consumo kg] ) )
+				CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = _col, 'Dados BI'[Valor] <> 0, 'Dados BI'[Data] <= _fim )
 			RETURN
 				IF (
 					HASONEVALUE ( 'Químicos'[Químico] ) && NOT ISBLANK ( _d ),
-					DIVIDE ( CALCULATE ( SUM ( 'Químicos Diário'[Consumo kg] ), _filtro, 'Químicos Diário'[Data] > _d - 30, 'Químicos Diário'[Data] <= _d ), 30 )
+					CALCULATE ( [Qu Valor], 'Dados BI'[Indicador] = _col, 'Dados BI'[Data] > _d - 30, 'Dados BI'[Data] <= _d )
 				)
-		formatString: #,0
+		formatString: #,0.0
 		displayFolder: Consumo
 		lineageTag: 02d93a33-c55c-462a-ae50-869675acf4a3
 
-	/// Estoque (kg) na última leitura do período: estoque em litros x densidade.
-	measure 'Estoque Atual' =
-			VAR _fim = [Químicos Data Fim]
-			VAR _filtro = TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] )
-			VAR _d =
-				CALCULATE ( MAX ( 'Químicos Diário'[Data] ), _filtro, 'Químicos Diário'[Data] <= _fim, NOT ISBLANK ( 'Químicos Diário'[Estoque L] ) )
-			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ) && NOT ISBLANK ( _d ),
-					CALCULATE ( SUMX ( 'Químicos Diário', 'Químicos Diário'[Estoque L] * 'Químicos Diário'[Densidade] ), _filtro, 'Químicos Diário'[Data] = _d )
-				)
-		formatString: #,0
-		displayFolder: Consumo
-		lineageTag: 5073ed46-0b8e-406f-a225-eb7d06413db8
-
-	/// Data da última leitura de autonomia do químico dentro do período.
+	/// Data da última leitura de autonomia do químico dentro do período (coluna "<químico> (d)" da planilha).
 	measure 'Autonomia Data' =
 			VAR _fim = [Químicos Data Fim]
-			VAR _id = "Químicos - Autonomia | " & SELECTEDVALUE ( 'Químicos'[Nome Base] )
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Autonomia] )
 			RETURN
 				IF (
 					HASONEVALUE ( 'Químicos'[Químico] ),
-					CALCULATE (
-						MAX ( fato_indicadores[Data] ),
-						REMOVEFILTERS ( dim_indicadores ),
-						fato_indicadores[ID_Indicador] = _id,
-						fato_indicadores[Data] <= _fim
-					)
+					CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = _col, 'Dados BI'[Valor] <> 0, 'Dados BI'[Data] <= _fim )
 				)
 		formatString: dd/mm/yyyy
 		displayFolder: Autonomia
@@ -251,29 +187,15 @@ table 'Medidas Químicos'
 	/// Autonomia (dias) na última leitura do período.
 	measure 'Autonomia Atual' =
 			VAR _d = [Autonomia Data]
-			VAR _id = "Químicos - Autonomia | " & SELECTEDVALUE ( 'Químicos'[Nome Base] )
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Autonomia] )
 			RETURN
-				IF (
-					NOT ISBLANK ( _d ),
-					CALCULATE (
-						AVERAGE ( fato_indicadores[Valor] ),
-						REMOVEFILTERS ( dim_indicadores ),
-						fato_indicadores[ID_Indicador] = _id,
-						fato_indicadores[Data] = _d
-					)
-				)
+				IF ( NOT ISBLANK ( _d ), CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = _col, 'Dados BI'[Data] = _d ) )
 		formatString: 0.0
 		displayFolder: Autonomia
 		lineageTag: fb4c3ecc-4746-4f4b-8dec-4dcc14e9fbfe
 
-	/// Autonomia mínima do químico (Target_Min da dim_indicadores).
-	measure 'Autonomia Alvo' =
-			VAR _id = "Químicos - Autonomia | " & SELECTEDVALUE ( 'Químicos'[Nome Base] )
-			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ),
-					CALCULATE ( MAX ( dim_indicadores[Target_Min] ), REMOVEFILTERS ( dim_indicadores ), dim_indicadores[ID_Indicador] = _id )
-				)
+	/// Autonomia mínima do químico, em dias (coluna "Alvo Dias" da tabela Químicos; a planilha não traz metas).
+	measure 'Autonomia Alvo' = IF ( HASONEVALUE ( 'Químicos'[Químico] ), SELECTEDVALUE ( 'Químicos'[Alvo Dias] ) )
 		formatString: 0
 		displayFolder: Autonomia
 		lineageTag: b740db05-1e3c-4025-a198-d2f8e8c3989a
@@ -388,64 +310,12 @@ table 'Medidas Químicos'
 			VAR _ini = DATE ( _ano, _m, 1 )
 			VAR _fim = MIN ( EOMONTH ( _ini, 0 ), _ult )
 			VAR _q = SELECTEDVALUE ( 'Seletor Químico'[Opção], "Todos" )
-			VAR _total =
-				CALCULATE (
-					[Valor Indicador],
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Químicos | Consumo Unitário - Químicos",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			VAR _kg =
-				CALCULATE ( SUM ( 'Químicos Diário'[Consumo kg] ), 'Químicos Diário'[Químico] = _q, 'Químicos Diário'[Data] >= _ini, 'Químicos Diário'[Data] <= _fim )
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
+			VAR _col = IF ( _q = "Todos", "Químicos (Kg/m³)", LOOKUPVALUE ( 'Químicos'[Coluna Consumo], 'Químicos'[Químico], _q ) )
 			RETURN
-				IF ( NOT ISBLANK ( _m ) && _ini <= _ult, IF ( _q = "Todos", _total, DIVIDE ( _kg * 1000, _vol ) ) )
+				IF ( NOT ISBLANK ( _m ) && _ini <= _ult, CALCULATE ( [Qu Valor], 'Dados BI'[Indicador] = _col, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] <= _fim ) )
 		formatString: 0.000
 		displayFolder: Evolução
 		lineageTag: e2b87d1b-ee3d-44ec-94d4-cf8f9e77d799
-
-	/// Igual a Evolução Ano Selecionado, um ano antes. Só aparece com a caixa "Comparar com mesmo mês do ano anterior" marcada.
-	measure 'Evolução Ano Anterior' =
-			VAR _ult = [Químicos Última Data]
-			VAR _ano = YEAR ( [Químicos Data Fim] ) - 1
-			VAR _m = SELECTEDVALUE ( 'Mês do Ano'[Nº] )
-			VAR _ini = DATE ( _ano, _m, 1 )
-			VAR _fim = MIN ( EOMONTH ( _ini, 0 ), _ult )
-			VAR _q = SELECTEDVALUE ( 'Seletor Químico'[Opção], "Todos" )
-			VAR _total =
-				CALCULATE (
-					[Valor Indicador],
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Químicos | Consumo Unitário - Químicos",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			VAR _kg =
-				CALCULATE ( SUM ( 'Químicos Diário'[Consumo kg] ), 'Químicos Diário'[Químico] = _q, 'Químicos Diário'[Data] >= _ini, 'Químicos Diário'[Data] <= _fim )
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			RETURN
-				IF (
-					ISFILTERED ( 'Comparar Ano Anterior'[Opção] ) && NOT ISBLANK ( _m ) && _ini <= _ult,
-					IF ( _q = "Todos", _total, DIVIDE ( _kg * 1000, _vol ) )
-				)
-		formatString: 0.000
-		displayFolder: Evolução
-		lineageTag: 52bab804-9d6f-4df5-82ed-d7a43737d899
 
 	/// Linha da meta no gráfico de evolução (só para "Todos", porque não há meta por químico).
 	measure 'Evolução Meta' =
@@ -463,23 +333,12 @@ table 'Medidas Químicos'
 			VAR _m = SELECTEDVALUE ( 'Mês do Ano'[Nº] )
 			VAR _ini = DATE ( _ano, _m, 1 )
 			VAR _fim = MIN ( EOMONTH ( _ini, 0 ), _ult )
-			VAR _kg =
-				CALCULATE (
-					SUM ( 'Químicos Diário'[Consumo kg] ),
-					TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] ),
-					'Químicos Diário'[Data] >= _ini,
-					'Químicos Diário'[Data] <= _fim
-				)
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Consumo] )
 			RETURN
-				IF ( HASONEVALUE ( 'Químicos'[Químico] ) && NOT ISBLANK ( _m ) && _ini <= _ult, DIVIDE ( _kg * 1000, _vol ) )
+				IF (
+					HASONEVALUE ( 'Químicos'[Químico] ) && NOT ISBLANK ( _m ) && _ini <= _ult,
+					CALCULATE ( [Qu Valor], 'Dados BI'[Indicador] = _col, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] <= _fim )
+				)
 		formatString: 0.0
 		displayFolder: Evolução
 		lineageTag: 25ba6b73-951f-460d-84b1-14858844c60f
@@ -494,7 +353,7 @@ table 'Medidas Químicos'
 			VAR _conteudo =
 				IF (
 					ISBLANK ( _v ),
-					"<text x='2' y='13' font-family='Segoe UI' font-size='13' font-style='italic' fill='%236f86ab'>sem fonte na base</text>",
+					"<text x='2' y='13' font-family='Segoe UI' font-size='13' font-style='italic' fill='%236f86ab'>sem dado na planilha</text>",
 					"<rect width='" & _w & "' height='16' rx='3' fill='%2310305f'/><rect width='"
 						& FORMAT ( _larg, "0.0", "en-US" ) & "' height='16' rx='3' fill='" & _cor & "'/>"
 				)
@@ -527,7 +386,7 @@ table 'Medidas Químicos'
 			VAR _conteudo =
 				IF (
 					ISBLANK ( _a ),
-					"<text x='2' y='13' font-family='Segoe UI' font-size='13' font-style='italic' fill='%236f86ab'>sem dado na base</text>",
+					"<text x='2' y='13' font-family='Segoe UI' font-size='13' font-style='italic' fill='%236f86ab'>sem dado na planilha</text>",
 					"<rect width='" & _w & "' height='16' rx='3' fill='%2310305f'/><rect width='"
 						& FORMAT ( _larg, "0.0", "en-US" ) & "' height='16' rx='3' fill='" & _cor & "'/>"
 				)
@@ -624,7 +483,7 @@ table 'Medidas Químicos'
 				"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#fff;display:flex;align-items:center;height:96px;padding:0 22px;overflow:hidden'>"
 					& "<div style='font-size:78px;font-weight:700;line-height:1;color:" & Cor & "'>" & N & "</div>"
 					& "<div style='margin-left:20px;min-width:180px'><div style='font-size:26px'>de <b>" & Tot & "</b> químicos</div>"
-					& IF ( Sem > 0, "<div style='font-size:15px;color:#9db2d3'>(" & Sem & " sem dado na base)</div>" )
+					& IF ( Sem > 0, "<div style='font-size:15px;color:#9db2d3'>(" & Sem & " sem dado na planilha)</div>" )
 					& "</div>"
 					& "<div style='width:2px;height:76px;background:#143a72;margin:0 18px'></div>"
 					& "<div style='display:flex;align-items:center;gap:16px;width:266px;height:84px;padding:0 18px;border-radius:10px;border:1.5px solid " & Borda & ";background:" & Fundo & "'>"
@@ -639,22 +498,20 @@ table 'Medidas Químicos'
 			"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#fff;display:flex;align-items:center;height:26px;padding:0 4px;overflow:hidden'>"
 				& "<span style='font-size:19px'>Consumo unitário por químico (g/m³)</span>"
 				& "<span style='margin-left:auto;display:flex;gap:26px;font-size:16px'>"
-				& "<span><span style='display:inline-block;width:13px;height:13px;border-radius:50%;background:#2f9bff'></span> " & [Químicos Mês Ano Anterior] & "</span>"
+				& "<span><span style='display:inline-block;width:13px;height:13px;border-radius:50%;background:#2f9bff'></span> " & [Químicos Mês Anterior] & "</span>"
 				& "<span><span style='display:inline-block;width:13px;height:13px;border-radius:50%;background:#27e08a'></span> " & [Químicos Mês] & "</span>"
 				& "</span></div>"
 		displayFolder: Visuais
 		lineageTag: fe24dbce-c641-47cb-9469-7b2f08fc7071
 
-	measure 'HTML Título Evolução' =
+		measure 'HTML Título Evolução' =
 			VAR Q = SELECTEDVALUE ( 'Seletor Químico'[Opção], "Todos" )
 			VAR Unidade = IF ( Q = "Todos", "kg/m³", "g/m³" )
-			VAR Comparar = ISFILTERED ( 'Comparar Ano Anterior'[Opção] )
 			VAR Ano = YEAR ( [Químicos Data Fim] )
 			RETURN
 				"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#fff;padding:0 4px'>"
 					& "<div style='font-size:18px'><b>Evolução do consumo unitário</b> (" & Unidade & ") – " & IF ( Q = "Todos", "todos os químicos", Q ) & "</div>"
 					& "<div style='display:flex;gap:22px;font-size:15px;margin-top:4px;padding-left:220px'>"
-					& IF ( Comparar, "<span><span style='color:#2f9bff'>●</span> " & ( Ano - 1 ) & "</span>" )
 					& "<span><span style='color:#27e08a'>●</span> " & Ano & "</span>"
 					& IF (
 						Q = "Todos",
@@ -671,6 +528,7 @@ table 'Medidas Químicos'
 		displayFolder: Visuais
 		lineageTag: 0484b0d6-de8f-46b0-a255-081b137ee3a6
 
+	/// Dica de ferramenta "Detalhe do químico": aparece ao passar o mouse nas linhas das tabelas. A planilha não traz estoque, por isso não há estoque; a previsão de término é a data da última leitura mais a autonomia.
 	measure 'HTML Detalhe Químico' =
 			-- Dica de ferramenta "Detalhe do químico": aparece ao passar o mouse nas linhas das tabelas.
 			VAR Q = SELECTEDVALUE ( 'Químicos'[Químico] )
@@ -680,16 +538,15 @@ table 'Medidas Químicos'
 			VAR Cor = SWITCH ( St, 3, "#27e08a", 2, "#f6cf2f", 1, "#ff4b4b", "#5d6f8f" )
 			VAR StTxt = SWITCH ( St, 3, "Dentro da meta", 2, "Atenção", 1, "Crítico", "Sem dado" )
 			VAR Fundo = SWITCH ( St, 3, "rgba(10,110,70,.4)", 2, "rgba(140,110,10,.4)", 1, "rgba(160,25,35,.45)", "rgba(60,75,100,.5)" )
-			VAR Est = [Estoque Atual]
+			VAR CU = [Consumo Unitário Químico]
 			VAR C7 = [Consumo Médio 7 Dias]
 			VAR C30 = [Consumo Médio 30 Dias]
 			VAR Prev = [Previsão de Término]
-			VAR CU = [Consumo Unitário Químico]
 			VAR CUm = [Consumo Unitário Químico Mês Anterior]
-			VAR CUa = [Consumo Unitário Químico Ano Anterior]
+			VAR CUa = [Consumo Unitário Químico Acumulado Ano]
 			VAR VarMes = DIVIDE ( CU - CUm, CUm )
 			VAR VarAno = DIVIDE ( CU - CUa, CUa )
-			VAR SemDado = "<span style='font-size:16px;font-style:italic;font-weight:400;color:#6f86ab'>sem dado na base</span>"
+			VAR SemDado = "<span style='font-size:16px;font-style:italic;font-weight:400;color:#6f86ab'>sem dado na planilha</span>"
 			VAR Rotulo = "<div style='font-size:15px;color:#c9d6ea'>"
 			VAR Valor = "<div style='font-size:25px;font-weight:700'>"
 			VAR Peq = "<span style='font-size:17px;font-weight:400'>"
@@ -716,16 +573,16 @@ table 'Medidas Químicos'
 					& "<span style='margin-left:auto;display:flex;align-items:center;gap:8px;font-size:16px;padding:4px 12px 4px 8px;border-radius:8px;border:1.5px solid " & Cor & ";background:" & Fundo & "'>"
 					& "<span style='display:inline-block;width:18px;height:18px;border-radius:50%;background:" & Cor & "'></span>" & StTxt & "</span></div>"
 					& "<div style='display:flex;flex-wrap:wrap;padding:6px 22px 0'>"
-					& Celula & Rotulo & "Estoque atual</div>" & Valor & IF ( ISBLANK ( Est ), SemDado, FORMAT ( Est, "#,0", "pt-BR" ) & " " & Peq & "kg</span>" ) & "</div></div>"
+					& Celula & Rotulo & "Consumo no mês</div>" & Valor & IF ( ISBLANK ( CU ), SemDado, FORMAT ( CU, "#,0.0", "pt-BR" ) & " " & Peq & "g/m³</span>" ) & "</div></div>"
 					& Celula2 & Rotulo & "Autonomia atual</div>" & Valor & IF ( ISBLANK ( A ), SemDado, "<span style='color:" & Cor & "'>" & FORMAT ( A, "#,0.0", "pt-BR" ) & " " & Peq & "dias</span></span>" ) & "</div></div>"
-					& Celula & Rotulo & "Consumo médio 7 dias</div>" & Valor & IF ( ISBLANK ( C7 ), SemDado, FORMAT ( C7, "#,0", "pt-BR" ) & " " & Peq & "kg/dia</span>" ) & "</div></div>"
+					& Celula & Rotulo & "Consumo médio 7 dias</div>" & Valor & IF ( ISBLANK ( C7 ), SemDado, FORMAT ( C7, "#,0.0", "pt-BR" ) & " " & Peq & "g/m³</span>" ) & "</div></div>"
 					& Celula2 & Rotulo & "Target</div>" & Valor & IF ( ISBLANK ( Alvo ), SemDado, "&gt; " & FORMAT ( Alvo, "0", "pt-BR" ) & " " & Peq & "dias</span>" ) & "</div></div>"
-					& Celula & Rotulo & "Consumo médio 30 dias</div>" & Valor & IF ( ISBLANK ( C30 ), SemDado, FORMAT ( C30, "#,0", "pt-BR" ) & " " & Peq & "kg/dia</span>" ) & "</div></div>"
+					& Celula & Rotulo & "Consumo médio 30 dias</div>" & Valor & IF ( ISBLANK ( C30 ), SemDado, FORMAT ( C30, "#,0.0", "pt-BR" ) & " " & Peq & "g/m³</span>" ) & "</div></div>"
 					& Celula2 & Rotulo & "Previsão de término</div>" & Valor & IF ( ISBLANK ( Prev ), SemDado, FORMAT ( Prev, "dd/mm/yyyy" ) ) & "</div></div>"
 					& "</div>"
 					& "<div style='display:flex;margin:6px 18px 0;padding:8px 4px;border-top:1px solid #143a72;border-bottom:1px solid #143a72'>"
 					& "<div style='width:50%'>" & Rotulo & "vs. mês anterior</div><div style='font-size:22px;font-weight:700'>" & TxtM & "</div></div>"
-					& "<div style='width:50%;padding-left:18px'>" & Rotulo & "vs. mesmo mês do ano anterior</div><div style='font-size:22px;font-weight:700'>" & TxtA & "</div></div>"
+					& "<div style='width:50%;padding-left:18px'>" & Rotulo & "vs. média do ano até o mês</div><div style='font-size:22px;font-weight:700'>" & TxtA & "</div></div>"
 					& "</div>"
 					& "<div style='padding:10px 18px 0;font-size:15px;color:#c9d6ea'>Evolução do consumo unitário (g/m³) – " & Q & " – " & YEAR ( [Químicos Data Fim] ) & "</div>"
 					& "</div>"

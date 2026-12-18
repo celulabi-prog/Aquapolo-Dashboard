@@ -1,4 +1,6 @@
-/// Lista dos químicos da página Indicadores Químicos, na ordem em que aparecem. "Nome Base" é o nome usado no ID_Indicador da base.
+/// Lista dos químicos da página Indicadores Químicos, na ordem em que aparecem.
+/// "Coluna Consumo" e "Coluna Autonomia" = os títulos das colunas na planilha Dados BI - Copia.xlsx (linha 2), letra por letra.
+/// "Alvo Dias" = autonomia mínima do químico e "Meta Consumo" = meta de consumo em g/m³ (a planilha não traz metas).
 table Químicos
 	lineageTag: c066b0f0-3841-4e18-87a8-6e982fc5d23a
 
@@ -23,37 +25,69 @@ table Químicos
 
 		annotation SummarizationSetBy = Automatic
 
-	column 'Nome Base'
+	column 'Coluna Consumo'
 		dataType: string
 		isHidden
-		lineageTag: faa88728-3f81-4075-9402-7cdcb620f951
+		lineageTag: 6a1f0c52-3d84-4e97-b2a6-9c7d1e5f8a01
 		summarizeBy: none
 		isNameInferred
-		sourceColumn: [Nome Base]
+		sourceColumn: [Coluna Consumo]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Coluna Autonomia'
+		dataType: string
+		isHidden
+		lineageTag: 7b2a1d63-4e95-4fa8-83b7-ad8e2f6a9b12
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Coluna Autonomia]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Alvo Dias'
+		dataType: double
+		isHidden
+		formatString: 0
+		lineageTag: 8c3b2e74-5fa6-40b9-94c8-be9f3a7bac23
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Alvo Dias]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Meta Consumo'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 9d4c3f85-60b7-41ca-a5d9-cfa04b8cbd34
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Meta Consumo]
 
 		annotation SummarizationSetBy = Automatic
 
 	partition Químicos = calculated
 		mode: import
 		source =
-				-- ===== EDITAR AQUI: ordem, nome na página, nome no ID_Indicador da base =====
+				-- ===== EDITAR AQUI: ordem, nome na página, colunas da planilha, autonomia mínima (dias) e meta de consumo (g/m³) =====
 				DATATABLE (
 					"Ordem", INTEGER,
 					"Químico", STRING,
-					"Nome Base", STRING,
+					"Coluna Consumo", STRING,
+					"Coluna Autonomia", STRING,
+					"Alvo Dias", DOUBLE,
+					"Meta Consumo", DOUBLE,
 					{
-						{ 1, "PAC", "PAC" },
-						{ 2, "Soda", "Soda" },
-						{ 3, "Hipoclorito", "Hipoclorito" },
-						{ 4, "Ácido Cítrico", "Ácido Cítrico" },
-						{ 5, "Purate", "Purate" },
-						{ 6, "Ácido Sulfúrico", "Ácido Sulfúrico" },
-						{ 7, "IK - 220", "Ik - 220" },
-						{ 8, "Vitec 1400", "Vitec 1400" },
-						{ 9, "RoClean 902", "RoClean 902" },
-						{ 10, "RoClean 193", "RoClean 193" }
+						{ 1, "PAC", "PAC (g/m³)", "PAC (d)", 3, BLANK () },
+						{ 2, "Soda", "Soda (g/m³)", "Soda (d)", 5, BLANK () },
+						{ 3, "Hipoclorito", "Hipoclorito (g/m³)", "Hipoclorito (d)", 15, BLANK () },
+						{ 4, "Ácido Cítrico", "Cítrico (g/m³)", "Cítrico (d)", 15, BLANK () },
+						{ 5, "Purate", "Purate (g/m³)", "Purate (d)", 15, BLANK () },
+						{ 6, "Ácido Sulfúrico", "Sulfúrico (g/m³)", "Sulfúrico (d)", 15, BLANK () },
+						{ 7, "IK - 220", "IK-220 (g/m³)", "IK-220 (d)", 15, BLANK () },
+						{ 8, "Vitec 5100", "Vitec 5100 (g/m³)", "Vitec 5100 (d)", 15, BLANK () }
 					}
 				)
 
 	annotation PBI_Id = 481f38a258c04effb644cd8cbf7625f0
-

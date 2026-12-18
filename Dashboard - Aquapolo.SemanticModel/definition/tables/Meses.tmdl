@@ -37,8 +37,8 @@ table Meses
 	partition Meses = calculated
 		mode: import
 		source =
-				VAR _ult = CALCULATE ( MAX ( fato_indicadores[Data] ), fato_indicadores[Etapa] = "Químicos - Autonomia" )
-				VAR _ini = CALCULATE ( MIN ( fato_indicadores[Data] ), fato_indicadores[Etapa] = "Químicos - Autonomia" )
+				VAR _ult = CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Químicos (Kg/m³)", 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) )
+				VAR _ini = CALCULATE ( MIN ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Químicos (Kg/m³)", 'Dados BI'[Valor] <> 0 )
 				VAR _ultMes = DATE ( YEAR ( _ult ), MONTH ( _ult ), 1 )
 				VAR _meses =
 					DISTINCT ( SELECTCOLUMNS ( CALENDAR ( _ini, _ult ), "Início", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ) ) )

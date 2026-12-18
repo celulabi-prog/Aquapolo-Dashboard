@@ -43,12 +43,12 @@
                       "Entity": "Medidas Químicos"
                     }
                   },
-                  "Property": "Consumo Unitário Químico Ano Anterior"
+                  "Property": "Consumo Unitário Químico Mês Anterior"
                 }
               },
-              "queryRef": "Medidas Químicos.Consumo Unitário Químico Ano Anterior",
-              "nativeQueryRef": "Consumo Unitário Químico Ano Anterior",
-              "displayName": "Mesmo mês do ano anterior"
+              "queryRef": "Medidas Químicos.Consumo Unitário Químico Mês Anterior",
+              "nativeQueryRef": "Consumo Unitário Químico Mês Anterior",
+              "displayName": "Mês anterior"
             },
             {
               "field": {
@@ -245,7 +245,7 @@
             }
           },
           "selector": {
-            "metadata": "Medidas Químicos.Consumo Unitário Químico Ano Anterior"
+            "metadata": "Medidas Químicos.Consumo Unitário Químico Mês Anterior"
           }
         },
         {

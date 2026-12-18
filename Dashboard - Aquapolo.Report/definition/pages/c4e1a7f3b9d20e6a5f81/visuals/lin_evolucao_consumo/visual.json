@@ -42,21 +42,6 @@
                       "Entity": "Medidas Químicos"
                     }
                   },
-                  "Property": "Evolução Ano Anterior"
-                }
-              },
-              "queryRef": "Medidas Químicos.Evolução Ano Anterior",
-              "nativeQueryRef": "Evolução Ano Anterior",
-              "displayName": "Ano anterior"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Medidas Químicos"
-                    }
-                  },
                   "Property": "Evolução Ano Selecionado"
                 }
               },
@@ -244,24 +229,6 @@
         }
       ],
       "dataPoint": [
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#2F9BFF'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Medidas Químicos.Evolução Ano Anterior"
-          }
-        },
         {
           "properties": {
             "fill": {

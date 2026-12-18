@@ -1,4 +1,4 @@
-/// Opções do seletor "Químico" do gráfico de evolução: "Todos" (consumo total, kg/m³) ou um químico com consumo na planilha (g/m³).
+/// Opções do seletor "Químico" do gráfico de evolução: "Todos" (consumo total, kg/m³) ou um químico da planilha (g/m³).
 table 'Seletor Químico'
 	lineageTag: 02550b07-41b9-484a-8394-0ec5e8aee9e8
 
@@ -28,10 +28,7 @@ table 'Seletor Químico'
 		source =
 				UNION (
 					ROW ( "Ordem", 0, "Opção", "Todos" ),
-					FILTER (
-						SELECTCOLUMNS ( 'Químicos', "Ordem", 'Químicos'[Ordem], "Opção", 'Químicos'[Químico] ),
-						[Opção] IN VALUES ( 'Químicos Diário'[Químico] )
-					)
+					SELECTCOLUMNS ( 'Químicos', "Ordem", 'Químicos'[Ordem], "Opção", 'Químicos'[Químico] )
 				)
 
 	annotation PBI_Id = 91fc08ec04cb4e9ea125e12de374439a
