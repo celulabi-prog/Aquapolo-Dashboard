@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "html_cartao_consumo",
+  "name": "qui_dados",
   "position": {
-    "x": 24,
-    "y": 212,
-    "z": 2000,
-    "height": 110,
-    "width": 640,
-    "tabOrder": 2000
+    "x": 16,
+    "y": 960,
+    "z": 1000,
+    "height": 64,
+    "width": 1888,
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "htmlContent443BE3AD55E043BF878BED274D3A6855",
@@ -20,17 +20,35 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Medidas Químicos"
+                      "Entity": "Medidas HTML v2"
                     }
                   },
-                  "Property": "HTML Cartão Consumo"
+                  "Property": "HTML v2 Dados"
                 }
               },
-              "queryRef": "Medidas Químicos.HTML Cartão Consumo",
-              "nativeQueryRef": "HTML Cartão Consumo"
+              "queryRef": "Medidas HTML v2.HTML v2 Dados",
+              "nativeQueryRef": "HTML v2 Dados"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Medidas HTML v2"
+                  }
+                },
+                "Property": "HTML v2 Dados"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
       }
     },
     "objects": {
@@ -88,19 +106,6 @@
           }
         }
       ],
-      "dropShadow": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ],
       "padding": [
         {
           "properties": {
@@ -129,6 +134,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

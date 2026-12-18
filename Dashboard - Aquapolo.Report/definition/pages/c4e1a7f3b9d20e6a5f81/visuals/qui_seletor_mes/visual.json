@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "slc_periodo",
+  "name": "qui_seletor_mes",
   "position": {
-    "x": 1640,
-    "y": 84,
-    "z": 1000,
-    "height": 44,
-    "width": 244,
-    "tabOrder": 1000
+    "x": 1714,
+    "y": 31,
+    "z": 2000,
+    "height": 42,
+    "width": 190,
+    "tabOrder": 2000
   },
   "visual": {
     "visualType": "slicer",
@@ -75,6 +75,13 @@
                 }
               }
             },
+            "strictSingleSelect": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
             "selectAllCheckboxEnabled": {
               "expr": {
                 "Literal": {
@@ -106,7 +113,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#ffffff'"
                     }
                   }
                 }
@@ -117,7 +124,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#051B3F'"
+                      "Value": "'#001429'"
                     }
                   }
                 }
@@ -126,14 +133,14 @@
             "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "18D"
+                  "Value": "16D"
                 }
               }
             },
             "fontFamily": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bahnschrift, ''Segoe UI'', sans-serif'"
+                  "Value": "'''Segoe UI Semibold'', wf_segoe-ui_semibold, helvetica, arial, sans-serif'"
                 }
               }
             }
@@ -148,7 +155,7 @@
                 "Version": 2,
                 "From": [
                   {
-                    "Name": "s",
+                    "Name": "p",
                     "Entity": "Meses",
                     "Type": 0
                   }
@@ -162,7 +169,7 @@
                             "Column": {
                               "Expression": {
                                 "SourceRef": {
-                                  "Source": "s"
+                                  "Source": "p"
                                 }
                               },
                               "Property": "Período"
@@ -208,7 +215,25 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#001429'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }
@@ -269,6 +294,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

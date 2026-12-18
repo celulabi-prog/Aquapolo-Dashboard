@@ -1,4 +1,6 @@
-/// Meses para o seletor de Período da página Indicadores Químicos. O mês mais recente aparece como "Último mês", para a seleção salva acompanhar a base.
+/// Meses com leitura de químicos na planilha, para o seletor Mês da página Indicadores Químicos (tabela desconectada).
+/// O mês mais recente aparece como "Último mês": a seleção salva acompanha a planilha sozinha a cada atualização.
+/// Sem nada marcado, as medidas também usam o último mês com leitura.
 table Meses
 	lineageTag: cc930a72-8cac-4fdf-8d35-87a7bc51b2fd
 
@@ -23,30 +25,23 @@ table Meses
 
 		annotation SummarizationSetBy = Automatic
 
-	column Mês
-		dataType: string
-		isHidden
-		lineageTag: 4f82e3b8-bef6-49df-86af-8a4a473289df
-		summarizeBy: none
-		isNameInferred
-		sourceColumn: [Mês]
-		sortByColumn: Início
-
-		annotation SummarizationSetBy = Automatic
-
 	partition Meses = calculated
 		mode: import
 		source =
-				VAR _ult = CALCULATE ( MAX ( fato_indicadores[Data] ), fato_indicadores[Etapa] = "Químicos - Autonomia" )
-				VAR _ini = CALCULATE ( MIN ( fato_indicadores[Data] ), fato_indicadores[Etapa] = "Químicos - Autonomia" )
-				VAR _ultMes = DATE ( YEAR ( _ult ), MONTH ( _ult ), 1 )
-				VAR _meses =
-					DISTINCT ( SELECTCOLUMNS ( CALENDAR ( _ini, _ult ), "Início", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ) ) )
+				-- Dia com leitura = dia em que o consumo total de químicos tem valor (zero é célula vazia na origem) e que já passou.
+				VAR _dias =
+					CALCULATETABLE (
+						VALUES ( 'Dados BI'[Data] ),
+						'Dados BI'[Indicador] = "Químicos (Kg/m³)",
+						'Dados BI'[Valor] <> 0,
+						'Dados BI'[Data] <= TODAY ()
+					)
+				VAR _meses = DISTINCT ( SELECTCOLUMNS ( _dias, "Início", DATE ( YEAR ( 'Dados BI'[Data] ), MONTH ( 'Dados BI'[Data] ), 1 ) ) )
+				VAR _ultimo = MAXX ( _meses, [Início] )
 				RETURN
 					ADDCOLUMNS (
 						_meses,
-						"Período", IF ( [Início] = _ultMes, "Último mês", FORMAT ( [Início], "mmm/yyyy", "pt-BR" ) ),
-						"Mês", FORMAT ( [Início], "mmm/yyyy", "pt-BR" )
+						"Período", IF ( [Início] = _ultimo, "Último mês", FORMAT ( [Início], "mmm/yyyy", "pt-BR" ) )
 					)
 
 	annotation PBI_Id = 8f4fdf33c442404e9c479590cb0d8386

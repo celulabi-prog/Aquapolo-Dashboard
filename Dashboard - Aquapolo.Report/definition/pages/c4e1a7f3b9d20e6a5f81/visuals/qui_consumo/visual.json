@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "html_detalhe_quimico",
+  "name": "qui_consumo",
   "position": {
-    "x": 0,
-    "y": 0,
-    "z": 1000,
-    "height": 448,
-    "width": 500,
-    "tabOrder": 1000
+    "x": 16,
+    "y": 300,
+    "z": 2,
+    "height": 652,
+    "width": 938,
+    "tabOrder": 2
   },
   "visual": {
     "visualType": "htmlContent443BE3AD55E043BF878BED274D3A6855",
@@ -23,14 +23,32 @@
                       "Entity": "Medidas Químicos"
                     }
                   },
-                  "Property": "HTML Detalhe Químico"
+                  "Property": "HTML Qui Consumo"
                 }
               },
-              "queryRef": "Medidas Químicos.HTML Detalhe Químico",
-              "nativeQueryRef": "HTML Detalhe Químico"
+              "queryRef": "Medidas Químicos.HTML Qui Consumo",
+              "nativeQueryRef": "HTML Qui Consumo"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Medidas Químicos"
+                  }
+                },
+                "Property": "HTML Qui Consumo"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
       }
     },
     "objects": {
@@ -88,19 +106,6 @@
           }
         }
       ],
-      "dropShadow": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ],
       "padding": [
         {
           "properties": {
@@ -129,6 +134,19 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

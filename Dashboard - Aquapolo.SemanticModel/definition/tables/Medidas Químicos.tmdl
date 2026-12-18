@@ -1,736 +1,443 @@
-/// Medidas da página Indicadores Químicos. Período = mês escolhido no seletor (padrão: último mês com dado).
+/// Medidas da página Indicadores Químicos. Não edite à mão: o arquivo é gerado por ferramentas/preview/gerar_qui.py.
+/// Fonte: só a planilha Dados BI - Copia.xlsx, pela tabela Dados BI. As colunas de cada químico e a autonomia alvo ficam na tabela Químicos.
+/// Período: o mês marcado no seletor Mês (tabela Meses); sem nada marcado, o último mês com leitura. Dia com leitura = dia em que o consumo total (coluna Químicos (Kg/m³)) é diferente de zero e que já passou: na planilha, zero no total é célula vazia na origem.
+/// Consumo: média do mês ponderada pelo volume entregue aos clientes (soma do consumo dividida pelo volume somado), a mesma conta da Visão Geral. Autonomia: a última leitura positiva do mês. A planilha não traz estoque, consumo em kg nem o ano anterior.
 table 'Medidas Químicos'
 	lineageTag: c913bcc8-282e-48e5-bb16-56c9ae9da463
 
-	/// Última data com leitura de químicos na base (autonomia).
-	measure 'Químicos Última Data' =
+	/// Último dia com leitura de químicos na planilha. Dia com leitura = dia em que o consumo total (coluna Químicos (Kg/m³)) é diferente de zero e que já passou: na planilha, zero no total é célula vazia na origem.
+	measure 'Qui Última Data' = ```
 			CALCULATE (
-				MAX ( fato_indicadores[Data] ),
-				REMOVEFILTERS ( fato_indicadores ),
-				REMOVEFILTERS ( dim_indicadores ),
-				fato_indicadores[Etapa] = "Químicos - Autonomia"
+			    MAX ( 'Dados BI'[Data] ),
+			    'Dados BI'[Indicador] = "Químicos (Kg/m³)",
+			    'Dados BI'[Valor] <> 0,
+			    'Dados BI'[Data] <= TODAY ()
 			)
+			```
 		formatString: dd/mm/yyyy
 		displayFolder: Base
-		lineageTag: 9a916052-1ecb-4c2b-8908-1c231cdfdc21
+		lineageTag: 5adbf0f7-cb43-585d-a544-a88c1a5dd325
 
-	/// Último dia do mês escolhido em Período, ou a última leitura se ela for antes disso.
-	measure 'Químicos Data Fim' =
-			VAR _ult = [Químicos Última Data]
-			VAR _sel = SELECTEDVALUE ( Meses[Início] )
+	/// Primeiro dia do mês exibido: o mês marcado no seletor Mês (tabela Meses) ou, sem nada marcado, o último mês com leitura.
+	measure 'Qui Mês Início' = ```
+			VAR _sel = SELECTEDVALUE ( 'Meses'[Início] )
+			VAR _ult = [Qui Última Data]
 			RETURN
-				IF ( ISBLANK ( _sel ), _ult, MIN ( EOMONTH ( _sel, 0 ), _ult ) )
+			    SWITCH ( TRUE (), NOT ISBLANK ( _sel ), _sel, NOT ISBLANK ( _ult ), DATE ( YEAR ( _ult ), MONTH ( _ult ), 1 ) )
+			```
 		formatString: dd/mm/yyyy
 		displayFolder: Base
-		lineageTag: b3878b65-03da-482e-a181-fd662a77fc80
+		lineageTag: 38be3f0d-1635-5dd4-8cf8-4559ac5ec881
 
-	measure 'Químicos Data Início' =
-			VAR _f = [Químicos Data Fim]
+	/// Último dia com leitura dentro do mês exibido (no mês corrente, o mês ainda não acabou).
+	measure 'Qui Mês Fim' = ```
+			VAR _ini = [Qui Mês Início]
 			RETURN
-				DATE ( YEAR ( _f ), MONTH ( _f ), 1 )
+			    CALCULATE (
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Químicos (Kg/m³)",
+			        'Dados BI'[Valor] <> 0,
+			        'Dados BI'[Data] >= _ini && 'Dados BI'[Data] <= EOMONTH ( _ini, 0 ) && 'Dados BI'[Data] <= TODAY ()
+			    )
+			```
 		formatString: dd/mm/yyyy
 		displayFolder: Base
-		lineageTag: 9d50d9bf-45b8-4693-987e-abdfb5543e48
+		lineageTag: e508ff49-7801-5e66-b99d-7bf16fafebb7
 
-	measure 'Químicos Mês' = FORMAT ( [Químicos Data Início], "mmm/yyyy", "pt-BR" )
-		displayFolder: Base
-		lineageTag: 5ddfc52d-2175-4418-a212-cc46d638268e
-
-	measure 'Químicos Mês Ano Anterior' = FORMAT ( EDATE ( [Químicos Data Início], -12 ), "mmm/yyyy", "pt-BR" )
-		displayFolder: Base
-		lineageTag: dabeb7af-cd97-4b5c-b244-e823a006a71f
-
-	/// Consumo unitário de todos os químicos no mês (kg/m³), da base: soma dos consumos / soma do volume de clientes.
-	measure 'Consumo Unitário Total' =
-			VAR _ini = [Químicos Data Início]
-			VAR _fim = [Químicos Data Fim]
+	/// Quantos dias do mês exibido têm leitura de químicos.
+	measure 'Qui Dias com Leitura' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
 			RETURN
-				CALCULATE (
-					[Valor Indicador],
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Químicos | Consumo Unitário - Químicos",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-		formatString: 0.000
-		displayFolder: Consumo
-		lineageTag: 2b4bcf99-bf75-422d-82cb-04e443bc02fd
-
-	measure 'Consumo Unitário Total Mês Anterior' =
-			VAR _ini = EDATE ( [Químicos Data Início], -1 )
-			VAR _fim = EOMONTH ( _ini, 0 )
-			RETURN
-				CALCULATE (
-					[Valor Indicador],
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Químicos | Consumo Unitário - Químicos",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-		formatString: 0.000
-		displayFolder: Consumo
-		lineageTag: 2c579fc7-bddc-426c-a777-4ce2030188dd
-
-	/// Meta do consumo unitário total (Target_Max da dim_indicadores).
-	measure 'Meta Consumo Unitário Total' =
-			CALCULATE (
-				MAX ( dim_indicadores[Target_Max] ),
-				REMOVEFILTERS ( dim_indicadores ),
-				dim_indicadores[ID_Indicador] = "Químicos | Consumo Unitário - Químicos"
-			)
-		formatString: 0.00
-		displayFolder: Consumo
-		lineageTag: 8d860932-e4e6-42b6-8861-d7ed3e607989
-
-	/// Consumo unitário do químico no mês: consumo (kg) x 1000 / volume de clientes (m³) = g/m³.
-	measure 'Consumo Unitário Químico' =
-			VAR _ini = [Químicos Data Início]
-			VAR _fim = [Químicos Data Fim]
-			VAR _kg =
-				CALCULATE (
-					SUM ( 'Químicos Diário'[Consumo kg] ),
-					TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] ),
-					'Químicos Diário'[Data] >= _ini,
-					'Químicos Diário'[Data] <= _fim
-				)
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			RETURN
-				IF ( HASONEVALUE ( 'Químicos'[Químico] ), DIVIDE ( _kg * 1000, _vol ) )
-		formatString: 0.0
-		displayFolder: Consumo
-		lineageTag: e54955c4-39ce-47e3-a5ad-72739202b025
-
-	measure 'Consumo Unitário Químico Mês Anterior' =
-			VAR _ini = EDATE ( [Químicos Data Início], -1 )
-			VAR _fim = EOMONTH ( _ini, 0 )
-			VAR _kg =
-				CALCULATE (
-					SUM ( 'Químicos Diário'[Consumo kg] ),
-					TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] ),
-					'Químicos Diário'[Data] >= _ini,
-					'Químicos Diário'[Data] <= _fim
-				)
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			RETURN
-				IF ( HASONEVALUE ( 'Químicos'[Químico] ), DIVIDE ( _kg * 1000, _vol ) )
-		formatString: 0.0
-		displayFolder: Consumo
-		lineageTag: 2f5c3b33-e5cb-48ee-ad48-50917f26220d
-
-	measure 'Consumo Unitário Químico Ano Anterior' =
-			VAR _ini = EDATE ( [Químicos Data Início], -12 )
-			VAR _fim = EOMONTH ( _ini, 0 )
-			VAR _kg =
-				CALCULATE (
-					SUM ( 'Químicos Diário'[Consumo kg] ),
-					TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] ),
-					'Químicos Diário'[Data] >= _ini,
-					'Químicos Diário'[Data] <= _fim
-				)
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			RETURN
-				IF ( HASONEVALUE ( 'Químicos'[Químico] ), DIVIDE ( _kg * 1000, _vol ) )
-		formatString: 0.0
-		displayFolder: Consumo
-		lineageTag: 935df134-1614-4fd1-8202-f78b88796128
-
-	measure 'Consumo Unitário Químico Texto' =
-			VAR _v = [Consumo Unitário Químico]
-			RETURN
-				IF ( HASONEVALUE ( 'Químicos'[Químico] ), IF ( ISBLANK ( _v ), "—", FORMAT ( _v, "#,0.0", "pt-BR" ) ) )
-		displayFolder: Consumo
-		lineageTag: 7710d7c3-6a87-4df6-9e69-21491d61fcd0
-
-	/// Meta de consumo por químico (Target_Max da dim_indicadores). Hoje a base não tem; quando tiver, o status acende sozinho.
-	measure 'Meta Consumo Químico' =
-			VAR _id = "Químicos | " & SELECTEDVALUE ( 'Químicos'[Nome Base] )
-			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ),
-					CALCULATE ( MAX ( dim_indicadores[Target_Max] ), REMOVEFILTERS ( dim_indicadores ), dim_indicadores[ID_Indicador] = _id )
-				)
-		formatString: 0.0
-		displayFolder: Consumo
-		lineageTag: 5baf9589-61b7-4399-945e-920560c9d75c
-
-	/// 3 = dentro da meta, 2 = atenção (até 10% acima), 1 = fora da meta, 0 = sem meta ou sem dado.
-	measure 'Status Consumo Químico' =
-			VAR _v = [Consumo Unitário Químico]
-			VAR _m = [Meta Consumo Químico]
-			VAR Tolerancia = 0.10
-			RETURN
-				SWITCH ( TRUE (), ISBLANK ( _v ) || ISBLANK ( _m ), 0, _v <= _m, 3, _v <= _m * ( 1 + Tolerancia ), 2, 1 )
+			    CALCULATE ( DISTINCTCOUNT ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = "Químicos (Kg/m³)", 'Dados BI'[Valor] <> 0, 'Dados BI'[Data] >= _ini && 'Dados BI'[Data] <= _fim ) + 0
+			```
 		formatString: 0
-		displayFolder: Consumo
-		lineageTag: 07bdd5ae-2fb1-4b05-9954-076b3ef48bb6
+		displayFolder: Base
+		lineageTag: 201c2079-04d4-5839-8c48-52c7efca2944
 
-	/// Média de consumo (kg/dia) dos 7 dias que terminam na última leitura do período.
-	measure 'Consumo Médio 7 Dias' =
-			VAR _fim = [Químicos Data Fim]
-			VAR _filtro = TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] )
-			VAR _d =
-				CALCULATE ( MAX ( 'Químicos Diário'[Data] ), _filtro, 'Químicos Diário'[Data] <= _fim, NOT ISBLANK ( 'Químicos Diário'[Consumo kg] ) )
-			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ) && NOT ISBLANK ( _d ),
-					DIVIDE ( CALCULATE ( SUM ( 'Químicos Diário'[Consumo kg] ), _filtro, 'Químicos Diário'[Data] > _d - 7, 'Químicos Diário'[Data] <= _d ), 7 )
-				)
-		formatString: #,0
-		displayFolder: Consumo
-		lineageTag: de24b62b-c51a-4896-8d2b-f0441edcab2e
-
-	/// Média de consumo (kg/dia) dos 30 dias que terminam na última leitura do período.
-	measure 'Consumo Médio 30 Dias' =
-			VAR _fim = [Químicos Data Fim]
-			VAR _filtro = TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] )
-			VAR _d =
-				CALCULATE ( MAX ( 'Químicos Diário'[Data] ), _filtro, 'Químicos Diário'[Data] <= _fim, NOT ISBLANK ( 'Químicos Diário'[Consumo kg] ) )
-			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ) && NOT ISBLANK ( _d ),
-					DIVIDE ( CALCULATE ( SUM ( 'Químicos Diário'[Consumo kg] ), _filtro, 'Químicos Diário'[Data] > _d - 30, 'Químicos Diário'[Data] <= _d ), 30 )
-				)
-		formatString: #,0
-		displayFolder: Consumo
-		lineageTag: 02d93a33-c55c-462a-ae50-869675acf4a3
-
-	/// Estoque (kg) na última leitura do período: estoque em litros x densidade.
-	measure 'Estoque Atual' =
-			VAR _fim = [Químicos Data Fim]
-			VAR _filtro = TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] )
-			VAR _d =
-				CALCULATE ( MAX ( 'Químicos Diário'[Data] ), _filtro, 'Químicos Diário'[Data] <= _fim, NOT ISBLANK ( 'Químicos Diário'[Estoque L] ) )
-			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ) && NOT ISBLANK ( _d ),
-					CALCULATE ( SUMX ( 'Químicos Diário', 'Químicos Diário'[Estoque L] * 'Químicos Diário'[Densidade] ), _filtro, 'Químicos Diário'[Data] = _d )
-				)
-		formatString: #,0
-		displayFolder: Consumo
-		lineageTag: 5073ed46-0b8e-406f-a225-eb7d06413db8
-
-	/// Data da última leitura de autonomia do químico dentro do período.
-	measure 'Autonomia Data' =
-			VAR _fim = [Químicos Data Fim]
-			VAR _id = "Químicos - Autonomia | " & SELECTEDVALUE ( 'Químicos'[Nome Base] )
-			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ),
-					CALCULATE (
-						MAX ( fato_indicadores[Data] ),
-						REMOVEFILTERS ( dim_indicadores ),
-						fato_indicadores[ID_Indicador] = _id,
-						fato_indicadores[Data] <= _fim
-					)
-				)
-		formatString: dd/mm/yyyy
-		displayFolder: Autonomia
-		lineageTag: 1785547b-82df-4928-bef6-d88fb3e5e467
-
-	/// Autonomia (dias) na última leitura do período.
-	measure 'Autonomia Atual' =
-			VAR _d = [Autonomia Data]
-			VAR _id = "Químicos - Autonomia | " & SELECTEDVALUE ( 'Químicos'[Nome Base] )
-			RETURN
-				IF (
-					NOT ISBLANK ( _d ),
-					CALCULATE (
-						AVERAGE ( fato_indicadores[Valor] ),
-						REMOVEFILTERS ( dim_indicadores ),
-						fato_indicadores[ID_Indicador] = _id,
-						fato_indicadores[Data] = _d
-					)
-				)
-		formatString: 0.0
-		displayFolder: Autonomia
-		lineageTag: fb4c3ecc-4746-4f4b-8dec-4dcc14e9fbfe
-
-	/// Autonomia mínima do químico (Target_Min da dim_indicadores).
-	measure 'Autonomia Alvo' =
-			VAR _id = "Químicos - Autonomia | " & SELECTEDVALUE ( 'Químicos'[Nome Base] )
-			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ),
-					CALCULATE ( MAX ( dim_indicadores[Target_Min] ), REMOVEFILTERS ( dim_indicadores ), dim_indicadores[ID_Indicador] = _id )
-				)
-		formatString: 0
-		displayFolder: Autonomia
-		lineageTag: b740db05-1e3c-4025-a198-d2f8e8c3989a
-
-	/// 3 = dentro da meta, 2 = atenção (até 10% abaixo do alvo, como na Visão Geral), 1 = crítico, 0 = sem dado.
-	measure 'Autonomia Status' =
-			VAR _a = [Autonomia Atual]
-			VAR _t = [Autonomia Alvo]
-			VAR Tolerancia = 0.10
-			RETURN
-				SWITCH ( TRUE (), ISBLANK ( _a ) || ISBLANK ( _t ), 0, _a >= _t, 3, _a >= _t * ( 1 - Tolerancia ), 2, 1 )
-		formatString: 0
-		displayFolder: Autonomia
-		lineageTag: 998cfc83-4b35-4bdc-8a87-cb7df9fd55bf
-
-	measure 'Autonomia Atual Texto' =
-			VAR _a = [Autonomia Atual]
-			RETURN
-				IF ( HASONEVALUE ( 'Químicos'[Químico] ), IF ( ISBLANK ( _a ), "—", FORMAT ( _a, "#,0.0", "pt-BR" ) ) )
-		displayFolder: Autonomia
-		lineageTag: cbce6b90-7a2a-4c2d-abc2-bc7abe3323aa
-
-	measure 'Autonomia Alvo Texto' =
-			VAR _t = [Autonomia Alvo]
-			RETURN
-				IF ( NOT ISBLANK ( _t ), "> " & FORMAT ( _t, "0", "pt-BR" ) )
-		displayFolder: Autonomia
-		lineageTag: ef495bd6-ddb9-49e9-827a-07fe7df6a5be
-
-	/// Data da última leitura + autonomia (dias).
-	measure 'Previsão de Término' =
-			VAR _d = [Autonomia Data]
-			VAR _a = [Autonomia Atual]
-			RETURN
-				IF ( NOT ISBLANK ( _a ), _d + _a )
-		formatString: dd/mm/yyyy
-		displayFolder: Autonomia
-		lineageTag: 33452169-438a-4e04-85ea-0648c30daa73
-
-	/// Químico com a menor autonomia entre os que têm dado.
-	measure 'Menor Autonomia Químico' =
+	/// Consumo unitário de todos os químicos (kg/m³) nas datas em filtro: média dos dias com leitura, ponderada pelo volume entregue aos clientes no dia (equivale a somar o consumo e dividir pelo volume somado). É a mesma conta de [Químicos Período], da Visão Geral. Quem chama põe o filtro de datas.
+	measure 'Qui Total' = ```
+			VAR _dias =
+			    CALCULATETABLE (
+			        VALUES ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Químicos (Kg/m³)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
 			VAR _t =
-				FILTER (
-					ADDCOLUMNS ( ALL ( 'Químicos' ), "@a", [Autonomia Atual] ),
-					NOT ISBLANK ( [@a] )
-				)
+			    ADDCOLUMNS (
+			        _dias,
+			        "@v", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = "Químicos (Kg/m³)" ),
+			        "@p", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = "Clientes (L/s)" )
+			    )
 			RETURN
-				MAXX ( TOPN ( 1, _t, [@a], ASC ), 'Químicos'[Químico] )
-		displayFolder: Autonomia
-		lineageTag: e8041501-5e14-4a36-8b67-56ff23f7580a
+			    DIVIDE ( SUMX ( _t, [@v] * [@p] ), SUMX ( _t, [@p] ) )
+			```
+		formatString: 0.000
+		displayFolder: Base
+		lineageTag: 7664f07f-9760-5c72-82fa-181f95f3b201
 
-	measure 'Menor Autonomia' =
-			MINX (
-				FILTER (
-					ADDCOLUMNS ( ALL ( 'Químicos' ), "@a", [Autonomia Atual] ),
-					NOT ISBLANK ( [@a] )
-				),
-				[@a]
-			)
+	/// Consumo unitário total (kg/m³) do mês exibido.
+	measure 'Qui Total Mês' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			RETURN
+			    CALCULATE ( [Qui Total], 'Dados BI'[Data] >= _ini && 'Dados BI'[Data] <= _fim )
+			```
+		formatString: 0.000
+		displayFolder: Base
+		lineageTag: bd7f9160-cd04-5aa8-b5e2-e3aadcdd2188
+
+	/// Consumo unitário total (kg/m³) do mês anterior ao exibido, inteiro.
+	measure 'Qui Total Mês Anterior' = ```
+			VAR _ini = [Qui Mês Início]
+			RETURN
+			    IF ( NOT ISBLANK ( _ini ), CALCULATE ( [Qui Total], 'Dados BI'[Data] >= EDATE ( _ini, -1 ) && 'Dados BI'[Data] < _ini ) )
+			```
+		formatString: 0.000
+		displayFolder: Base
+		lineageTag: 232e69de-8e1a-55ed-accc-58f402797bff
+
+	/// Consumo unitário total (kg/m³) de 1º de janeiro até o fim do mês exibido.
+	measure 'Qui Total Ano' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			RETURN
+			    CALCULATE ( [Qui Total], 'Dados BI'[Data] >= DATE ( YEAR ( _ini ), 1, 1 ) && 'Dados BI'[Data] <= _fim )
+			```
+		formatString: 0.000
+		displayFolder: Base
+		lineageTag: bb4f787e-28d4-53e5-a1c4-ea90362e7fdb
+
+	/// Meta do consumo unitário total, em kg/m³ (quanto menor, melhor). É a do indicador Químicos da Visão Geral: para mudar, altere meta_max em ferramentas/preview/indicadores_op.py e rode gerar_op.py, gerar_v2.py e gerar_qui.py.
+	measure 'Qui Meta Consumo Total' = ```
+			0.14
+			```
+		formatString: 0.00
+		displayFolder: Base
+		lineageTag: b827a483-33f4-50cd-a6eb-f41ccf5b7131
+
+	/// Maior leitura diária de consumo que o químico em contexto pode ter para valer: 50 vezes a mediana dos dias com consumo (positivos) dele, em todo o histórico. Acima disso é erro de planilha (divisão por um volume perto de zero), como o Vitec 5100 de 27/11/2026: 5.227 g/m³ contra uma mediana de 2,4.
+	measure 'Qui Limite Pico' = ```
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Consumo] )
+			VAR _mediana =
+			    CALCULATE (
+			        MEDIAN ( 'Dados BI'[Valor] ),
+			        REMOVEFILTERS ( 'Dados BI' ),
+			        'Dados BI'[Indicador] = _col,
+			        'Dados BI'[Valor] > 0,
+			        'Dados BI'[Data] <= TODAY ()
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _col ), 50 * _mediana )
+			```
+		formatString: 0.0
+		displayFolder: Consumo
+		lineageTag: b75dc480-1890-57ee-9f6f-4637950d7496
+
+	/// Consumo do químico em contexto (g/m³) nas datas em filtro: média ponderada pelo volume entregue aos clientes no dia, a mesma conta do consumo total. Entram todos os dias com leitura, inclusive os de consumo zero (dia sem dosagem, como o Ácido Cítrico fora das limpezas) e os negativos (acertos de estoque, que compensam o dia vizinho e também entram no total da planilha). Ficam de fora só os picos acima de [Qui Limite Pico]. Quem chama põe o filtro de datas.
+	measure 'Qui Consumo' = ```
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Consumo] )
+			VAR _lim = [Qui Limite Pico]
+			VAR _dias =
+			    CALCULATETABLE (
+			        VALUES ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Químicos (Kg/m³)",
+			        'Dados BI'[Valor] <> 0,
+			        KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
+			    )
+			VAR _t =
+			    FILTER (
+			        ADDCOLUMNS (
+			            _dias,
+			            "@v", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = _col ),
+			            "@p", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = "Clientes (L/s)" )
+			        ),
+			        NOT ISBLANK ( [@v] ) && ( ISBLANK ( _lim ) || ABS ( [@v] ) <= _lim )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _col ), DIVIDE ( SUMX ( _t, [@v] * [@p] ), SUMX ( _t, [@p] ) ) )
+			```
+		formatString: 0.0
+		displayFolder: Consumo
+		lineageTag: 11627db6-0b2f-5363-9af5-94793ce31486
+
+	/// Consumo do químico em contexto (g/m³) no mês exibido.
+	measure 'Qui Consumo Mês' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			RETURN
+			    CALCULATE ( [Qui Consumo], 'Dados BI'[Data] >= _ini && 'Dados BI'[Data] <= _fim )
+			```
+		formatString: 0.0
+		displayFolder: Consumo
+		lineageTag: 19eeacfe-1c75-501c-a0e5-fb148518246b
+
+	/// Consumo do químico em contexto (g/m³) no mês anterior ao exibido, inteiro.
+	measure 'Qui Consumo Mês Anterior' = ```
+			VAR _ini = [Qui Mês Início]
+			RETURN
+			    IF ( NOT ISBLANK ( _ini ), CALCULATE ( [Qui Consumo], 'Dados BI'[Data] >= EDATE ( _ini, -1 ) && 'Dados BI'[Data] < _ini ) )
+			```
+		formatString: 0.0
+		displayFolder: Consumo
+		lineageTag: c5bdff4c-2341-5b0c-b6a2-c05411464c31
+
+	/// Consumo do químico em contexto (g/m³) de 1º de janeiro até o fim do mês exibido.
+	measure 'Qui Consumo Ano' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			RETURN
+			    CALCULATE ( [Qui Consumo], 'Dados BI'[Data] >= DATE ( YEAR ( _ini ), 1, 1 ) && 'Dados BI'[Data] <= _fim )
+			```
+		formatString: 0.0
+		displayFolder: Consumo
+		lineageTag: cedff637-9e49-59ab-8419-49636333e68c
+
+	/// Quantas leituras de consumo do químico em contexto ficaram de fora no mês exibido por passarem de [Qui Limite Pico].
+	measure 'Qui Picos Descartados' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Consumo] )
+			VAR _lim = [Qui Limite Pico]
+			RETURN
+			    IF ( NOT ISBLANK ( _lim ), CALCULATE ( COUNTROWS ( 'Dados BI' ), 'Dados BI'[Indicador] = _col, ABS ( 'Dados BI'[Valor] ) > _lim, 'Dados BI'[Data] >= _ini && 'Dados BI'[Data] <= _fim ) ) + 0
+			```
+		formatString: 0
+		displayFolder: Consumo
+		lineageTag: 2b85526f-b81d-502c-b345-35d26870786d
+
+	/// Dia da leitura de autonomia do químico em contexto: a última leitura positiva do mês exibido, até o último dia com leitura de químicos (zero e negativo não são leitura).
+	measure 'Qui Autonomia Data' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Autonomia] )
+			RETURN
+			    CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = _col, 'Dados BI'[Valor] > 0, 'Dados BI'[Data] >= _ini && 'Dados BI'[Data] <= _fim )
+			```
+		formatString: dd/mm/yyyy
+		displayFolder: Autonomia
+		lineageTag: df64affd-e48b-570e-94de-9e398458c4ca
+
+	/// Autonomia do químico em contexto, em dias de estoque, na leitura de [Qui Autonomia Data].
+	measure 'Qui Autonomia' = ```
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Autonomia] )
+			VAR _d = [Qui Autonomia Data]
+			RETURN
+			    IF ( NOT ISBLANK ( _d ), CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = _col, 'Dados BI'[Data] = _d ) )
+			```
 		formatString: 0.0
 		displayFolder: Autonomia
-		lineageTag: f03940f1-aa4d-4cf0-a7b8-a6cea9d2e11e
+		lineageTag: 61802820-48ef-5c62-859e-caa1efae7171
 
-	measure 'Menor Autonomia Alvo' =
-			VAR _q = [Menor Autonomia Químico]
+	/// Menor autonomia (dias) do químico em contexto entre as leituras positivas do mês exibido.
+	measure 'Qui Autonomia Mínima' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Autonomia] )
 			RETURN
-				CALCULATE ( [Autonomia Alvo], 'Químicos'[Químico] = _q )
-		formatString: 0
-		displayFolder: Autonomia
-		lineageTag: ce5f3291-285f-446d-9b0d-2105223e0f88
-
-	measure 'Menor Autonomia Status' =
-			VAR _q = [Menor Autonomia Químico]
-			RETURN
-				CALCULATE ( [Autonomia Status], 'Químicos'[Químico] = _q )
-		formatString: 0
-		displayFolder: Autonomia
-		lineageTag: 48612d8d-4b12-4c1a-baba-83d212b12736
-
-	measure 'Químicos Abaixo do Alvo' =
-			COUNTROWS (
-				FILTER (
-					ADDCOLUMNS ( ALL ( 'Químicos' ), "@a", [Autonomia Atual], "@t", [Autonomia Alvo] ),
-					NOT ISBLANK ( [@a] ) && [@a] < [@t]
-				)
-			) + 0
-		formatString: 0
-		displayFolder: Autonomia
-		lineageTag: 8edc64ef-fe53-4204-8da4-25dbb2a84848
-
-	measure 'Químicos com Autonomia' =
-			COUNTROWS (
-				FILTER (
-					ADDCOLUMNS ( ALL ( 'Químicos' ), "@a", [Autonomia Atual] ),
-					NOT ISBLANK ( [@a] )
-				)
-			) + 0
-		formatString: 0
-		displayFolder: Autonomia
-		lineageTag: 55d1ce0a-d242-4fa9-abaa-62d1c7804d38
-
-	measure 'Químicos sem Autonomia' = COUNTROWS ( ALL ( 'Químicos' ) ) - [Químicos com Autonomia]
-		formatString: 0
-		displayFolder: Autonomia
-		lineageTag: 3a60b61f-1028-47d1-9c3b-fdd5fcc9fa9a
-
-	/// Mês a mês (eixo Jan–Dez) do ano do período. "Todos" = consumo total (kg/m³); um químico = g/m³.
-	measure 'Evolução Ano Selecionado' =
-			VAR _ult = [Químicos Última Data]
-			VAR _ano = YEAR ( [Químicos Data Fim] )
-			VAR _m = SELECTEDVALUE ( 'Mês do Ano'[Nº] )
-			VAR _ini = DATE ( _ano, _m, 1 )
-			VAR _fim = MIN ( EOMONTH ( _ini, 0 ), _ult )
-			VAR _q = SELECTEDVALUE ( 'Seletor Químico'[Opção], "Todos" )
-			VAR _total =
-				CALCULATE (
-					[Valor Indicador],
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Químicos | Consumo Unitário - Químicos",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			VAR _kg =
-				CALCULATE ( SUM ( 'Químicos Diário'[Consumo kg] ), 'Químicos Diário'[Químico] = _q, 'Químicos Diário'[Data] >= _ini, 'Químicos Diário'[Data] <= _fim )
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			RETURN
-				IF ( NOT ISBLANK ( _m ) && _ini <= _ult, IF ( _q = "Todos", _total, DIVIDE ( _kg * 1000, _vol ) ) )
-		formatString: 0.000
-		displayFolder: Evolução
-		lineageTag: e2b87d1b-ee3d-44ec-94d4-cf8f9e77d799
-
-	/// Igual a Evolução Ano Selecionado, um ano antes. Só aparece com a caixa "Comparar com mesmo mês do ano anterior" marcada.
-	measure 'Evolução Ano Anterior' =
-			VAR _ult = [Químicos Última Data]
-			VAR _ano = YEAR ( [Químicos Data Fim] ) - 1
-			VAR _m = SELECTEDVALUE ( 'Mês do Ano'[Nº] )
-			VAR _ini = DATE ( _ano, _m, 1 )
-			VAR _fim = MIN ( EOMONTH ( _ini, 0 ), _ult )
-			VAR _q = SELECTEDVALUE ( 'Seletor Químico'[Opção], "Todos" )
-			VAR _total =
-				CALCULATE (
-					[Valor Indicador],
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Químicos | Consumo Unitário - Químicos",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			VAR _kg =
-				CALCULATE ( SUM ( 'Químicos Diário'[Consumo kg] ), 'Químicos Diário'[Químico] = _q, 'Químicos Diário'[Data] >= _ini, 'Químicos Diário'[Data] <= _fim )
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			RETURN
-				IF (
-					ISFILTERED ( 'Comparar Ano Anterior'[Opção] ) && NOT ISBLANK ( _m ) && _ini <= _ult,
-					IF ( _q = "Todos", _total, DIVIDE ( _kg * 1000, _vol ) )
-				)
-		formatString: 0.000
-		displayFolder: Evolução
-		lineageTag: 52bab804-9d6f-4df5-82ed-d7a43737d899
-
-	/// Linha da meta no gráfico de evolução (só para "Todos", porque não há meta por químico).
-	measure 'Evolução Meta' =
-			VAR _q = SELECTEDVALUE ( 'Seletor Químico'[Opção], "Todos" )
-			RETURN
-				IF ( _q = "Todos" && HASONEVALUE ( 'Mês do Ano'[Nº] ), [Meta Consumo Unitário Total] )
-		formatString: 0.000
-		displayFolder: Evolução
-		lineageTag: b636a66b-e72e-44fc-b803-4e395dcb170d
-
-	/// Mês a mês do ano do período para o químico da dica de ferramenta (g/m³).
-	measure 'Evolução Químico' =
-			VAR _ult = [Químicos Última Data]
-			VAR _ano = YEAR ( [Químicos Data Fim] )
-			VAR _m = SELECTEDVALUE ( 'Mês do Ano'[Nº] )
-			VAR _ini = DATE ( _ano, _m, 1 )
-			VAR _fim = MIN ( EOMONTH ( _ini, 0 ), _ult )
-			VAR _kg =
-				CALCULATE (
-					SUM ( 'Químicos Diário'[Consumo kg] ),
-					TREATAS ( VALUES ( 'Químicos'[Químico] ), 'Químicos Diário'[Químico] ),
-					'Químicos Diário'[Data] >= _ini,
-					'Químicos Diário'[Data] <= _fim
-				)
-			VAR _vol =
-				CALCULATE (
-					SUM ( fato_indicadores[Valor] ),
-					REMOVEFILTERS ( dim_indicadores ),
-					fato_indicadores[ID_Indicador] = "Volumes | Todos Clientes",
-					fato_indicadores[Data] >= _ini,
-					fato_indicadores[Data] <= _fim
-				)
-			RETURN
-				IF ( HASONEVALUE ( 'Químicos'[Químico] ) && NOT ISBLANK ( _m ) && _ini <= _ult, DIVIDE ( _kg * 1000, _vol ) )
+			    CALCULATE ( MIN ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = _col, 'Dados BI'[Valor] > 0, 'Dados BI'[Data] >= _ini && 'Dados BI'[Data] <= _fim )
+			```
 		formatString: 0.0
-		displayFolder: Evolução
-		lineageTag: 25ba6b73-951f-460d-84b1-14858844c60f
+		displayFolder: Autonomia
+		lineageTag: e7d8dcf0-0070-5976-9b64-b99838fe04a2
 
-	/// Barra da tabela de consumo (imagem SVG). Tamanho proporcional ao maior consumo do mês.
-	measure 'SVG Barra Consumo' =
-			VAR _v = [Consumo Unitário Químico]
-			VAR _max = MAXX ( ALL ( 'Químicos' ), [Consumo Unitário Químico] )
-			VAR _cor = SWITCH ( [Status Consumo Químico], 3, "%2327e08a", 2, "%23f6cf2f", 1, "%23ff4b4b", "%2338bdf8" )
-			VAR _w = 430
-			VAR _larg = IF ( _max > 0, MAX ( 0, _v ) / _max * _w, 0 )
-			VAR _conteudo =
-				IF (
-					ISBLANK ( _v ),
-					"<text x='2' y='13' font-family='Segoe UI' font-size='13' font-style='italic' fill='%236f86ab'>sem fonte na base</text>",
-					"<rect width='" & _w & "' height='16' rx='3' fill='%2310305f'/><rect width='"
-						& FORMAT ( _larg, "0.0", "en-US" ) & "' height='16' rx='3' fill='" & _cor & "'/>"
-				)
+	/// Autonomia (dias) do químico em contexto na última leitura positiva do mês anterior ao exibido.
+	measure 'Qui Autonomia Mês Anterior' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _col = SELECTEDVALUE ( 'Químicos'[Coluna Autonomia] )
+			VAR _d = CALCULATE ( MAX ( 'Dados BI'[Data] ), 'Dados BI'[Indicador] = _col, 'Dados BI'[Valor] > 0, 'Dados BI'[Data] >= EDATE ( _ini, -1 ) && 'Dados BI'[Data] < _ini )
 			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ),
-					"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='" & _w & "' height='16' viewBox='0 0 " & _w & " 16'>"
-						& _conteudo & "</svg>"
-				)
-		displayFolder: Visuais
-		lineageTag: f5b05225-e1f8-4dd5-92ca-ba3ee40557a3
-		dataCategory: ImageUrl
+			    IF ( NOT ISBLANK ( _ini ) && NOT ISBLANK ( _d ), CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = _col, 'Dados BI'[Data] = _d ) )
+			```
+		formatString: 0.0
+		displayFolder: Autonomia
+		lineageTag: 0ba6213c-58ed-5678-bb96-99be4029adfc
 
-	/// Bolinha de status da tabela de consumo. A cor vem de [Cor Status Consumo] (formatação condicional da cor da fonte).
-	measure 'Status Consumo Ícone' = IF ( HASONEVALUE ( 'Químicos'[Químico] ), "⬤" )
-		displayFolder: Visuais
-		lineageTag: e29f0969-eb72-44f2-afc7-bd2c29037c20
-
-	measure 'Cor Status Consumo' = SWITCH ( [Status Consumo Químico], 3, "#27e08a", 2, "#f6cf2f", 1, "#ff4b4b", "#5d6f8f" )
-		displayFolder: Visuais
-		lineageTag: e3e347cb-abd9-4eac-b6e7-e05fb50889b9
-
-	/// Barra da tabela de autonomia (imagem SVG), na cor do status. Tamanho proporcional à maior autonomia.
-	measure 'SVG Barra Autonomia' =
-			VAR _a = [Autonomia Atual]
-			VAR _max = MAXX ( ALL ( 'Químicos' ), [Autonomia Atual] )
-			VAR _cor = SWITCH ( [Autonomia Status], 3, "%2327e08a", 2, "%23f6cf2f", 1, "%23ff4b4b", "%235d6f8f" )
-			VAR _w = 400
-			VAR _larg = IF ( _max > 0, MAX ( 0, _a ) / _max * _w, 0 )
-			VAR _conteudo =
-				IF (
-					ISBLANK ( _a ),
-					"<text x='2' y='13' font-family='Segoe UI' font-size='13' font-style='italic' fill='%236f86ab'>sem dado na base</text>",
-					"<rect width='" & _w & "' height='16' rx='3' fill='%2310305f'/><rect width='"
-						& FORMAT ( _larg, "0.0", "en-US" ) & "' height='16' rx='3' fill='" & _cor & "'/>"
-				)
+	/// Situação da autonomia do químico em contexto: "d" acima do alvo, "a" atenção (até 10% abaixo do alvo), "f" abaixo do alvo, "n" sem leitura, "s" sem alvo. O alvo é a coluna Autonomia Alvo da tabela Químicos.
+	measure 'Qui Autonomia Situação' = ```
+			VAR _a = [Qui Autonomia]
+			VAR _al = SELECTEDVALUE ( 'Químicos'[Autonomia Alvo] )
 			RETURN
-				IF (
-					HASONEVALUE ( 'Químicos'[Químico] ),
-					"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='" & _w & "' height='16' viewBox='0 0 " & _w & " 16'>"
-						& _conteudo & "</svg>"
-				)
-		displayFolder: Visuais
-		lineageTag: 31e8e882-38e4-46d8-a0b0-1078277d863c
-		dataCategory: ImageUrl
+			    SWITCH ( TRUE (), ISBLANK ( _a ), "n", ISBLANK ( _al ), "s", _a > _al, "d", _a >= _al * 0.9, "a", "f" )
+			```
+		displayFolder: Autonomia
+		lineageTag: ec5c92db-a8cd-5b54-8a1a-1735aeb7a7a4
 
-	/// Bolinha de status da tabela de autonomia. A cor vem de [Cor Status Autonomia] (formatação condicional da cor da fonte).
-	measure 'Status Autonomia Ícone' = IF ( HASONEVALUE ( 'Químicos'[Químico] ), "⬤" )
-		displayFolder: Visuais
-		lineageTag: db3608be-b8d8-40bd-bc82-9ee808cf0640
-
-	measure 'Cor Status Autonomia' = SWITCH ( [Autonomia Status], 3, "#27e08a", 2, "#f6cf2f", 1, "#ff4b4b", "#5d6f8f" )
-		displayFolder: Visuais
-		lineageTag: 9d5c23fb-cdde-418f-9258-a9c6df445dbf
-
-	measure 'HTML Cartão Consumo' =
-			-- Cartão "Consumo unitário – Químicos": valor do mês, variação vs mês anterior e meta.
-			VAR Valor = [Consumo Unitário Total]
-			VAR Anterior = [Consumo Unitário Total Mês Anterior]
-			VAR Meta = [Meta Consumo Unitário Total]
-			VAR Tolerancia = 0.10
-			VAR VarPer = DIVIDE ( Valor - Anterior, Anterior )
-			VAR CorValor =
-				SWITCH ( TRUE (), ISBLANK ( Valor ), "#9db2d3", Valor <= Meta, "#ffffff", Valor <= Meta * ( 1 + Tolerancia ), "#f6cf2f", "#ff4b4b" )
-			VAR CorVar = IF ( VarPer <= 0, "#27e08a", "#ff4b4b" )
-			VAR Seta = IF ( VarPer > 0, "▲", "▼" )
-			VAR BlocoVar =
-				IF (
-					NOT ISBLANK ( VarPer ),
-					"<span style='font-size:26px;line-height:36px;color:" & CorVar & "'>" & Seta & "</span>"
-						& "<div><div style='font-size:30px;font-weight:700;line-height:36px;color:" & CorVar & "'>" & FORMAT ( VarPer, "+0.0%;-0.0%;0.0%", "pt-BR" ) & "</div>"
-						& "<div style='font-size:14px;color:#c9d6ea;line-height:1.2'>vs. mês anterior<br>(" & FORMAT ( Anterior, "0.000", "pt-BR" ) & ")</div></div>"
-				)
+	/// Lado direito do cabeçalho da página Indicadores Químicos: o mês exibido, com as datas da primeira à última leitura, e a palavra "Mês" ao lado da lista suspensa.
+	measure 'HTML Qui Período' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			VAR _per = IF ( ISBLANK ( _fim ), "&#8212;", IF ( _ini = _fim, FORMAT ( _ini, "dd/mm" ), FORMAT ( _ini, "dd/mm" ) & " a " & FORMAT ( _fim, "dd/mm" ) ) )
+			VAR _mesAnt = IF ( ISBLANK ( _ini ), "&#8212;", FORMAT ( EDATE ( _ini, -1 ), "mmm/yyyy", "pt-BR" ) )
+			VAR _perAno = IF ( ISBLANK ( _fim ), "&#8212;", "01/01 a " & FORMAT ( _fim, "dd/mm" ) )
+			VAR _mes = IF ( ISBLANK ( _ini ), "sem leitura", FORMAT ( _ini, "mmmm", "pt-BR" ) & " de " & YEAR ( _ini ) )
 			RETURN
-				"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#fff;display:flex;align-items:center;height:96px;padding:0 14px;overflow:hidden'>"
-					& "<div style='font-size:78px;font-weight:700;line-height:1;letter-spacing:-1px;min-width:226px;color:" & CorValor & "'>"
-					& IF ( ISBLANK ( Valor ), "—", FORMAT ( Valor, "0.000", "pt-BR" ) ) & "</div>"
-					& "<div style='display:flex;align-items:flex-start;gap:8px;margin-left:6px;min-width:190px'>" & BlocoVar & "</div>"
-					& "<div style='width:2px;height:76px;background:#143a72;margin:0 18px'></div>"
-					& "<div style='line-height:1.1'><div style='font-size:16px;color:#d7e2f4'>Target</div>"
-					& "<div style='font-size:30px;font-weight:700'>&lt; " & FORMAT ( Meta, "0.00", "pt-BR" ) & "</div>"
-					& "<div style='font-size:14px;color:#c9d6ea'>kg/m³</div></div>"
-					& "</div>"
-		displayFolder: Visuais
-		lineageTag: 8ad74ccb-fc78-4b85-adbb-8d412bd3ed35
+			    "<style>html,body{margin:0;padding:0;height:100%;overflow:hidden}*{box-sizing:border-box}</style><div style='font-family:Segoe UI,sans-serif;font-variant-numeric:tabular-nums;color:#f3f8fd;height:100vh;width:100%;overflow:hidden;position:relative;display:flex'><div style='width:340px;height:103px;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:14px'><svg width='36' height='36' viewBox='0 0 24 24' fill='none' stroke='#3aa7f2' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' style='flex:none'><rect x='3.5' y='5' width='17' height='15.5' rx='2.2'/><path d='M3.5 10h17M8 3v4M16 3v4'/></svg><div style='white-space:nowrap'><div style='font-size:17px;line-height:22px;color:#a8bfd6'>" & _mes & "</div><div style='font-size:30px;font-weight:700;line-height:36px'>" & _per & "</div></div></div><div style='position:absolute;left:368px;top:20px;width:1px;height:64px;background:#1f4263'></div><div style='position:absolute;left:369px;top:31px;width:98px;height:42px;display:flex;align-items:center;justify-content:flex-end;font-size:17px;color:#a8bfd6'>M&#234;s</div></div>"
+			```
+		displayFolder: HTML
+		lineageTag: 67559dc4-8f85-5010-be1b-05bd3a0a9b66
 
-	measure 'HTML Cartão Menor Autonomia' =
-			-- Cartão "Menor autonomia": químico com menos dias de estoque e o alerta em relação ao alvo dele.
-			VAR Q = [Menor Autonomia Químico]
-			VAR V = [Menor Autonomia]
-			VAR Alvo = [Menor Autonomia Alvo]
-			VAR St = [Menor Autonomia Status]
-			VAR Cor = SWITCH ( St, 3, "#27e08a", 2, "#f6cf2f", 1, "#ff4b4b", "#9db2d3" )
-			VAR Borda = SWITCH ( St, 3, "#1f9e67", 2, "#b89b1d", "#c93b3b" )
-			VAR Fundo = SWITCH ( St, 3, "rgba(10,90,60,.35)", 2, "rgba(120,100,10,.35)", "rgba(120,20,30,.35)" )
-			VAR CorTitulo = SWITCH ( St, 3, "#27e08a", 2, "#f6cf2f", "#ff7b6b" )
-			VAR Titulo = IF ( St = 3, "Dentro da meta", "Atenção" )
-			VAR Texto = IF ( St = 3, "Acima do alvo", "Abaixo do alvo" ) & "<br>(&gt; " & FORMAT ( Alvo, "0", "pt-BR" ) & " dias)"
+	/// Os três cartões do alto da página Indicadores Químicos: consumo unitário total (valor, meta, medidor e variação sobre o mês anterior), menor autonomia e quantos químicos estão abaixo do alvo. Ao passar o mouse, cada cartão abre a sua aba de detalhe ao lado.
+	measure 'HTML Qui Cartões' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			VAR _per = IF ( ISBLANK ( _fim ), "&#8212;", IF ( _ini = _fim, FORMAT ( _ini, "dd/mm" ), FORMAT ( _ini, "dd/mm" ) & " a " & FORMAT ( _fim, "dd/mm" ) ) )
+			VAR _mesAnt = IF ( ISBLANK ( _ini ), "&#8212;", FORMAT ( EDATE ( _ini, -1 ), "mmm/yyyy", "pt-BR" ) )
+			VAR _perAno = IF ( ISBLANK ( _fim ), "&#8212;", "01/01 a " & FORMAT ( _fim, "dd/mm" ) )
+			VAR _v1 = [Qui Total Mês]
+			VAR _an1 = [Qui Total Mês Anterior]
+			VAR _rf1 = [Qui Meta Consumo Total]
+			VAR _ano1 = [Qui Total Ano]
+			VAR _dias1 = [Qui Dias com Leitura]
+			VAR _s1 = SWITCH ( TRUE (), ISBLANK ( _v1 ), "n", ISBLANK ( _rf1 ), "s", _v1 <= _rf1, "d", _v1 <= _rf1 * 1.1, "a", "f" )
+			VAR _cr1 = SWITCH ( _s1, "f", "#ff5c63", "a", "#ffd257", "d", "#57d68d", "#a8bfd6" )
+			VAR _si1 = SWITCH ( _s1, "d", "Dentro da meta", "a", "Atenção", "f", "Fora da meta", "n", "Sem leitura", "Sem meta" )
+			VAR _br1 = 4 + 0.95 * DIVIDE ( _v1, _rf1 ) * 100
+			VAR _x1 = 4 + ( MIN ( MAX ( _br1, 4 ), 156 ) - 4 ) * 1.9736842105263157
+			VAR _md1 = SWITCH ( TRUE (), _s1 = "s" || _s1 = "n", "<div style='width:308px;height:32px;flex:none;display:flex;align-items:center;gap:8px'><span style='width:14px;height:14px;flex:none;border-radius:50%;border:2px solid #a8bfd6'></span><span style='font-size:16px;color:#a8bfd6'>" & IF ( _s1 = "n", "sem leitura", "sem meta" ) & "</span></div>", _s1 = "d", "<svg width='308' height='32' viewBox='0 0 308 32' style='display:block;flex:none;overflow:visible'><rect x='4' y='16' width='300' height='6' fill='#143454'/><rect x='4.0' y='16' width='187.5' height='6' fill='#2b7d62'/><path d='M191.5 12v14' stroke='#f3f8fd' stroke-width='1.5'/><path d='M" & FORMAT ( _x1 - 5, "0.0", "en-US" ) & " 3h10l-5 8z' fill='#f3f8fd'/><path d='M" & FORMAT ( _x1, "0.0", "en-US" ) & " 10v16' stroke='#f3f8fd' stroke-width='2.5'/></svg>", _br1 > 156, "<svg width='308' height='32' viewBox='0 0 308 32' style='display:block;flex:none;overflow:visible'><rect x='4' y='13' width='276.3' height='10' fill='#143454'/><rect x='4.0' y='13' width='187.5' height='10' fill='#2b7d62'/><rect x='191.5' y='10' width='90.8' height='16' fill='" & _cr1 & "'/><path d='M205.5 29l5-22M214.5 29l5-22' stroke='" & IF ( _s1 = "a", "#1c2424", "#261a2c" ) & "' stroke-width='3.5'/><path d='M191.5 8v20' stroke='#f3f8fd' stroke-width='1.5'/><path d='M280.3 4l14 14-14 14z' fill='" & _cr1 & "'/></svg>", _br1 < 4, "<svg width='308' height='32' viewBox='0 0 308 32' style='display:block;flex:none;overflow:visible'><rect x='16' y='13' width='288.0' height='10' fill='#143454'/><rect x='4.0' y='13' width='187.5' height='10' fill='#2b7d62'/><rect x='15' y='10' width='176.5' height='16' fill='" & _cr1 & "'/><path d='M177.5 29l-5-22M168.5 29l-5-22' stroke='" & IF ( _s1 = "a", "#1c2424", "#261a2c" ) & "' stroke-width='3.5'/><path d='M191.5 8v20' stroke='#f3f8fd' stroke-width='1.5'/><path d='M16 4l-14 14 14 14z' fill='" & _cr1 & "'/></svg>", _s1 = "a", "<svg width='308' height='26' viewBox='0 0 308 26' style='display:block;flex:none;overflow:visible'><rect x='4' y='11' width='300' height='8' fill='#143454'/><rect x='4.0' y='11' width='187.5' height='8' fill='#2b7d62'/><rect x='191.5' y='11' width='" & FORMAT ( _x1 - 191.5, "0.0", "en-US" ) & "' height='8' fill='#ffd257'/><path d='M191.5 7v16' stroke='#f3f8fd' stroke-width='1.5'/><path d='M" & FORMAT ( _x1 - 6, "0.0", "en-US" ) & " 0h12l-6 9z' fill='#ffd257'/><path d='M" & FORMAT ( _x1, "0.0", "en-US" ) & " 7v16' stroke='#ffd257' stroke-width='3'/></svg>", "<svg width='308' height='32' viewBox='0 0 308 32' style='display:block;flex:none;overflow:visible'><rect x='4' y='13' width='300' height='10' fill='#143454'/><rect x='4.0' y='13' width='187.5' height='10' fill='#2b7d62'/><rect x='191.5' y='13' width='" & FORMAT ( _x1 - 191.5, "0.0", "en-US" ) & "' height='10' fill='#ff5c63'/><path d='M191.5 8v20' stroke='#f3f8fd' stroke-width='1.5'/><path d='M" & FORMAT ( _x1 - 7, "0.0", "en-US" ) & " 0h14l-7 11z' fill='#ff5c63'/><path d='M" & FORMAT ( _x1, "0.0", "en-US" ) & " 9v19' stroke='#ff5c63' stroke-width='3.5'/></svg>" )
+			VAR _te1 = NOT ISBLANK ( _v1 ) && NOT ISBLANK ( _an1 ) && _an1 > 0
+			VAR _dr1 = ROUND ( DIVIDE ( _v1 - _an1, _an1 ), 3 )
+			VAR _vr1 = "<div style='display:flex;align-items:center;gap:8px;white-space:nowrap'><svg width='20' height='20' viewBox='0 0 16 16' fill='none' stroke='#f3f8fd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='" & IF ( NOT _te1 || _dr1 = 0, "M3 8h10", IF ( _dr1 > 0, "M8 13.5V2.5M3 7.5l5-5 5 5", "M8 2.5v11M3 8.5l5 5 5-5" ) ) & "'/></svg><span style='font-size:26px;font-weight:700;line-height:32px'>" & IF ( _te1, FORMAT ( _dr1, "+0.0%;-0.0%;0.0%", "pt-BR" ), "&#8212;" ) & "</span><span style='font-size:17px;line-height:32px;color:#a8bfd6;margin-left:2px'>" & IF ( NOT _te1 || _dr1 = 0, "", IF ( _dr1 < 0, "melhorou", "piorou" ) ) & "</span></div>"
+			VAR _dest1 = ( _s1 = "a" || _s1 = "f" )
+			VAR _pct1 = IF ( ISBLANK ( _v1 ) || ISBLANK ( _rf1 ), "&#8212;", FORMAT ( DIVIDE ( _v1, _rf1 ), "0%", "pt-BR" ) )
+			VAR _ta = ADDCOLUMNS ( 'Químicos', "@a", [Qui Autonomia], "@al", 'Químicos'[Autonomia Alvo], "@d", [Qui Autonomia Data] )
+			VAR _tb = ADDCOLUMNS ( _ta, "@s", SWITCH ( TRUE (), ISBLANK ( [@a] ), "n", ISBLANK ( [@al] ), "s", [@a] > [@al], "d", [@a] >= [@al] * 0.9, "a", "f" ) )
+			VAR _nq = COUNTROWS ( _tb ) + 0
+			VAR _nf = COUNTROWS ( FILTER ( _tb, [@s] = "f" ) ) + 0
+			VAR _na = COUNTROWS ( FILTER ( _tb, [@s] = "a" ) ) + 0
+			VAR _nd = COUNTROWS ( FILTER ( _tb, [@s] = "d" ) ) + 0
+			VAR _nn = _nq - _nf - _na - _nd
+			VAR _com = FILTER ( _tb, NOT ISBLANK ( [@a] ) )
+			VAR _men = TOPN ( 1, _com, [@a], ASC, 'Químicos'[Ordem], ASC )
+			VAR _nm2 = MAXX ( _men, 'Químicos'[Químico] )
+			VAR _v2 = MAXX ( _men, [@a] )
+			VAR _rf2 = MAXX ( _men, [@al] )
+			VAR _d2 = MAXX ( _men, [@d] )
+			VAR _s2 = SWITCH ( TRUE (), ISBLANK ( _v2 ), "n", ISBLANK ( _rf2 ), "s", _v2 > _rf2, "d", _v2 >= _rf2 * 0.9, "a", "f" )
+			VAR _cr2 = SWITCH ( _s2, "f", "#ff5c63", "a", "#ffd257", "d", "#57d68d", "#a8bfd6" )
+			VAR _si2 = SWITCH ( _s2, "d", "Acima do alvo", "a", "Atenção", "f", "Abaixo do alvo", "n", "Sem leitura", "Sem meta" )
+			VAR _br2 = 4 + 0.95 * DIVIDE ( _v2, _rf2 ) * 100
+			VAR _x2 = 4 + ( MIN ( MAX ( _br2, 4 ), 156 ) - 4 ) * 1.9736842105263157
+			VAR _md2 = SWITCH ( TRUE (), _s2 = "s" || _s2 = "n", "<div style='width:308px;height:32px;flex:none;display:flex;align-items:center;gap:8px'><span style='width:14px;height:14px;flex:none;border-radius:50%;border:2px solid #a8bfd6'></span><span style='font-size:16px;color:#a8bfd6'>" & IF ( _s2 = "n", "sem leitura", "sem meta" ) & "</span></div>", _s2 = "d", "<svg width='308' height='32' viewBox='0 0 308 32' style='display:block;flex:none;overflow:visible'><rect x='4' y='16' width='300' height='6' fill='#143454'/><rect x='191.5' y='16' width='112.5' height='6' fill='#2b7d62'/><path d='M191.5 12v14' stroke='#f3f8fd' stroke-width='1.5'/><path d='M" & FORMAT ( _x2 - 5, "0.0", "en-US" ) & " 3h10l-5 8z' fill='#f3f8fd'/><path d='M" & FORMAT ( _x2, "0.0", "en-US" ) & " 10v16' stroke='#f3f8fd' stroke-width='2.5'/></svg>", _br2 > 156, "<svg width='308' height='32' viewBox='0 0 308 32' style='display:block;flex:none;overflow:visible'><rect x='4' y='13' width='276.3' height='10' fill='#143454'/><rect x='191.5' y='13' width='112.5' height='10' fill='#2b7d62'/><rect x='191.5' y='10' width='90.8' height='16' fill='" & _cr2 & "'/><path d='M205.5 29l5-22M214.5 29l5-22' stroke='" & IF ( _s2 = "a", "#1c2424", "#261a2c" ) & "' stroke-width='3.5'/><path d='M191.5 8v20' stroke='#f3f8fd' stroke-width='1.5'/><path d='M280.3 4l14 14-14 14z' fill='" & _cr2 & "'/></svg>", _br2 < 4, "<svg width='308' height='32' viewBox='0 0 308 32' style='display:block;flex:none;overflow:visible'><rect x='16' y='13' width='288.0' height='10' fill='#143454'/><rect x='191.5' y='13' width='112.5' height='10' fill='#2b7d62'/><rect x='15' y='10' width='176.5' height='16' fill='" & _cr2 & "'/><path d='M177.5 29l-5-22M168.5 29l-5-22' stroke='" & IF ( _s2 = "a", "#1c2424", "#261a2c" ) & "' stroke-width='3.5'/><path d='M191.5 8v20' stroke='#f3f8fd' stroke-width='1.5'/><path d='M16 4l-14 14 14 14z' fill='" & _cr2 & "'/></svg>", _s2 = "a", "<svg width='308' height='26' viewBox='0 0 308 26' style='display:block;flex:none;overflow:visible'><rect x='4' y='11' width='300' height='8' fill='#143454'/><rect x='191.5' y='11' width='112.5' height='8' fill='#2b7d62'/><rect x='" & FORMAT ( _x2, "0.0", "en-US" ) & "' y='11' width='" & FORMAT ( 191.5 - _x2, "0.0", "en-US" ) & "' height='8' fill='#ffd257'/><path d='M191.5 7v16' stroke='#f3f8fd' stroke-width='1.5'/><path d='M" & FORMAT ( _x2 - 6, "0.0", "en-US" ) & " 0h12l-6 9z' fill='#ffd257'/><path d='M" & FORMAT ( _x2, "0.0", "en-US" ) & " 7v16' stroke='#ffd257' stroke-width='3'/></svg>", "<svg width='308' height='32' viewBox='0 0 308 32' style='display:block;flex:none;overflow:visible'><rect x='4' y='13' width='300' height='10' fill='#143454'/><rect x='191.5' y='13' width='112.5' height='10' fill='#2b7d62'/><rect x='" & FORMAT ( _x2, "0.0", "en-US" ) & "' y='13' width='" & FORMAT ( 191.5 - _x2, "0.0", "en-US" ) & "' height='10' fill='#ff5c63'/><path d='M191.5 8v20' stroke='#f3f8fd' stroke-width='1.5'/><path d='M" & FORMAT ( _x2 - 7, "0.0", "en-US" ) & " 0h14l-7 11z' fill='#ff5c63'/><path d='M" & FORMAT ( _x2, "0.0", "en-US" ) & " 9v19' stroke='#ff5c63' stroke-width='3.5'/></svg>" )
+			VAR _dest2 = ( _s2 = "a" || _s2 = "f" )
+			VAR _r2 = DIVIDE ( _v2, _rf2 )
+			VAR _fr2 = SWITCH ( TRUE (), ISBLANK ( _r2 ), "", _r2 >= 2, FORMAT ( ROUND ( _r2, 1 ), "#,##0.0", "pt-BR" ) & " vezes o alvo", ROUND ( ABS ( _r2 - 1 ) * 100, 0 ) < 1, "no limite do alvo", FORMAT ( ROUND ( ABS ( _r2 - 1 ) * 100, 0 ), "0" ) & "%" & IF ( _r2 > 1, " acima do alvo", " abaixo do alvo" ) )
+			VAR _tres = CONCATENATEX ( TOPN ( 3, _com, [@a], ASC, 'Químicos'[Ordem], ASC ), "<div><div style='font-size:16px;color:#a8bfd6'>" & 'Químicos'[Químico] & "</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & FORMAT ( [@a], "#,##0.0", "pt-BR" ) & " dias</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>alvo &gt; " & FORMAT ( [@al], "0", "pt-BR" ) & "</div></div>", "", [@a], ASC, 'Químicos'[Ordem], ASC )
+			VAR _fita = CONCATENATEX ( _tb, SWITCH ( [@s], "f", "<span style='flex:1;height:14px;background:#ff5c63'></span>", "a", "<span style='flex:1;height:10px;background:#ffd257'></span>", "d", "<span style='flex:1;height:6px;background:#2b7d62'></span>", "<span style='flex:1;height:6px;background:#5f88b0'></span>" ), "", 'Químicos'[Ordem], ASC )
+			VAR _nomesF = CONCATENATEX ( FILTER ( _tb, [@s] = "f" ), 'Químicos'[Químico], ", ", 'Químicos'[Ordem], ASC )
+			VAR _nomesA = CONCATENATEX ( FILTER ( _tb, [@s] = "a" ), 'Químicos'[Químico], ", ", 'Químicos'[Ordem], ASC )
+			VAR _txt3 = SWITCH ( TRUE (), _nq = _nn, "Sem leitura de autonomia no m&#234;s.", _nf + _na = 0, "Todos os qu&#237;micos est&#227;o acima do alvo.", IF ( _nf > 0, "<b style='color:#ff5c63'>Abaixo do alvo:</b> " & _nomesF, "" ) & IF ( _nf > 0 && _na > 0, " &#183; ", "" ) & IF ( _na > 0, "<b style='color:#ffd257'>Em aten&#231;&#227;o:</b> " & _nomesA, "" ) )
 			RETURN
-				IF (
-					ISBLANK ( V ),
-					"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#9db2d3;font-size:20px;padding:30px 20px'>Sem dado de autonomia no período</div>",
-					"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#fff;display:flex;align-items:center;height:96px;padding:0 18px;overflow:hidden'>"
-						& "<div style='min-width:226px'><div style='font-size:20px;line-height:24px;color:#d7e2f4'>" & Q & "</div>"
-						& "<div style='font-size:64px;font-weight:700;line-height:66px;color:" & Cor & "'>" & FORMAT ( V, "0.0", "pt-BR" ) & "</div></div>"
-						& "<div style='width:2px;height:76px;background:#143a72;margin:0 18px'></div>"
-						& "<div style='display:flex;align-items:center;gap:16px;width:282px;height:84px;padding:0 18px;border-radius:10px;border:1.5px solid " & Borda & ";background:" & Fundo & "'>"
-						& "<div style='width:44px;height:44px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;background:" & Cor & "'>" & IF ( St = 3, "✓", "!" ) & "</div>"
-						& "<div><div style='font-size:24px;font-weight:700;color:" & CorTitulo & "'>" & Titulo & "</div>"
-						& "<div style='font-size:17px;color:#f1e3e3;line-height:1.2'>" & Texto & "</div></div></div>"
-						& "</div>"
-				)
-		displayFolder: Visuais
-		lineageTag: 592834d4-7cb1-4df9-a5d4-85e623c6f326
+			    "<style>html,body{margin:0;padding:0;height:100%;overflow:hidden}*{box-sizing:border-box}</style><style>.dc{display:none}.ind{cursor:help}.ind:hover{box-shadow:inset 0 0 0 1px #2f79ad}.ind:hover>.dc{display:block}</style><div style='font-family:Segoe UI,sans-serif;font-variant-numeric:tabular-nums;color:#f3f8fd;height:100vh;width:100%;overflow:hidden;display:flex;gap:12px'><div class='ind' style='flex:1.32 1 0;position:relative;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 18px 12px;background:#041729;border-radius:3px;border:" & IF ( _dest1, "2px", "1px" ) & " solid " & IF ( _dest1, _cr1, "#1f4263" ) & "'><div style='display:flex;align-items:flex-start;justify-content:space-between;gap:16px;white-space:nowrap'><div><div style='font-size:22px;font-weight:700;line-height:28px'>Consumo unit&#225;rio total</div><div style='font-size:16px;line-height:20px;color:#a8bfd6'>todos os qu&#237;micos &#183; kg/m&#179; &#183; meta &#8804; 0,14</div></div><div style='display:flex;align-items:center;gap:9px;height:28px'>" & SWITCH ( _s1, "d", "<span style='width:16px;height:16px;flex:none;border-radius:50%;background:#57d68d'></span>", "a", "<span style='width:0;height:0;flex:none;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:17px solid #ffd257'></span>", "f", "<span style='width:14px;height:14px;flex:none;background:#ff5c63;transform:rotate(45deg);margin:0 3px'></span>", "<span style='width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #a8bfd6'></span>" ) & "<span style='font-size:20px;font-weight:700;color:" & _cr1 & "'>" & _si1 & "</span></div></div><div style='display:flex;align-items:flex-end;justify-content:space-between;gap:20px;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:8px'><span style='font-size:72px;font-weight:700;line-height:76px;letter-spacing:-1.5px;color:" & IF ( _dest1, _cr1, "#f3f8fd" ) & "'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.000", "pt-BR" ) ) & "</span><span style='font-size:22px;color:#a8bfd6'>kg/m&#179;</span></div><div style='display:flex;flex-direction:column;gap:3px'><div style='display:flex;align-items:baseline;gap:8px;padding-left:4px'><span style='font-size:28px;font-weight:700;line-height:32px;color:" & _cr1 & "'>" & _pct1 & "</span><span style='font-size:17px;color:#a8bfd6'>da meta</span></div>" & _md1 & "<div style='display:flex;align-items:center;gap:10px;padding-left:4px'>" & _vr1 & "<span style='font-size:16px;color:#a8bfd6'>" & IF ( _te1, "sobre " & _mesAnt, "sem leitura em " & _mesAnt ) & "</span></div></div></div><div class='dc' style='position:absolute;left:100%;top:0;margin-left:12px;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #2f6690;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#f3f8fd'>Consumo unit&#225;rio total</b><span style='font-size:18px;color:#a8bfd6'>kg/m&#179;</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _cr1 & "'>" & _si1 & "</b></div><div style='display:flex;gap:32px;margin-top:7px'><div><div style='font-size:16px;color:#a8bfd6'>M&#234;s exibido</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _per & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.000", "pt-BR" ) ) & "</div></div><div><div style='font-size:16px;color:#a8bfd6'>M&#234;s anterior</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _mesAnt & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>" & IF ( ISBLANK ( _an1 ), "&#8212;", FORMAT ( _an1, "#,##0.000", "pt-BR" ) ) & "</div></div><div><div style='font-size:16px;color:#a8bfd6'>Acumulado do ano</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _perAno & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>" & IF ( ISBLANK ( _ano1 ), "&#8212;", FORMAT ( _ano1, "#,##0.000", "pt-BR" ) ) & "</div></div><div><div style='font-size:16px;color:#a8bfd6'>Meta</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>&#8804; 0,14</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>" & _pct1 & " da meta</div></div><div><div style='font-size:16px;color:#a8bfd6'>Dias com leitura</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & FORMAT ( _dias1, "0" ) & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>no m&#234;s</div></div></div></div></div><div class='ind' style='flex:1 1 0;position:relative;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 18px 12px;background:#041729;border-radius:3px;border:" & IF ( _dest2, "2px", "1px" ) & " solid " & IF ( _dest2, _cr2, "#1f4263" ) & "'><div style='display:flex;align-items:flex-start;justify-content:space-between;gap:16px;white-space:nowrap'><div><div style='font-size:22px;font-weight:700;line-height:28px'>Menor autonomia</div><div style='font-size:16px;line-height:20px;color:#a8bfd6'>" & IF ( ISBLANK ( _nm2 ), "&#8212;", _nm2 ) & " &#183; alvo &gt; " & IF ( ISBLANK ( _rf2 ), "&#8212;", FORMAT ( _rf2, "#,##0", "pt-BR" ) ) & " dias &#183; leitura de " & IF ( ISBLANK ( _d2 ), "&#8212;", FORMAT ( _d2, "dd/mm" ) ) & "</div></div><div style='display:flex;align-items:center;gap:9px;height:28px'>" & SWITCH ( _s2, "d", "<span style='width:16px;height:16px;flex:none;border-radius:50%;background:#57d68d'></span>", "a", "<span style='width:0;height:0;flex:none;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:17px solid #ffd257'></span>", "f", "<span style='width:14px;height:14px;flex:none;background:#ff5c63;transform:rotate(45deg);margin:0 3px'></span>", "<span style='width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #a8bfd6'></span>" ) & "<span style='font-size:20px;font-weight:700;color:" & _cr2 & "'>" & _si2 & "</span></div></div><div style='display:flex;align-items:flex-end;justify-content:space-between;gap:20px;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:8px'><span style='font-size:72px;font-weight:700;line-height:76px;letter-spacing:-1.5px;color:" & IF ( _dest2, _cr2, "#f3f8fd" ) & "'>" & IF ( ISBLANK ( _v2 ), "&#8212;", FORMAT ( _v2, "#,##0.0", "pt-BR" ) ) & "</span><span style='font-size:22px;color:#a8bfd6'>dias</span></div><div style='display:flex;flex-direction:column;gap:3px'><div style='padding-left:4px;font-size:28px;font-weight:700;line-height:32px'>" & IF ( ISBLANK ( _nm2 ), "&#8212;", _nm2 ) & "</div>" & _md2 & "<div style='padding-left:4px;font-size:16px;line-height:24px;color:#d3e1ef'>" & _fr2 & "</div></div></div><div class='dc' style='position:absolute;left:100%;top:0;margin-left:12px;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #2f6690;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#f3f8fd'>Menores autonomias</b><span style='font-size:18px;color:#a8bfd6'>dias de estoque</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:#a8bfd6'>leitura de " & IF ( ISBLANK ( _fim ), "&#8212;", FORMAT ( _fim, "dd/mm" ) ) & "</b></div><div style='display:flex;gap:32px;margin-top:7px'>" & _tres & "</div></div></div><div class='ind' style='flex:1 1 0;position:relative;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 18px 12px;background:#041729;border-radius:3px;border:" & IF ( _nf > 0, "2px", "1px" ) & " solid " & SWITCH ( TRUE (), _nf > 0, "#ff5c63", _na > 0, "#ffd257", "#1f4263" ) & "'><div style='display:flex;align-items:flex-start;justify-content:space-between;gap:16px;white-space:nowrap'><div><div style='font-size:22px;font-weight:700;line-height:28px'>Abaixo do alvo de autonomia</div><div style='font-size:16px;line-height:20px;color:#a8bfd6'>" & _nq & " qu&#237;micos acompanhados &#183; leitura de " & IF ( ISBLANK ( _fim ), "&#8212;", FORMAT ( _fim, "dd/mm" ) ) & "</div></div>" & IF ( _na > 0, "<div style='display:flex;align-items:center;gap:9px;height:28px'><span style='width:0;height:0;flex:none;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:17px solid #ffd257'></span><span style='font-size:20px;font-weight:700;color:#ffd257'>" & _na & " em aten&#231;&#227;o</span></div>", "" ) & "</div><div style='display:flex;align-items:flex-end;gap:22px'><div style='display:flex;align-items:baseline;gap:8px'><span style='font-size:72px;font-weight:700;line-height:76px;letter-spacing:-1.5px;color:" & IF ( _nf > 0, "#ff5c63", "#f3f8fd" ) & "'>" & _nf & "</span><span style='font-size:22px;color:#a8bfd6'>de " & _nq & "</span></div><div style='flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding-bottom:8px'><div style='height:14px;display:flex;align-items:flex-end;gap:4px'>" & _fita & "</div><div style='font-size:17px;line-height:22px;color:#d3e1ef'>" & _txt3 & "</div></div></div><div class='dc' style='position:absolute;right:100%;top:0;margin-right:12px;z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #2f6690;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#f3f8fd'>Autonomia dos qu&#237;micos</b><span style='font-size:18px;color:#a8bfd6'>situa&#231;&#227;o</span></div><div style='display:flex;gap:32px;margin-top:7px'><div><div style='font-size:16px;color:#a8bfd6'>Acima do alvo</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _nd & "</div></div><div><div style='font-size:16px;color:#a8bfd6'>Em aten&#231;&#227;o</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _na & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>at&#233; 10% abaixo</div></div><div><div style='font-size:16px;color:#a8bfd6'>Abaixo do alvo</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _nf & "</div></div><div><div style='font-size:16px;color:#a8bfd6'>Sem leitura</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _nn & "</div></div></div></div></div></div>"
+			```
+		displayFolder: HTML
+		lineageTag: aaefcb3b-2989-5244-b34b-4cfdb37e68cf
 
-	measure 'HTML Cartão Abaixo do Alvo' =
-			-- Cartão "Químicos abaixo da autonomia alvo": quantos estão abaixo, entre os que têm dado.
-			VAR N = [Químicos Abaixo do Alvo]
-			VAR Tot = [Químicos com Autonomia]
-			VAR Sem = [Químicos sem Autonomia]
-			VAR Cor = IF ( N > 0, "#ff4b4b", "#27e08a" )
-			VAR Borda = IF ( N > 0, "#c93b3b", "#1f9e67" )
-			VAR Fundo = IF ( N > 0, "rgba(120,20,30,.35)", "rgba(10,90,60,.35)" )
-			VAR Titulo = IF ( N > 0, "Atenção", "Dentro da meta" )
-			VAR Texto = IF ( N > 0, "Químicos abaixo<br>da autonomia alvo", "Todos acima<br>da autonomia alvo" )
+	/// Bloco "Consumo por químico": o valor do mês (g/m³), a participação na soma dos químicos e a variação sobre o mês anterior. Ao passar o mouse num químico, abre a aba com o mês, o mês anterior e o acumulado do ano.
+	measure 'HTML Qui Consumo' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			VAR _per = IF ( ISBLANK ( _fim ), "&#8212;", IF ( _ini = _fim, FORMAT ( _ini, "dd/mm" ), FORMAT ( _ini, "dd/mm" ) & " a " & FORMAT ( _fim, "dd/mm" ) ) )
+			VAR _mesAnt = IF ( ISBLANK ( _ini ), "&#8212;", FORMAT ( EDATE ( _ini, -1 ), "mmm/yyyy", "pt-BR" ) )
+			VAR _perAno = IF ( ISBLANK ( _fim ), "&#8212;", "01/01 a " & FORMAT ( _fim, "dd/mm" ) )
+			VAR _tab = ADDCOLUMNS ( 'Químicos', "@v", [Qui Consumo Mês], "@an", [Qui Consumo Mês Anterior], "@ano", [Qui Consumo Ano], "@pic", [Qui Picos Descartados] )
+			VAR _soma = SUMX ( _tab, MAX ( [@v], 0 ) )
+			VAR _meio = AVERAGEX ( _tab, 'Químicos'[Ordem] )
+			VAR _linhas =
+			    CONCATENATEX (
+			        _tab,
+			        VAR _v1 = [@v]
+			        VAR _an1 = [@an]
+			        VAR _pa1 = IF ( NOT ISBLANK ( _v1 ) && _soma > 0, DIVIDE ( MAX ( _v1, 0 ), _soma ) )
+			        VAR _pt1 = IF ( ISBLANK ( _pa1 ), "&#8212;", FORMAT ( _pa1, "0%", "pt-BR" ) )
+			        VAR _te1 = NOT ISBLANK ( _v1 ) && NOT ISBLANK ( _an1 ) && _an1 > 0
+			        VAR _dr1 = ROUND ( DIVIDE ( _v1 - _an1, _an1 ), 3 )
+			        VAR _vr1 = "<div style='display:flex;align-items:center;gap:5px;white-space:nowrap'><svg width='14' height='14' viewBox='0 0 16 16' fill='none' stroke='#f3f8fd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='" & IF ( NOT _te1 || _dr1 = 0, "M3 8h10", IF ( _dr1 > 0, "M8 13.5V2.5M3 7.5l5-5 5 5", "M8 2.5v11M3 8.5l5 5 5-5" ) ) & "'/></svg><span style='font-size:16px;font-weight:700;line-height:20px'>" & IF ( _te1, FORMAT ( _dr1, "+0.0%;-0.0%;0.0%", "pt-BR" ), "&#8212;" ) & "</span><span style='font-size:16px;line-height:20px;color:#a8bfd6;margin-left:2px'>" & "" & "</span></div>"
+			        RETURN
+			            "<div class='ind ln' style='position:relative;flex:1 1 0;min-height:56px;display:grid;column-gap:16px;align-items:center;padding:0 16px 0 10px;border-top:1px solid #11304c;grid-template-columns:176px 132px minmax(0,1fr) 54px 124px;border-left:6px solid transparent'><div style='white-space:nowrap'><div style='font-size:20px;font-weight:600;line-height:24px'>" & 'Químicos'[Químico] & "</div><div style='font-size:16px;line-height:20px;color:#a8bfd6'>m&#234;s anterior: " & IF ( ISBLANK ( _an1 ), "&#8212;", FORMAT ( _an1, "#,##0.0", "pt-BR" ) ) & "</div></div><div style='font-size:36px;font-weight:700;line-height:40px;text-align:right;white-space:nowrap'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.0", "pt-BR" ) ) & "</div><div style='height:10px;background:#143454'><div style='width:" & FORMAT ( 100 * MIN ( MAX ( _pa1, 0 ), 1 ), "0.0", "en-US" ) & "%;height:10px;background:#3aa7f2'></div></div><div style='font-size:17px;font-weight:600;color:#d3e1ef;white-space:nowrap'>" & _pt1 & "</div><div>" & _vr1 & "</div><div class='dc' style='position:absolute;left:12px;margin:3px 0;" & IF ( 'Químicos'[Ordem] < _meio, "top:100%", "bottom:100%" ) & ";z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #2f6690;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#f3f8fd'>" & 'Químicos'[Químico] & "</b><span style='font-size:18px;color:#a8bfd6'>g/m&#179;</span></div><div style='display:flex;gap:28px;margin-top:7px'><div><div style='font-size:16px;color:#a8bfd6'>M&#234;s exibido</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _per & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.0", "pt-BR" ) ) & "</div></div><div><div style='font-size:16px;color:#a8bfd6'>M&#234;s anterior</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _mesAnt & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>" & IF ( ISBLANK ( _an1 ), "&#8212;", FORMAT ( _an1, "#,##0.0", "pt-BR" ) ) & "</div></div><div><div style='font-size:16px;color:#a8bfd6'>Acumulado do ano</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _perAno & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>" & IF ( ISBLANK ( [@ano] ), "&#8212;", FORMAT ( [@ano], "#,##0.0", "pt-BR" ) ) & "</div></div><div><div style='font-size:16px;color:#a8bfd6'>Participa&#231;&#227;o</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & _pt1 & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>da soma</div></div>" & IF ( [@pic] > 0, "<div><div style='font-size:16px;color:#a8bfd6'>Fora da conta</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & FORMAT ( [@pic], "0" ) & "" & IF ( [@pic] = 1, " leitura", " leituras" ) & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>pico de planilha</div></div>", "" ) & "</div></div></div>",
+			        "",
+			        'Químicos'[Ordem], ASC
+			    )
 			RETURN
-				"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#fff;display:flex;align-items:center;height:96px;padding:0 22px;overflow:hidden'>"
-					& "<div style='font-size:78px;font-weight:700;line-height:1;color:" & Cor & "'>" & N & "</div>"
-					& "<div style='margin-left:20px;min-width:180px'><div style='font-size:26px'>de <b>" & Tot & "</b> químicos</div>"
-					& IF ( Sem > 0, "<div style='font-size:15px;color:#9db2d3'>(" & Sem & " sem dado na base)</div>" )
-					& "</div>"
-					& "<div style='width:2px;height:76px;background:#143a72;margin:0 18px'></div>"
-					& "<div style='display:flex;align-items:center;gap:16px;width:266px;height:84px;padding:0 18px;border-radius:10px;border:1.5px solid " & Borda & ";background:" & Fundo & "'>"
-					& "<div style='width:44px;height:44px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;background:" & Cor & "'>" & IF ( N > 0, "!", "✓" ) & "</div>"
-					& "<div><div style='font-size:24px;font-weight:700;color:" & IF ( N > 0, "#ff7b6b", "#27e08a" ) & "'>" & Titulo & "</div>"
-					& "<div style='font-size:17px;color:#f1e3e3;line-height:1.2'>" & Texto & "</div></div></div>"
-					& "</div>"
-		displayFolder: Visuais
-		lineageTag: 50045626-45d1-4ffe-9fd5-c91f5acbf6a9
+			    "<style>html,body{margin:0;padding:0;height:100%;overflow:hidden}*{box-sizing:border-box}</style><style>.dc{display:none}.ind{cursor:help}.ind:hover{box-shadow:inset 0 0 0 1px #2f79ad}.ind:hover>.dc{display:block}</style><style>.ln:hover{background:rgba(58,167,242,0.09)!important}</style><div style='font-family:Segoe UI,sans-serif;font-variant-numeric:tabular-nums;color:#f3f8fd;height:100vh;width:100%;overflow:hidden;display:flex;flex-direction:column;background:#041729;border:2px solid #1f4263;border-radius:3px'><div style='height:72px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 16px 0 16px;background:#0a2137;white-space:nowrap'><div><div style='font-size:24px;font-weight:700;line-height:30px'>Consumo por qu&#237;mico</div><div style='font-size:16px;line-height:20px;color:#a8bfd6'>g/m&#179; &#183; m&#233;dia do m&#234;s, ponderada pelo volume entregue</div></div><div style='text-align:right'><div style='font-size:16px;line-height:20px;color:#a8bfd6'>m&#234;s exibido</div><div style='font-size:20px;font-weight:600;line-height:26px'>" & _per & "</div></div></div><div style='flex:1;min-height:0;display:flex;flex-direction:column'>" & _linhas & "</div></div>"
+			```
+		displayFolder: HTML
+		lineageTag: 51d530c4-8d7c-58ad-8507-924de38a035c
 
-	measure 'HTML Legenda Comparativo' =
-			"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#fff;display:flex;align-items:center;height:26px;padding:0 4px;overflow:hidden'>"
-				& "<span style='font-size:19px'>Consumo unitário por químico (g/m³)</span>"
-				& "<span style='margin-left:auto;display:flex;gap:26px;font-size:16px'>"
-				& "<span><span style='display:inline-block;width:13px;height:13px;border-radius:50%;background:#2f9bff'></span> " & [Químicos Mês Ano Anterior] & "</span>"
-				& "<span><span style='display:inline-block;width:13px;height:13px;border-radius:50%;background:#27e08a'></span> " & [Químicos Mês] & "</span>"
-				& "</span></div>"
-		displayFolder: Visuais
-		lineageTag: fe24dbce-c641-47cb-9469-7b2f08fc7071
-
-	measure 'HTML Título Evolução' =
-			VAR Q = SELECTEDVALUE ( 'Seletor Químico'[Opção], "Todos" )
-			VAR Unidade = IF ( Q = "Todos", "kg/m³", "g/m³" )
-			VAR Comparar = ISFILTERED ( 'Comparar Ano Anterior'[Opção] )
-			VAR Ano = YEAR ( [Químicos Data Fim] )
+	/// Bloco "Autonomia dos químicos": os dias de estoque na última leitura do mês, o medidor contra o alvo e a situação. A linha em atenção ou abaixo do alvo ganha cor. Ao passar o mouse, abre a aba com a leitura, o alvo, a menor autonomia do mês e a do fim do mês anterior.
+	measure 'HTML Qui Autonomia' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			VAR _per = IF ( ISBLANK ( _fim ), "&#8212;", IF ( _ini = _fim, FORMAT ( _ini, "dd/mm" ), FORMAT ( _ini, "dd/mm" ) & " a " & FORMAT ( _fim, "dd/mm" ) ) )
+			VAR _mesAnt = IF ( ISBLANK ( _ini ), "&#8212;", FORMAT ( EDATE ( _ini, -1 ), "mmm/yyyy", "pt-BR" ) )
+			VAR _perAno = IF ( ISBLANK ( _fim ), "&#8212;", "01/01 a " & FORMAT ( _fim, "dd/mm" ) )
+			VAR _tab = ADDCOLUMNS ( 'Químicos', "@a", [Qui Autonomia], "@al", 'Químicos'[Autonomia Alvo], "@d", [Qui Autonomia Data], "@min", [Qui Autonomia Mínima], "@an", [Qui Autonomia Mês Anterior] )
+			VAR _tb = ADDCOLUMNS ( _tab, "@s", SWITCH ( TRUE (), ISBLANK ( [@a] ), "n", ISBLANK ( [@al] ), "s", [@a] > [@al], "d", [@a] >= [@al] * 0.9, "a", "f" ) )
+			VAR _nq = COUNTROWS ( _tb ) + 0
+			VAR _nf = COUNTROWS ( FILTER ( _tb, [@s] = "f" ) ) + 0
+			VAR _na = COUNTROWS ( FILTER ( _tb, [@s] = "a" ) ) + 0
+			VAR _nd = COUNTROWS ( FILTER ( _tb, [@s] = "d" ) ) + 0
+			VAR _meio = AVERAGEX ( _tb, 'Químicos'[Ordem] )
+			VAR _linhas =
+			    CONCATENATEX (
+			        _tb,
+			        VAR _v1 = [@a]
+			        VAR _rf1 = [@al]
+			        VAR _s1 = SWITCH ( TRUE (), ISBLANK ( _v1 ), "n", ISBLANK ( _rf1 ), "s", _v1 > _rf1, "d", _v1 >= _rf1 * 0.9, "a", "f" )
+			        VAR _cr1 = SWITCH ( _s1, "f", "#ff5c63", "a", "#ffd257", "d", "#57d68d", "#a8bfd6" )
+			        VAR _si1 = SWITCH ( _s1, "d", "Acima do alvo", "a", "Atenção", "f", "Abaixo do alvo", "n", "Sem leitura", "Sem meta" )
+			        VAR _br1 = 4 + 0.95 * DIVIDE ( _v1, _rf1 ) * 100
+			        VAR _x1 = 4 + ( MIN ( MAX ( _br1, 4 ), 156 ) - 4 ) * 1.394736842105263
+			        VAR _md1 = SWITCH ( TRUE (), _s1 = "s" || _s1 = "n", "<div style='width:220px;height:32px;flex:none;display:flex;align-items:center;gap:8px'><span style='width:14px;height:14px;flex:none;border-radius:50%;border:2px solid #a8bfd6'></span><span style='font-size:16px;color:#a8bfd6'>" & IF ( _s1 = "n", "sem leitura", "sem meta" ) & "</span></div>", _s1 = "d", "<svg width='220' height='32' viewBox='0 0 220 32' style='display:block;flex:none;overflow:visible'><rect x='4' y='16' width='212' height='6' fill='#143454'/><rect x='136.5' y='16' width='79.5' height='6' fill='#2b7d62'/><path d='M136.5 12v14' stroke='#f3f8fd' stroke-width='1.5'/><path d='M" & FORMAT ( _x1 - 5, "0.0", "en-US" ) & " 3h10l-5 8z' fill='#f3f8fd'/><path d='M" & FORMAT ( _x1, "0.0", "en-US" ) & " 10v16' stroke='#f3f8fd' stroke-width='2.5'/></svg>", _br1 > 156, "<svg width='220' height='32' viewBox='0 0 220 32' style='display:block;flex:none;overflow:visible'><rect x='4' y='13' width='195.3' height='10' fill='#143454'/><rect x='136.5' y='13' width='79.5' height='10' fill='#2b7d62'/><rect x='136.5' y='10' width='64.2' height='16' fill='" & _cr1 & "'/><path d='M150.5 29l5-22M159.5 29l5-22' stroke='" & IF ( _s1 = "a", "#1c2424", "#261a2c" ) & "' stroke-width='3.5'/><path d='M136.5 8v20' stroke='#f3f8fd' stroke-width='1.5'/><path d='M199.3 4l14 14-14 14z' fill='" & _cr1 & "'/></svg>", _br1 < 4, "<svg width='220' height='32' viewBox='0 0 220 32' style='display:block;flex:none;overflow:visible'><rect x='16' y='13' width='200.0' height='10' fill='#143454'/><rect x='136.5' y='13' width='79.5' height='10' fill='#2b7d62'/><rect x='15' y='10' width='121.5' height='16' fill='" & _cr1 & "'/><path d='M122.5 29l-5-22M113.5 29l-5-22' stroke='" & IF ( _s1 = "a", "#1c2424", "#261a2c" ) & "' stroke-width='3.5'/><path d='M136.5 8v20' stroke='#f3f8fd' stroke-width='1.5'/><path d='M16 4l-14 14 14 14z' fill='" & _cr1 & "'/></svg>", _s1 = "a", "<svg width='220' height='26' viewBox='0 0 220 26' style='display:block;flex:none;overflow:visible'><rect x='4' y='11' width='212' height='8' fill='#143454'/><rect x='136.5' y='11' width='79.5' height='8' fill='#2b7d62'/><rect x='" & FORMAT ( _x1, "0.0", "en-US" ) & "' y='11' width='" & FORMAT ( 136.5 - _x1, "0.0", "en-US" ) & "' height='8' fill='#ffd257'/><path d='M136.5 7v16' stroke='#f3f8fd' stroke-width='1.5'/><path d='M" & FORMAT ( _x1 - 6, "0.0", "en-US" ) & " 0h12l-6 9z' fill='#ffd257'/><path d='M" & FORMAT ( _x1, "0.0", "en-US" ) & " 7v16' stroke='#ffd257' stroke-width='3'/></svg>", "<svg width='220' height='32' viewBox='0 0 220 32' style='display:block;flex:none;overflow:visible'><rect x='4' y='13' width='212' height='10' fill='#143454'/><rect x='136.5' y='13' width='79.5' height='10' fill='#2b7d62'/><rect x='" & FORMAT ( _x1, "0.0", "en-US" ) & "' y='13' width='" & FORMAT ( 136.5 - _x1, "0.0", "en-US" ) & "' height='10' fill='#ff5c63'/><path d='M136.5 8v20' stroke='#f3f8fd' stroke-width='1.5'/><path d='M" & FORMAT ( _x1 - 7, "0.0", "en-US" ) & " 0h14l-7 11z' fill='#ff5c63'/><path d='M" & FORMAT ( _x1, "0.0", "en-US" ) & " 9v19' stroke='#ff5c63' stroke-width='3.5'/></svg>" )
+			        VAR _dest1 = ( _s1 = "a" || _s1 = "f" )
+			        VAR _r1 = DIVIDE ( _v1, _rf1 )
+			        VAR _fr1 = SWITCH ( TRUE (), ISBLANK ( _r1 ), "", _r1 >= 2, FORMAT ( ROUND ( _r1, 1 ), "#,##0.0", "pt-BR" ) & " vezes o alvo", ROUND ( ABS ( _r1 - 1 ) * 100, 0 ) < 1, "no limite do alvo", FORMAT ( ROUND ( ABS ( _r1 - 1 ) * 100, 0 ), "0" ) & "%" & IF ( _r1 > 1, " acima do alvo", " abaixo do alvo" ) )
+			        RETURN
+			            "<div class='ind ln' style='position:relative;flex:1 1 0;min-height:56px;display:grid;column-gap:16px;align-items:center;padding:0 16px 0 10px;border-top:1px solid #11304c;grid-template-columns:minmax(0,1fr) 150px 220px 178px;border-left:6px solid " & IF ( _dest1, _cr1, "transparent" ) & ";background:" & SWITCH ( _s1, "f", "rgba(255,92,99,0.13)", "a", "rgba(255,210,87,0.08)", "transparent" ) & "'><div style='white-space:nowrap'><div style='font-size:20px;font-weight:600;line-height:24px'>" & 'Químicos'[Químico] & "</div><div style='font-size:16px;line-height:20px;color:#a8bfd6'>alvo &gt; " & IF ( ISBLANK ( _rf1 ), "&#8212;", FORMAT ( _rf1, "#,##0", "pt-BR" ) ) & " dias</div></div><div style='display:flex;align-items:baseline;justify-content:flex-end;gap:6px;white-space:nowrap'><span style='font-size:36px;font-weight:700;line-height:40px;color:" & IF ( _dest1, _cr1, "#f3f8fd" ) & "'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.0", "pt-BR" ) ) & "</span><span style='font-size:17px;color:#a8bfd6'>dias</span></div><div style='display:flex;flex-direction:column;justify-content:center;gap:1px'>" & _md1 & "<div style='padding-left:4px;font-size:16px;line-height:20px;color:#d3e1ef;white-space:nowrap'>" & _fr1 & "</div></div><div style='display:flex;align-items:center;gap:9px;white-space:nowrap'>" & SWITCH ( _s1, "d", "<span style='width:16px;height:16px;flex:none;border-radius:50%;background:#57d68d'></span>", "a", "<span style='width:0;height:0;flex:none;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:17px solid #ffd257'></span>", "f", "<span style='width:14px;height:14px;flex:none;background:#ff5c63;transform:rotate(45deg);margin:0 3px'></span>", "<span style='width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #a8bfd6'></span>" ) & "<span style='font-size:18px;font-weight:600;color:" & IF ( _s1 = "d", "#d3e1ef", _cr1 ) & "'>" & _si1 & "</span></div><div class='dc' style='position:absolute;left:12px;margin:3px 0;" & IF ( 'Químicos'[Ordem] < _meio, "top:100%", "bottom:100%" ) & ";z-index:9;pointer-events:none;padding:11px 18px 13px 18px;background:#04182a;border:1px solid #2f6690;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,0.6);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap'><div style='display:flex;align-items:baseline;gap:9px'><b style='font-size:22px;color:#f3f8fd'>" & 'Químicos'[Químico] & "</b><span style='font-size:18px;color:#a8bfd6'>dias de estoque</span><b style='margin-left:auto;padding-left:28px;font-size:20px;color:" & _cr1 & "'>" & _si1 & "</b></div><div style='display:flex;gap:28px;margin-top:7px'><div><div style='font-size:16px;color:#a8bfd6'>Leitura</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & IF ( ISBLANK ( [@d] ), "&#8212;", FORMAT ( [@d], "dd/mm" ) ) & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.0", "pt-BR" ) & " dias" ) & "</div></div><div><div style='font-size:16px;color:#a8bfd6'>Alvo</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>&gt; " & IF ( ISBLANK ( _rf1 ), "&#8212;", FORMAT ( _rf1, "#,##0", "pt-BR" ) ) & " dias</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>" & _fr1 & "</div></div><div><div style='font-size:16px;color:#a8bfd6'>Menor do m&#234;s</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & IF ( ISBLANK ( [@min] ), "&#8212;", FORMAT ( [@min], "#,##0.0", "pt-BR" ) ) & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>dias</div></div><div><div style='font-size:16px;color:#a8bfd6'>Fim do m&#234;s anterior</div><div style='font-size:25px;font-weight:700;color:#f3f8fd'>" & IF ( ISBLANK ( [@an] ), "&#8212;", FORMAT ( [@an], "#,##0.0", "pt-BR" ) ) & "</div><div style='font-size:21px;font-weight:600;color:#d3e1ef'>" & _mesAnt & "</div></div></div></div></div>",
+			        "",
+			        'Químicos'[Ordem], ASC
+			    )
+			VAR _vc = IF ( _nf > 0, "<span style='font-size:26px;font-weight:700;color:#ff5c63'>" & _nf & " abaixo do alvo</span>", "" ) & IF ( _na > 0, IF ( _nf > 0, "<span style='font-size:24px;font-weight:700;color:#ffd257'>" & _na & " em atenção</span>", "<span style='font-size:28px;font-weight:700;color:#ffd257'>" & _na & " em atenção</span>" ), "" )
+			VAR _ver = IF ( _nf + _na = 0, "<div style='display:flex;align-items:baseline;gap:10px;white-space:nowrap'><span style='font-size:26px;font-weight:700'>" & _nd & " de " & _nq & "</span><span style='font-size:20px;color:#d3e1ef'>acima do alvo</span></div>", "<div style='display:flex;align-items:baseline;gap:14px;white-space:nowrap;line-height:36px'>" & _vc & "</div>" )
 			RETURN
-				"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#fff;padding:0 4px'>"
-					& "<div style='font-size:18px'><b>Evolução do consumo unitário</b> (" & Unidade & ") – " & IF ( Q = "Todos", "todos os químicos", Q ) & "</div>"
-					& "<div style='display:flex;gap:22px;font-size:15px;margin-top:4px;padding-left:220px'>"
-					& IF ( Comparar, "<span><span style='color:#2f9bff'>●</span> " & ( Ano - 1 ) & "</span>" )
-					& "<span><span style='color:#27e08a'>●</span> " & Ano & "</span>"
-					& IF (
-						Q = "Todos",
-						"<span style='margin-left:30px'>- - - Target &lt; " & FORMAT ( [Meta Consumo Unitário Total], "0.00", "pt-BR" ) & "</span>",
-						"<span style='margin-left:30px;color:#6f86ab'>sem meta por químico</span>"
-					)
-					& "</div></div>"
-		displayFolder: Visuais
-		lineageTag: baeb2a9c-4dce-4cc2-b187-41126f5dae04
+			    "<style>html,body{margin:0;padding:0;height:100%;overflow:hidden}*{box-sizing:border-box}</style><style>.dc{display:none}.ind{cursor:help}.ind:hover{box-shadow:inset 0 0 0 1px #2f79ad}.ind:hover>.dc{display:block}</style><style>.ln:hover{background:rgba(58,167,242,0.09)!important}</style><div style='font-family:Segoe UI,sans-serif;font-variant-numeric:tabular-nums;color:#f3f8fd;height:100vh;width:100%;overflow:hidden;display:flex;flex-direction:column;background:#041729;border:2px solid #1f4263;border-radius:3px'><div style='height:72px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 16px 0 16px;background:#0a2137;white-space:nowrap'><div><div style='font-size:24px;font-weight:700;line-height:30px'>Autonomia dos qu&#237;micos</div><div style='font-size:16px;line-height:20px;color:#a8bfd6'>dias de estoque &#183; leitura de " & IF ( ISBLANK ( _fim ), "&#8212;", FORMAT ( _fim, "dd/mm/yyyy" ) ) & "</div></div>" & _ver & "</div><div style='flex:1;min-height:0;display:flex;flex-direction:column'>" & _linhas & "</div></div>"
+			```
+		displayFolder: HTML
+		lineageTag: 206517f2-8b91-575b-91c1-544f78ff8287
 
-	measure 'HTML Última Atualização' =
-			"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#d7e2f4;font-size:15px;line-height:24px;white-space:nowrap'>Última atualização: "
-				& FORMAT ( [Químicos Última Data], "dd/mm/yyyy" ) & "</div>"
-		displayFolder: Visuais
-		lineageTag: 0484b0d6-de8f-46b0-a255-081b137ee3a6
-
-	measure 'HTML Detalhe Químico' =
-			-- Dica de ferramenta "Detalhe do químico": aparece ao passar o mouse nas linhas das tabelas.
-			VAR Q = SELECTEDVALUE ( 'Químicos'[Químico] )
-			VAR A = [Autonomia Atual]
-			VAR Alvo = [Autonomia Alvo]
-			VAR St = [Autonomia Status]
-			VAR Cor = SWITCH ( St, 3, "#27e08a", 2, "#f6cf2f", 1, "#ff4b4b", "#5d6f8f" )
-			VAR StTxt = SWITCH ( St, 3, "Dentro da meta", 2, "Atenção", 1, "Crítico", "Sem dado" )
-			VAR Fundo = SWITCH ( St, 3, "rgba(10,110,70,.4)", 2, "rgba(140,110,10,.4)", 1, "rgba(160,25,35,.45)", "rgba(60,75,100,.5)" )
-			VAR Est = [Estoque Atual]
-			VAR C7 = [Consumo Médio 7 Dias]
-			VAR C30 = [Consumo Médio 30 Dias]
-			VAR Prev = [Previsão de Término]
-			VAR CU = [Consumo Unitário Químico]
-			VAR CUm = [Consumo Unitário Químico Mês Anterior]
-			VAR CUa = [Consumo Unitário Químico Ano Anterior]
-			VAR VarMes = DIVIDE ( CU - CUm, CUm )
-			VAR VarAno = DIVIDE ( CU - CUa, CUa )
-			VAR SemDado = "<span style='font-size:16px;font-style:italic;font-weight:400;color:#6f86ab'>sem dado na base</span>"
-			VAR Rotulo = "<div style='font-size:15px;color:#c9d6ea'>"
-			VAR Valor = "<div style='font-size:25px;font-weight:700'>"
-			VAR Peq = "<span style='font-size:17px;font-weight:400'>"
-			VAR TxtM =
-				IF (
-					ISBLANK ( CU ) || ISBLANK ( CUm ),
-					SemDado,
-					"<span style='color:" & IF ( VarMes <= 0, "#27e08a", "#ff4b4b" ) & "'>" & IF ( VarMes > 0, "▲ ", "▼ " ) & FORMAT ( VarMes, "+0.0%;-0.0%;0.0%", "pt-BR" ) & "</span>"
-						& "<div style='font-size:14px;font-weight:400;color:#9db2d3'>(" & FORMAT ( CUm, "#,0.0", "pt-BR" ) & " → " & FORMAT ( CU, "#,0.0", "pt-BR" ) & " g/m³)</div>"
-				)
-			VAR TxtA =
-				IF (
-					ISBLANK ( CU ) || ISBLANK ( CUa ),
-					SemDado,
-					"<span style='color:" & IF ( VarAno <= 0, "#27e08a", "#ff4b4b" ) & "'>" & IF ( VarAno > 0, "▲ ", "▼ " ) & FORMAT ( VarAno, "+0.0%;-0.0%;0.0%", "pt-BR" ) & "</span>"
-						& "<div style='font-size:14px;font-weight:400;color:#9db2d3'>(" & FORMAT ( CUa, "#,0.0", "pt-BR" ) & " → " & FORMAT ( CU, "#,0.0", "pt-BR" ) & " g/m³)</div>"
-				)
-			VAR Celula = "<div style='width:50%;padding:7px 0'>"
-			VAR Celula2 = "<div style='width:50%;padding:7px 0 7px 22px;border-left:1.5px solid #143a72;box-sizing:border-box'>"
+	/// Resumo da página na faixa inferior, ao lado do estado dos dados: quantos químicos estão abaixo do alvo, em atenção e acima do alvo, e a situação do consumo total.
+	measure 'HTML Qui Resumo' = ```
+			VAR _ini = [Qui Mês Início]
+			VAR _fim = [Qui Mês Fim]
+			VAR _per = IF ( ISBLANK ( _fim ), "&#8212;", IF ( _ini = _fim, FORMAT ( _ini, "dd/mm" ), FORMAT ( _ini, "dd/mm" ) & " a " & FORMAT ( _fim, "dd/mm" ) ) )
+			VAR _mesAnt = IF ( ISBLANK ( _ini ), "&#8212;", FORMAT ( EDATE ( _ini, -1 ), "mmm/yyyy", "pt-BR" ) )
+			VAR _perAno = IF ( ISBLANK ( _fim ), "&#8212;", "01/01 a " & FORMAT ( _fim, "dd/mm" ) )
+			VAR _v1 = [Qui Total Mês]
+			VAR _an1 = [Qui Total Mês Anterior]
+			VAR _rf1 = [Qui Meta Consumo Total]
+			VAR _s1 = SWITCH ( TRUE (), ISBLANK ( _v1 ), "n", ISBLANK ( _rf1 ), "s", _v1 <= _rf1, "d", _v1 <= _rf1 * 1.1, "a", "f" )
+			VAR _cr1 = SWITCH ( _s1, "f", "#ff5c63", "a", "#ffd257", "d", "#57d68d", "#a8bfd6" )
+			VAR _si1 = SWITCH ( _s1, "d", "Dentro da meta", "a", "Atenção", "f", "Fora da meta", "n", "Sem leitura", "Sem meta" )
+			VAR _ta = ADDCOLUMNS ( 'Químicos', "@a", [Qui Autonomia], "@al", 'Químicos'[Autonomia Alvo], "@d", [Qui Autonomia Data] )
+			VAR _tb = ADDCOLUMNS ( _ta, "@s", SWITCH ( TRUE (), ISBLANK ( [@a] ), "n", ISBLANK ( [@al] ), "s", [@a] > [@al], "d", [@a] >= [@al] * 0.9, "a", "f" ) )
+			VAR _nq = COUNTROWS ( _tb ) + 0
+			VAR _nf = COUNTROWS ( FILTER ( _tb, [@s] = "f" ) ) + 0
+			VAR _na = COUNTROWS ( FILTER ( _tb, [@s] = "a" ) ) + 0
+			VAR _nd = COUNTROWS ( FILTER ( _tb, [@s] = "d" ) ) + 0
+			VAR _nn = _nq - _nf - _na - _nd
 			RETURN
-				"<div style='font-family:Bahnschrift,Segoe UI,sans-serif;color:#fff'>"
-					& "<div style='display:flex;align-items:center;padding:12px 18px;border-bottom:1px solid #143a72'>"
-					& "<span style='font-size:22px;font-weight:700'>Detalhe do químico — " & Q & "</span>"
-					& "<span style='margin-left:auto;display:flex;align-items:center;gap:8px;font-size:16px;padding:4px 12px 4px 8px;border-radius:8px;border:1.5px solid " & Cor & ";background:" & Fundo & "'>"
-					& "<span style='display:inline-block;width:18px;height:18px;border-radius:50%;background:" & Cor & "'></span>" & StTxt & "</span></div>"
-					& "<div style='display:flex;flex-wrap:wrap;padding:6px 22px 0'>"
-					& Celula & Rotulo & "Estoque atual</div>" & Valor & IF ( ISBLANK ( Est ), SemDado, FORMAT ( Est, "#,0", "pt-BR" ) & " " & Peq & "kg</span>" ) & "</div></div>"
-					& Celula2 & Rotulo & "Autonomia atual</div>" & Valor & IF ( ISBLANK ( A ), SemDado, "<span style='color:" & Cor & "'>" & FORMAT ( A, "#,0.0", "pt-BR" ) & " " & Peq & "dias</span></span>" ) & "</div></div>"
-					& Celula & Rotulo & "Consumo médio 7 dias</div>" & Valor & IF ( ISBLANK ( C7 ), SemDado, FORMAT ( C7, "#,0", "pt-BR" ) & " " & Peq & "kg/dia</span>" ) & "</div></div>"
-					& Celula2 & Rotulo & "Target</div>" & Valor & IF ( ISBLANK ( Alvo ), SemDado, "&gt; " & FORMAT ( Alvo, "0", "pt-BR" ) & " " & Peq & "dias</span>" ) & "</div></div>"
-					& Celula & Rotulo & "Consumo médio 30 dias</div>" & Valor & IF ( ISBLANK ( C30 ), SemDado, FORMAT ( C30, "#,0", "pt-BR" ) & " " & Peq & "kg/dia</span>" ) & "</div></div>"
-					& Celula2 & Rotulo & "Previsão de término</div>" & Valor & IF ( ISBLANK ( Prev ), SemDado, FORMAT ( Prev, "dd/mm/yyyy" ) ) & "</div></div>"
-					& "</div>"
-					& "<div style='display:flex;margin:6px 18px 0;padding:8px 4px;border-top:1px solid #143a72;border-bottom:1px solid #143a72'>"
-					& "<div style='width:50%'>" & Rotulo & "vs. mês anterior</div><div style='font-size:22px;font-weight:700'>" & TxtM & "</div></div>"
-					& "<div style='width:50%;padding-left:18px'>" & Rotulo & "vs. mesmo mês do ano anterior</div><div style='font-size:22px;font-weight:700'>" & TxtA & "</div></div>"
-					& "</div>"
-					& "<div style='padding:10px 18px 0;font-size:15px;color:#c9d6ea'>Evolução do consumo unitário (g/m³) – " & Q & " – " & YEAR ( [Químicos Data Fim] ) & "</div>"
-					& "</div>"
-		displayFolder: Visuais
-		lineageTag: 89383887-fd9f-4298-95fc-24ab440fab37
+			    "<style>html,body{margin:0;padding:0;height:100%;overflow:hidden}*{box-sizing:border-box}</style><div style='font-family:Segoe UI,sans-serif;font-variant-numeric:tabular-nums;color:#f3f8fd;height:100vh;width:100%;overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 20px;background:#041729;border:1px solid #1f4263;border-radius:3px'><div style='white-space:nowrap'><div style='font-size:16px;font-weight:700;letter-spacing:1.5px;line-height:20px;color:#a8bfd6'>AUTONOMIA</div><div style='font-size:20px;font-weight:600;line-height:26px'>" & _nq & " qu&#237;micos</div></div><div style='width:1px;flex:none;height:40px;background:#1f4263'></div><div style='display:flex;align-items:center;gap:10px;white-space:nowrap'>" & IF ( _nf = 0, "<span style='width:14px;height:14px;flex:none;background:#5f88b0;transform:rotate(45deg);margin:0 3px'></span>", "<span style='width:14px;height:14px;flex:none;background:#ff5c63;transform:rotate(45deg);margin:0 3px'></span>" ) & "<span style='font-size:40px;font-weight:700;line-height:44px;color:" & IF ( _nf = 0, "#5f88b0", "#ff5c63" ) & "'>" & _nf & "</span><span style='font-size:20px;font-weight:600;color:" & IF ( _nf = 0, "#a8bfd6", "#f3f8fd" ) & "'>abaixo do alvo</span></div><div style='display:flex;align-items:center;gap:10px;white-space:nowrap'>" & IF ( _na = 0, "<span style='width:0;height:0;flex:none;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:17px solid #5f88b0'></span>", "<span style='width:0;height:0;flex:none;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:17px solid #ffd257'></span>" ) & "<span style='font-size:40px;font-weight:700;line-height:44px;color:" & IF ( _na = 0, "#5f88b0", "#ffd257" ) & "'>" & _na & "</span><span style='font-size:20px;font-weight:600;color:" & IF ( _na = 0, "#a8bfd6", "#f3f8fd" ) & "'>em aten&#231;&#227;o</span></div><div style='display:flex;align-items:center;gap:10px;white-space:nowrap'>" & IF ( _nd = 0, "<span style='width:16px;height:16px;flex:none;border-radius:50%;background:#5f88b0'></span>", "<span style='width:16px;height:16px;flex:none;border-radius:50%;background:#57d68d'></span>" ) & "<span style='font-size:40px;font-weight:700;line-height:44px;color:" & IF ( _nd = 0, "#5f88b0", "#f3f8fd" ) & "'>" & _nd & "</span><span style='font-size:20px;font-weight:600;color:" & IF ( _nd = 0, "#a8bfd6", "#f3f8fd" ) & "'>acima do alvo</span></div><div style='width:1px;flex:none;height:40px;background:#1f4263'></div><div style='white-space:nowrap'><div style='font-size:16px;font-weight:700;letter-spacing:1.5px;line-height:20px;color:#a8bfd6'>CONSUMO TOTAL</div><div style='font-size:20px;font-weight:600;line-height:26px'>" & IF ( ISBLANK ( _v1 ), "&#8212;", FORMAT ( _v1, "#,##0.000", "pt-BR" ) ) & " kg/m&#179;</div></div><div style='display:flex;align-items:center;gap:10px;white-space:nowrap'>" & SWITCH ( _s1, "d", "<span style='width:16px;height:16px;flex:none;border-radius:50%;background:#57d68d'></span>", "a", "<span style='width:0;height:0;flex:none;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:17px solid #ffd257'></span>", "f", "<span style='width:14px;height:14px;flex:none;background:#ff5c63;transform:rotate(45deg);margin:0 3px'></span>", "<span style='width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #a8bfd6'></span>" ) & "<span style='font-size:20px;font-weight:600;color:" & IF ( _s1 = "d", "#f3f8fd", _cr1 ) & "'>" & _si1 & "</span></div></div>"
+			```
+		displayFolder: HTML
+		lineageTag: 1f3af226-b7b8-57b8-8b6b-f75036cdf17e
+
+	/// Legenda da página Indicadores Químicos: as marcas de situação, o medidor, a barra de participação e a variação.
+	measure 'HTML Qui Legenda' = ```
+			"<style>html,body{margin:0;padding:0;height:100%;overflow:hidden}*{box-sizing:border-box}</style><div style='font-family:Segoe UI,sans-serif;font-variant-numeric:tabular-nums;color:#f3f8fd;height:100vh;width:100%;overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border:1px solid #1f4263;border-radius:3px;font-size:16px;color:#d3e1ef'><div style='display:flex;align-items:center;gap:8px;white-space:nowrap'><span style='width:14px;height:14px;flex:none;border-radius:50%;background:#57d68d'></span><span>Dentro da meta</span></div><div style='display:flex;align-items:center;gap:8px;white-space:nowrap'><span style='width:0;height:0;flex:none;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid #ffd257'></span><span>Aten&#231;&#227;o: at&#233; 10% fora</span></div><div style='display:flex;align-items:center;gap:10px;white-space:nowrap'><span style='width:12px;height:12px;flex:none;background:#ff5c63;transform:rotate(45deg)'></span><span>Fora da meta</span></div><div style='width:1px;height:22px;background:#1f4263'></div><div style='display:flex;align-items:center;gap:10px;white-space:nowrap'><svg width='80' height='24' viewBox='0 0 107 32'><rect x='3' y='16' width='101' height='6' fill='#143454'/><rect x='3' y='16' width='63' height='6' fill='#2b7d62'/><path d='M66 11v16' stroke='#f3f8fd' stroke-width='2'/><path d='M34 2h12l-6 9z' fill='#f3f8fd'/><path d='M40 10v17' stroke='#f3f8fd' stroke-width='3'/></svg><span>Faixa verde = meta ou alvo &#183; ponteiro = valor</span></div><div style='width:1px;height:22px;background:#1f4263'></div><div style='display:flex;align-items:center;gap:10px;white-space:nowrap'><svg width='46' height='10' viewBox='0 0 46 10'><rect width='46' height='10' fill='#143454'/><rect width='26' height='10' fill='#3aa7f2'/></svg><span>Barra azul = participa&#231;&#227;o na soma dos qu&#237;micos</span></div><div style='width:1px;height:22px;background:#1f4263'></div><div style='display:flex;align-items:center;gap:4px;white-space:nowrap'><svg width='15' height='15' viewBox='0 0 16 16' fill='none' stroke='#f3f8fd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='M8 13.5V2.5M3 7.5l5-5 5 5'/></svg><svg width='15' height='15' viewBox='0 0 16 16' fill='none' stroke='#f3f8fd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='M8 2.5v11M3 8.5l5 5 5-5'/></svg><span style='margin-left:4px'>Varia&#231;&#227;o sobre o m&#234;s anterior</span></div><div style='width:1px;height:22px;background:#1f4263'></div><div style='display:flex;align-items:center;gap:0px;white-space:nowrap'><span>Passe o mouse para ver o detalhe</span></div></div>"
+			```
+		displayFolder: HTML
+		lineageTag: 9fc81b26-9426-526e-bec0-be3d13bb6022
 
 	column Aux
 		dataType: string
@@ -747,4 +454,3 @@ table 'Medidas Químicos'
 		source = ROW("Aux", BLANK())
 
 	annotation PBI_Id = 151b8ba804144b89b5d9544597d655d0
-
