@@ -472,7 +472,7 @@ RETURN
 """, 'faixa')
 
 m('HTML Vol Legenda', 'Legenda da página Volumes: as marcas de situação, o medidor, o tracejado do teto, a variação e o lembrete da aba que abre ao passar o mouse.',
-  texto(molde.legenda()), 'legenda')
+  'VAR _html = ' + texto(molde.legenda()) + '\nRETURN _html', 'legenda')
 print('medidas totais:', len(MEDIDAS))
 
 
