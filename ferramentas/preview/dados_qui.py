@@ -47,7 +47,7 @@ def situacao(v, alvo):
 def calcular(longa, mes=None, hoje=None):
     hoje = pd.Timestamp(hoje).normalize() if hoje is not None else pd.Timestamp.now().normalize()
     longa = longa[longa['Data'] <= hoje]
-    serie = lambda col: longa[longa['Indicador'] == col].set_index('Data')['Valor']
+    serie = lambda col: longa[longa['Indicador'] == col].set_index('Data')['Valor'].sort_index()
     total, peso = serie(TOTAL), serie(PESO)
     total = total[total != 0]                                   # os dias com leitura
     ini = pd.Timestamp(mes + '-01') if mes else total.index.max().replace(day=1)
