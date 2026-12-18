@@ -64,11 +64,9 @@ def status(a):
     """O indicador de atualização, a partir de dados_op.atualizacao()."""
     palavra, cor_nome = IX.NIVEIS[a['nivel']]
     if a['atraso'] is None:
-        rotulo, dados = 'Sem leitura na planilha', TRACO
+        rotulo, dados = 'Sem leitura', TRACO
     else:
-        ha = ('hoje' if a['atraso'] <= 0 else 'ontem' if a['atraso'] == 1
-              else 'há %d dias' % a['atraso'])
-        rotulo = 'Dados até ' + a['dados'].strftime('%d/%m') + ' &#183; ' + ha
+        rotulo = 'Dados até ' + a['dados'].strftime('%d/%m')
         dados = a['dados'].strftime('%d/%m/%Y')
     return M.status({'cor': COR[cor_nome], 'palavra': palavra, 'rotulo': rotulo, 'dados': dados,
                      'plan': a['plan'].strftime('%d/%m %H:%M'),
@@ -81,7 +79,7 @@ def periodo(c):
     do indicador). Com datas exatas: o intervalo escolhido, igual para todos."""
     n, exatas = c['dias'], c['exatas']
     geral = c['ate'] if exatas else c['ult']
-    return M.periodo({'rotulo': '%s &#183; %d %s' % (IX.ROTULO_PERIODO[exatas], n, 'dia' if n == 1 else 'dias'),
+    return M.periodo({'rotulo': IX.ROTULO_PERIODO[exatas],
                       'valor': faixa(geral, n), 'completo': faixa(geral, n, '%d/%m/%Y'),
                       'nota': IX.NOTA_PERIODO[exatas]})
 
@@ -89,8 +87,7 @@ def periodo(c):
 def paineis(c):
     out = {}
     for p in IX.PAINEIS:
-        d = {'titulo': p['titulo'], 'sub': p['sub'], 'icones': p['icones'],
-             'grad': GRAD[p['grad']], 'sub_dir': p.get('sub_dir', True)}
+        d = {'titulo': p['titulo'], 'icones': p['icones'], 'grad': GRAD[p['grad']]}
         if p['forma'] == 'linhas':
             out[p['k']] = M.painel_linhas(d, linhas(c, p['itens']))
         else:

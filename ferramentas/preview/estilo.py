@@ -8,8 +8,8 @@ from estilo_v2 import *
 
 # ---- conteúdo (x de 16 a 1904, y de 112 a 952) -------------------------------
 VAO = 12                              # vão entre blocos
-COL = [560, 780, 524]                 # resumo, histórico, diagnóstico
-X = [MARG, MARG + COL[0] + VAO, MARG + COL[0] + COL[1] + 2 * VAO]       # 16, 588, 1380
+COL = [596, 760, 508]                 # resumo, histórico, diagnóstico
+X = [MARG, MARG + COL[0] + VAO, MARG + COL[0] + COL[1] + 2 * VAO]       # 16, 624, 1396
 Y_CARD, H_CARD = Y_COL, 116           # faixa dos cartões
 Y_PAN, H_PAN = Y_CARD + H_CARD + VAO, 452          # 240: faixa dos três blocos
 Y_VAR, H_VAR = Y_PAN + H_PAN + VAO, 248            # 704: Blend e Perdas por mês (termina em 952)
@@ -21,15 +21,15 @@ X2 = MARG + LARG2 + VAO               # 966
 # rótulo do seletor. Ela é mais alta que o cabeçalho: o detalhe abre embaixo, sobre os cartões
 # (que por isso não têm nada que dependa do mouse).
 X_CXP, W_CXP, H_CXP = 1233, 671, 204
-X_SEL, Y_SEL, W_SEL, H_SEL = 1630, 53, 274, 42     # lista suspensa do mês, sob o rótulo
+X_SEL, Y_SEL, W_SEL, H_SEL = 1630, 53, 274, 46     # lista suspensa do mês, sob o rótulo
 
 # ---- medidas dos blocos, usadas pelo molde e pelas contas das colunas ---------
-H_TIT = 46                            # barra de título dos blocos
+H_TIT = 52                            # barra de título dos blocos
 LINHA_MES = 36                        # altura máxima de uma linha do histórico
 ABRE_ABAIXO = 6                       # histórico: as 6 primeiras linhas abrem a aba embaixo; as outras, em cima
-W_MED = 172                           # largura do medidor no resumo
-H_NOMES, H_ROT = 30, 22               # colunas por mês: faixa do nome do mês e do valor em cima da coluna
-ALTO_PLOT = H_VAR - 2 - H_TIT - 10 - H_ROT - H_NOMES - 6      # 132: altura máxima de uma coluna
+W_MED = 196                           # largura do medidor no resumo
+H_NOMES, H_ROT = 32, 26               # colunas por mês: faixa do nome do mês e do valor em cima da coluna
+ALTO_PLOT = H_VAR - 2 - H_TIT - 10 - H_ROT - H_NOMES - 6      # 120: altura máxima de uma coluna
 COL_MAX = 110                         # largura máxima da célula de um mês
 
 # ---- os visuais HTML da página: (x, y, largura, altura, z) --------------------

@@ -40,12 +40,12 @@ MAIS, MENOS = repr(1 + IX.TOLERANCIA), repr(1 - IX.TOLERANCIA)
 PONTO = ' &#183; '
 
 # ---- os visuais da página: (x, y, largura, altura, z). Moldura em PADRAO.md ----
-H_CART = 176
+H_CART = 196
 Y_BLOCO = Y_COL + H_CART + 12                  # 300
 H_BLOCO_Q = Y_SIT - 8 - Y_BLOCO                # 652: até o fim da área de conteúdo (y = 952)
 W_BLOCO_Q = (LARG - 12) // 2                   # 938
 X_FILTROS = 1233                               # começo da área dos filtros, no cabeçalho
-SELETOR = (X_PER, 31, W_PER, H_PER)            # a lista suspensa Mês (nativa), centrada no cabeçalho
+SELETOR = (X_PER, 28, W_PER, 48)               # a lista suspensa Mês (nativa), centrada no cabeçalho
 POS = {
     'legenda':   (MARG, Y_LEG, LARG, H_LEG, 0),
     'cartoes':   (MARG, Y_COL, LARG, H_CART, 1),
@@ -68,7 +68,7 @@ def nbr(expr, dec, depois=''):
 
 def marca(s):
     """A marca da situação (círculo, triângulo, losango ou anel) para a letra em `s`."""
-    return 'SWITCH ( %s, "d", %s, "a", %s, "f", %s, %s )' % ((s,) + tuple(lit(M.MARCA[k]) for k in 'dafs'))
+    return 'SWITCH ( %s, "d", %s, "a", %s, "f", %s, %s )' % ((s,) + tuple(lit(M.MARCA_TV[k]) for k in 'dafs'))
 
 
 def vars_situacao(n, tipo, palavras):
@@ -100,6 +100,11 @@ def vars_variacao(n, melhor_menor, forma):
     return ['VAR _te{n} = NOT ISBLANK ( _v{n} ) && NOT ISBLANK ( _an{n} ) && _an{n} > 0'.format(n=n),
             'VAR _dr{n} = ROUND ( DIVIDE ( _v{n} - _an{n}, _an{n} ), 3 )'.format(n=n),
             'VAR _vr%d = %s' % (n, texto(M.variacao(t, forma)))]
+
+
+def medidor_tv(ind, n, W):
+    """gerar_v2.vars_medidor(), com o texto de "sem meta"/"sem leitura" em 20 px (página vista na TV)."""
+    return [l.replace('font-size:16px', 'font-size:20px') for l in GV.vars_medidor(ind, n, W)]
 
 
 def aba(nome, unidade, selo, celulas, onde, vao=32):
@@ -270,11 +275,11 @@ def medida_periodo():
     caixa = q('<div style="width:340px;height:%dpx;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:14px">' % (H_CAB - 1)
               + '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="%s" stroke-width="1.7" stroke-linecap="round" '
                 'stroke-linejoin="round" style="flex:none">' % AZUL + M.ICONE['calendario'].replace("'", '"') + '</svg>'
-              '<div style="white-space:nowrap"><div style="font-size:17px;line-height:22px;color:%s">§rotulo§</div>' % SEC
-              + '<div style="font-size:30px;font-weight:700;line-height:36px">§valor§</div></div></div>'
+              '<div style="white-space:nowrap"><div style="font-size:21px;line-height:26px;color:%s">§rotulo§</div>' % SEC
+              + '<div style="font-size:34px;font-weight:700;line-height:40px">§valor§</div></div></div>'
               '<div style="position:absolute;left:%dpx;top:20px;width:1px;height:64px;background:%s"></div>' % (X_DIV - X_FILTROS, LINHA)
               + '<div style="position:absolute;left:%dpx;top:%dpx;width:%dpx;height:%dpx;display:flex;align-items:center;'
-                'justify-content:flex-end;font-size:17px;color:%s">M&#234;s</div>'
+                'justify-content:flex-end;font-size:22px;color:%s">M&#234;s</div>'
               % (X_DIV + 1 - X_FILTROS, ys, xs - 14 - X_DIV - 1, hs, SEC))
     L = COMUM + [
         'VAR _mes = IF ( ISBLANK ( _ini ), "sem leitura", FORMAT ( _ini, "mmmm", "pt-BR" ) & " de " & YEAR ( _ini ) )',
@@ -286,18 +291,18 @@ def medida_periodo():
 CARTAO = ('position:relative;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 18px 12px;'
           'background:%s;border-radius:3px;' % PAINEL)
 TITULO_C = ('<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;white-space:nowrap">'
-            '<div><div style="font-size:22px;font-weight:700;line-height:28px">§titulo§</div>'
-            '<div style="font-size:16px;line-height:20px;color:%s">§sob§</div></div>§direita§</div>' % SEC)
-SITUACAO_C = ('<div style="display:flex;align-items:center;gap:9px;height:28px">§marca§'
-              '<span style="font-size:20px;font-weight:700;color:§cor§">§palavra§</span></div>')
-VALOR_C = ('<div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:72px;font-weight:700;line-height:76px;'
-           'letter-spacing:-1.5px;color:§cv§">§valor§</span><span style="font-size:22px;color:%s">§um§</span></div>' % SEC)
+            '<div><div style="font-size:26px;font-weight:700;line-height:32px">§titulo§</div>'
+            '<div style="font-size:20px;line-height:24px;color:%s">§sob§</div></div>§direita§</div>' % SEC)
+SITUACAO_C = ('<div style="display:flex;align-items:center;gap:9px;height:32px">§marca§'
+              '<span style="font-size:24px;font-weight:700;color:§cor§">§palavra§</span></div>')
+VALOR_C = ('<div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:76px;font-weight:700;line-height:80px;'
+           'letter-spacing:-1.5px;color:§cv§">§valor§</span><span style="font-size:26px;color:%s">§um§</span></div>' % SEC)
 
 
 def medida_cartoes():
     L = COMUM + TOTAL_VARS + ['VAR _ano1 = [Qui Total Ano]', 'VAR _dias1 = [Qui Dias com Leitura]']
     # ---- 1: consumo unitário total
-    L += vars_situacao(1, 'menor', SIT_META) + GV.vars_medidor(IND_TOTAL, 1, 308) + vars_variacao(1, True, 'heroi')
+    L += vars_situacao(1, 'menor', SIT_META) + medidor_tv(IND_TOTAL, 1, 308) + vars_variacao(1, True, 'heroi_tv')
     L += ['VAR _dest1 = ( _s1 = "a" || _s1 = "f" )',
           'VAR _pct1 = IF ( ISBLANK ( _v1 ) || ISBLANK ( _rf1 ), %s, FORMAT ( DIVIDE ( _v1, _rf1 ), "0%%", "pt-BR" ) )' % TRACO]
     aba1 = aba('Consumo unit&#225;rio total', 'kg/m&#179;', selo(F('_cr1'), F('_si1')),
@@ -313,9 +318,9 @@ def medida_cartoes():
                + '<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:20px;white-space:nowrap">'
                + VALOR_C
                + '<div style="display:flex;flex-direction:column;gap:3px">'
-                 '<div style="display:flex;align-items:baseline;gap:8px;padding-left:4px"><span style="font-size:28px;font-weight:700;'
-                 'line-height:32px;color:§corpct§">§pct§</span><span style="font-size:17px;color:%s">da meta</span></div>§medidor§' % SEC
-               + '<div style="display:flex;align-items:center;gap:10px;padding-left:4px">§variacao§<span style="font-size:16px;color:%s">'
+                 '<div style="display:flex;align-items:baseline;gap:8px;padding-left:4px"><span style="font-size:32px;font-weight:700;'
+                 'line-height:36px;color:§corpct§">§pct§</span><span style="font-size:21px;color:%s">da meta</span></div>§medidor§' % SEC
+               + '<div style="display:flex;align-items:center;gap:10px;padding-left:4px">§variacao§<span style="font-size:20px;color:%s">'
                  '§mesant§</span></div></div></div>' % SEC),
              bw=F('IF ( _dest1, "2px", "1px" )'), borda=F('IF ( _dest1, _cr1, "%s" )' % LINHA),
              marca=F(marca('_s1')), cor=F('_cr1'), palavra=F('_si1'), cv=F('IF ( _dest1, _cr1, "%s" )' % TEXTO),
@@ -330,7 +335,7 @@ def medida_cartoes():
         'VAR _v2 = MAXX ( _men, [@a] )',
         'VAR _rf2 = MAXX ( _men, [@al] )',
         'VAR _d2 = MAXX ( _men, [@d] )']
-    L += vars_situacao(2, 'acima', SIT_ALVO) + GV.vars_medidor(IND_AUTON, 2, 308)
+    L += vars_situacao(2, 'acima', SIT_ALVO) + medidor_tv(IND_AUTON, 2, 260)
     L += ['VAR _dest2 = ( _s2 = "a" || _s2 = "f" )',
           'VAR _r2 = DIVIDE ( _v2, _rf2 )',
           'VAR _fr2 = ' + frase_alvo('_r2'),
@@ -341,13 +346,13 @@ def medida_cartoes():
     aba2 = aba('Menores autonomias', 'dias de estoque', selo(SEC, 'leitura de ' + F('IF ( ISBLANK ( _fim ), %s, FORMAT ( _fim, "dd/mm" ) )' % TRACO)),
                F('_tres'), 'left:100%;top:0;margin-left:12px')
     c2 = sub(q('<div class="ind" style="flex:1 1 0;' + CARTAO + 'border:§bw§ solid §borda§">'
-               + sub(TITULO_C, titulo='Menor autonomia', sob='§quimico§' + PONTO + 'alvo &gt; §alvo§ dias' + PONTO + 'leitura de §data§',
+               + sub(TITULO_C, titulo='Menor autonomia', sob='alvo &gt; §alvo§ dias',
                      direita=SITUACAO_C)
                + '<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:20px;white-space:nowrap">'
                + VALOR_C
                + '<div style="display:flex;flex-direction:column;gap:3px">'
-                 '<div style="padding-left:4px;font-size:28px;font-weight:700;line-height:32px">§quimico§</div>§medidor§'
-                 '<div style="padding-left:4px;font-size:16px;line-height:24px;color:%s">§frase§</div></div></div>' % CLARO),
+                 '<div style="padding-left:4px;font-size:32px;font-weight:700;line-height:36px">§quimico§</div>§medidor§'
+                 '<div style="padding-left:4px;font-size:20px;line-height:24px;color:%s">§frase§</div></div></div>' % CLARO),
              bw=F('IF ( _dest2, "2px", "1px" )'), borda=F('IF ( _dest2, _cr2, "%s" )' % LINHA),
              quimico=F('IF ( ISBLANK ( _nm2 ), %s, _nm2 )' % TRACO), alvo=F(nbr('_rf2', 0)),
              data=F('IF ( ISBLANK ( _d2 ), %s, FORMAT ( _d2, "dd/mm" ) )' % TRACO),
@@ -368,16 +373,16 @@ def medida_cartoes():
                + celula('Abaixo do alvo', F('_nf'), '') + celula('Sem leitura', F('_nn'), ''),
                'right:100%;top:0;margin-right:12px')
     c3 = sub(q('<div class="ind" style="flex:1 1 0;' + CARTAO + 'border:§bw§ solid §borda§">'
-               + sub(TITULO_C, titulo='Abaixo do alvo de autonomia', sob='§nq§ qu&#237;micos acompanhados' + PONTO + 'leitura de §data§',
+               + sub(TITULO_C, titulo='Abaixo do alvo', sob='autonomia' + PONTO + 'leitura de §data§',
                      direita='§atencao§')
                + '<div style="display:flex;align-items:flex-end;gap:22px">'
                + sub(VALOR_C, cv='§cv§', valor='§valor§', um='de §nq§')
                + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding-bottom:8px">'
                  '<div style="height:14px;display:flex;align-items:flex-end;gap:4px">§fita§</div>'
-                 '<div style="font-size:17px;line-height:22px;color:%s">§texto§</div></div></div>' % CLARO),
+                 '<div style="font-size:21px;line-height:26px;color:%s">§texto§</div></div></div>' % CLARO),
              bw=F('IF ( _nf > 0, "2px", "1px" )'), borda=F('SWITCH ( TRUE (), _nf > 0, "%s", _na > 0, "%s", "%s" )' % (FORA, ATENCAO, LINHA)),
              nq=F('_nq'), data=F('IF ( ISBLANK ( _fim ), %s, FORMAT ( _fim, "dd/mm" ) )' % TRACO),
-             atencao=F('IF ( _na > 0, %s, "" )' % texto(sub(q(SITUACAO_C), marca=M.MARCA['a'], cor=ATENCAO, palavra=F('_na') + ' em aten&#231;&#227;o'))),
+             atencao=F('IF ( _na > 0, %s, "" )' % texto(sub(q(SITUACAO_C), marca=M.MARCA_TV['a'], cor=ATENCAO, palavra=F('_na') + ' em aten&#231;&#227;o'))),
              cv=F('IF ( _nf > 0, "%s", "%s" )' % (FORA, TEXTO)), valor=F('_nf'), fita=F('_fita'), texto=F('_txt3')) + aba3 + '</div>'
     L.append('RETURN\n    ' + texto(M.RESET + M.DICA_CSS + M.RAIZ + "display:flex;gap:12px'>"
                                   + c1 + c2 + c3 + '</div>'))
@@ -394,20 +399,24 @@ def frase_alvo(r):
 
 # --------------------------------------------------------------------- blocos
 REALCE = "<style>.ln:hover{background:rgba(58,167,242,0.09)!important}</style>"      # a linha sob o mouse
-LINHA_CSS = ('position:relative;flex:1 1 0;min-height:56px;display:grid;column-gap:16px;align-items:center;padding:0 16px 0 10px;'
+LINHA_CSS = ('position:relative;flex:1 1 0;min-height:60px;display:grid;column-gap:16px;align-items:center;padding:0 16px 0 10px;'
              'border-top:1px solid %s;' % DIV)
-NOME_L = ('<div style="white-space:nowrap"><div style="font-size:20px;font-weight:600;line-height:24px">§nome§</div>'
-          '<div style="font-size:16px;line-height:20px;color:%s">§sob§</div></div>' % SEC)
+NOME_L = ('<div style="white-space:nowrap"><div style="font-size:24px;font-weight:600;line-height:29px">§nome§</div>'
+          '<div style="font-size:20px;line-height:24px;color:%s">§sob§</div></div>' % SEC)
+
+
+# o nome do químico numa linha só, sem o mês anterior embaixo (a variação já diz a mudança; o valor fica na aba)
+NOME_1 = '<div style="font-size:26px;font-weight:600;line-height:30px;white-space:nowrap">§nome§</div>'
 
 
 def bloco(titulo, sob, direita, linhas):
     """Um bloco de linhas: o cabeçalho (título, o que é e um resumo à direita) e as linhas dos químicos."""
     return (M.RESET + M.DICA_CSS + REALCE + M.RAIZ + "display:flex;flex-direction:column;background:" + PAINEL + ";border:2px solid "
             + LINHA + ";border-radius:3px'>"
-            + sub(q('<div style="height:72px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;'
+            + sub(q('<div style="height:80px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;'
                     'padding:0 16px 0 16px;background:%s;white-space:nowrap">' % CAB_CALMO
-                    + '<div><div style="font-size:24px;font-weight:700;line-height:30px">§titulo§</div>'
-                    + '<div style="font-size:16px;line-height:20px;color:%s">§sob§</div></div>' % SEC), titulo=titulo, sob=sob)
+                    + '<div><div style="font-size:30px;font-weight:700;line-height:36px">§titulo§</div>'
+                    + '<div style="font-size:20px;line-height:24px;color:%s">§sob§</div></div>' % SEC), titulo=titulo, sob=sob)
             + direita + "</div><div style='flex:1;min-height:0;display:flex;flex-direction:column'>" + linhas + "</div></div>")
 
 
@@ -423,7 +432,7 @@ def medida_consumo():
     R = ['VAR _v1 = [@v]', 'VAR _an1 = [@an]',
          'VAR _pa1 = IF ( NOT ISBLANK ( _v1 ) && _soma > 0, DIVIDE ( MAX ( _v1, 0 ), _soma ) )',
          'VAR _pt1 = IF ( ISBLANK ( _pa1 ), %s, FORMAT ( _pa1, "0%%", "pt-BR" ) )' % TRACO]
-    R += vars_variacao(1, False, 'linha')
+    R += vars_variacao(1, False, 'linha_tv')
     pico = ('IF ( [@pic] > 0, %s, "" )'
             % texto(celula('Fora da conta', F('FORMAT ( [@pic], "0" )') + F('IF ( [@pic] = 1, " leitura", " leituras" )'),
                            'pico de planilha')))
@@ -432,20 +441,20 @@ def medida_consumo():
                + celula('M&#234;s anterior', F('_mesAnt'), F(nbr('_an1', 1)))
                + celula('Acumulado do ano', F('_perAno'), F(nbr('[@ano]', 1)))
                + celula('Participa&#231;&#227;o', F('_pt1'), 'da soma') + F(pico), ONDE_LINHA, 28)
-    linha = sub(q('<div class="ind ln" style="' + LINHA_CSS + 'grid-template-columns:176px 132px minmax(0,1fr) 54px 124px;'
+    linha = sub(q('<div class="ind ln" style="' + LINHA_CSS + 'grid-template-columns:220px 150px minmax(0,1fr) 64px 140px;'
                   'border-left:6px solid transparent">'
-                  + sub(NOME_L, nome='§nome§', sob='m&#234;s anterior: §ant§')
-                  + '<div style="font-size:36px;font-weight:700;line-height:40px;text-align:right;white-space:nowrap">§valor§</div>'
+                  + NOME_1
+                  + '<div style="font-size:44px;font-weight:700;line-height:48px;text-align:right;white-space:nowrap">§valor§</div>'
                     '<div style="height:10px;background:%s"><div style="width:§larg§%%;height:10px;background:%s"></div></div>' % (TRILHO, AZUL)
-                  + '<div style="font-size:17px;font-weight:600;color:%s;white-space:nowrap">§part§</div>' % CLARO
+                  + '<div style="font-size:21px;font-weight:600;color:%s;white-space:nowrap">§part§</div>' % CLARO
                   + '<div>§variacao§</div>'),
                 nome=F('%s[Químico]' % TQ), ant=F(nbr('_an1', 1)), valor=F(nbr('_v1', 1)),
                 larg=F('FORMAT ( 100 * MIN ( MAX ( _pa1, 0 ), 1 ), "0.0", "en-US" )'), part=F('_pt1'), variacao=F('_vr1')) + dica + '</div>'
     L.append('VAR _linhas =\n    CONCATENATEX (\n        _tab,\n        ' + '\n        '.join(R) + '\n        RETURN\n            '
              + texto(linha) + ',\n        "",\n        %s[Ordem], ASC\n    )' % TQ)
-    direita = q('<div style="text-align:right"><div style="font-size:16px;line-height:20px;color:%s">m&#234;s exibido</div>' % SEC
-                + '<div style="font-size:20px;font-weight:600;line-height:26px">§per§</div></div>')
-    L.append('RETURN\n    ' + texto(bloco('Consumo por qu&#237;mico', 'g/m&#179;' + PONTO + 'm&#233;dia do m&#234;s, ponderada pelo volume entregue',
+    direita = q('<div style="text-align:right"><div style="font-size:20px;line-height:24px;color:%s">m&#234;s exibido</div>' % SEC
+                + '<div style="font-size:24px;font-weight:600;line-height:30px">§per§</div></div>')
+    L.append('RETURN\n    ' + texto(bloco('Consumo por qu&#237;mico', 'g/m&#179;' + PONTO + 'm&#233;dia do m&#234;s, ponderada pelo volume',
                                           sub(direita, per=F('_per')), F('_linhas'))))
     return '\n'.join(L)
 
@@ -461,7 +470,7 @@ def medida_autonomia():
         'VAR _nd = COUNTROWS ( FILTER ( _tb, [@s] = "d" ) ) + 0',
         'VAR _meio = AVERAGEX ( _tb, %s[Ordem] )' % TQ]
     R = ['VAR _v1 = [@a]', 'VAR _rf1 = [@al]']
-    R += vars_situacao(1, 'acima', SIT_ALVO) + GV.vars_medidor(IND_AUTON, 1, 220)
+    R += vars_situacao(1, 'acima', SIT_ALVO) + medidor_tv(IND_AUTON, 1, 220)
     R += ['VAR _dest1 = ( _s1 = "a" || _s1 = "f" )',
           'VAR _r1 = DIVIDE ( _v1, _rf1 )',
           'VAR _fr1 = ' + frase_alvo('_r1')]
@@ -470,16 +479,16 @@ def medida_autonomia():
                + celula('Alvo', '&gt; ' + F(nbr('_rf1', 0)) + ' dias', F('_fr1'))
                + celula('Menor do m&#234;s', F(nbr('[@min]', 1)), 'dias')
                + celula('Fim do m&#234;s anterior', F(nbr('[@an]', 1)), F('_mesAnt')), ONDE_LINHA, 28)
-    linha = sub(q('<div class="ind ln" style="' + LINHA_CSS + 'grid-template-columns:minmax(0,1fr) 150px 220px 178px;'
+    linha = sub(q('<div class="ind ln" style="' + LINHA_CSS + 'grid-template-columns:minmax(0,1fr) 180px 220px 196px;'
                   'border-left:6px solid §bl§;background:§bg§">'
                   + sub(NOME_L, nome='§nome§', sob='alvo &gt; §alvo§ dias')
                   + '<div style="display:flex;align-items:baseline;justify-content:flex-end;gap:6px;white-space:nowrap">'
-                    '<span style="font-size:36px;font-weight:700;line-height:40px;color:§cv§">§valor§</span>'
-                    '<span style="font-size:17px;color:%s">dias</span></div>' % SEC
+                    '<span style="font-size:42px;font-weight:700;line-height:46px;color:§cv§">§valor§</span>'
+                    '<span style="font-size:21px;color:%s">dias</span></div>' % SEC
                   + '<div style="display:flex;flex-direction:column;justify-content:center;gap:1px">§medidor§'
-                    '<div style="padding-left:4px;font-size:16px;line-height:20px;color:%s;white-space:nowrap">§frase§</div></div>' % CLARO
+                    '<div style="padding-left:4px;font-size:20px;line-height:24px;color:%s;white-space:nowrap">§frase§</div></div>' % CLARO
                   + '<div style="display:flex;align-items:center;gap:9px;white-space:nowrap">§marca§'
-                    '<span style="font-size:18px;font-weight:600;color:§cs§">§palavra§</span></div>'),
+                    '<span style="font-size:22px;font-weight:600;color:§cs§">§palavra§</span></div>'),
                 bl=F('IF ( _dest1, _cr1, "transparent" )'),
                 bg=F('SWITCH ( _s1, "f", "rgba(%s,%s)", "a", "rgba(%s,%s)", "transparent" )' % (RGB['f'], TINTA['f'], RGB['a'], TINTA['a'])),
                 nome=F('%s[Químico]' % TQ), alvo=F(nbr('_rf1', 0)), cv=F('IF ( _dest1, _cr1, "%s" )' % TEXTO), valor=F(nbr('_v1', 1)),
@@ -489,11 +498,11 @@ def medida_autonomia():
              + texto(linha) + ',\n        "",\n        %s[Ordem], ASC\n    )' % TQ)
     # o veredito, como nos blocos da Visão Geral v2
     L += ['VAR _vc = IF ( _nf > 0, %s, "" ) & IF ( _na > 0, IF ( _nf > 0, %s, %s ), "" )'
-          % (texto(q('<span style="font-size:26px;font-weight:700;color:%s">' % FORA) + F('_nf') + ' abaixo do alvo</span>'),
+          % (texto(q('<span style="font-size:30px;font-weight:700;color:%s">' % FORA) + F('_nf') + ' abaixo do alvo</span>'),
              texto(M.ver_atencao(F('_na'), False)), texto(M.ver_atencao(F('_na'), True))),
           'VAR _ver = IF ( _nf + _na = 0, %s, %s )'
-          % (texto(q('<div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap"><span style="font-size:26px;font-weight:700">')
-                   + F('_nd') + ' de ' + F('_nq') + q('</span><span style="font-size:20px;color:%s">acima do alvo</span></div>' % CLARO)),
+          % (texto(q('<div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap"><span style="font-size:30px;font-weight:700">')
+                   + F('_nd') + ' de ' + F('_nq') + q('</span><span style="font-size:24px;color:%s">acima do alvo</span></div>' % CLARO)),
              texto(M.ver_alerta(F('_vc'))))]
     L.append('RETURN\n    ' + texto(bloco('Autonomia dos qu&#237;micos',
                                           'dias de estoque' + PONTO + 'leitura de ' + F('IF ( ISBLANK ( _fim ), %s, FORMAT ( _fim, "dd/mm/yyyy" ) )' % TRACO),
@@ -510,15 +519,15 @@ def medida_resumo():
     def um(forma, var, rotulo, cor):
         zero = '%s = 0' % var
         cn = cor if forma in 'af' else TEXTO
-        mk = F('IF ( %s, %s, %s )' % (zero, lit(M.marca_cont(forma, TRAC)), lit(M.marca_cont(forma, cor))))
+        mk = F('IF ( %s, %s, %s )' % (zero, lit(M.marca_cont(forma, TRAC, 20)), lit(M.marca_cont(forma, cor, 20))))
         return M.contador(mk, {'n': F(var), 'cor_n': F('IF ( %s, "%s", "%s" )' % (zero, TRAC, cn)), 'rotulo': rotulo,
-                               'cor_r': F('IF ( %s, "%s", "%s" )' % (zero, SEC, TEXTO)), 'peso': '600'})
-    rot = lambda a, b: sub(q('<div style="white-space:nowrap"><div style="font-size:16px;font-weight:700;letter-spacing:1.5px;'
-                             'line-height:20px;color:%s">§a§</div><div style="font-size:20px;font-weight:600;line-height:26px">§b§</div></div>'
+                               'cor_r': F('IF ( %s, "%s", "%s" )' % (zero, SEC, TEXTO)), 'peso': '600'}, (44, 24))
+    rot = lambda a, b: sub(q('<div style="white-space:nowrap"><div style="font-size:20px;font-weight:700;letter-spacing:1.5px;'
+                             'line-height:24px;color:%s">§a§</div><div style="font-size:24px;font-weight:600;line-height:30px">§b§</div></div>'
                              % SEC), a=a, b=b)
     div = q('<div style="width:1px;flex:none;height:40px;background:%s"></div>' % LINHA)
     total = (q('<div style="display:flex;align-items:center;gap:10px;white-space:nowrap">') + F(marca('_s1'))
-             + q('<span style="font-size:20px;font-weight:600;color:') + F('IF ( _s1 = "d", "%s", _cr1 )' % TEXTO) + q('">')
+             + q('<span style="font-size:24px;font-weight:600;color:') + F('IF ( _s1 = "d", "%s", _cr1 )' % TEXTO) + q('">')
              + F('_si1') + '</span></div>')
     L.append('RETURN\n    ' + texto(
         M.RESET + M.RAIZ + "display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 20px;background:"
@@ -530,17 +539,17 @@ def medida_resumo():
 
 
 def legenda():
-    div = '<div style="width:1px;height:22px;background:%s"></div>' % LINHA
+    div = '<div style="width:1px;height:26px;background:%s"></div>' % LINHA
     item = lambda mk, txt, gap=8: ('<div style="display:flex;align-items:center;gap:%dpx;white-space:nowrap">%s<span>%s</span></div>'
                                    % (gap, mk, txt))
-    seta = lambda d: ('<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#f3f8fd" stroke-width="2.4" '
+    seta = lambda d: ('<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#f3f8fd" stroke-width="2.4" '
                       'stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="%s"/></svg>' % d)
     return (M.RESET + M.RAIZ + "display:flex;align-items:center;justify-content:space-between;padding:0 18px;border:1px solid "
-            + LINHA + ";border-radius:3px;font-size:16px;color:" + CLARO + "'>"
-            + q(item('<span style="width:14px;height:14px;flex:none;border-radius:50%%;background:%s"></span>' % DENTRO, 'Dentro da meta')
-                + item('<span style="width:0;height:0;flex:none;border-left:8px solid transparent;border-right:8px solid transparent;'
-                       'border-bottom:14px solid %s"></span>' % ATENCAO, 'Aten&#231;&#227;o: at&#233; %d%% fora' % (IX.TOLERANCIA * 100))
-                + item('<span style="width:12px;height:12px;flex:none;background:%s;transform:rotate(45deg)"></span>' % FORA,
+            + LINHA + ";border-radius:3px;font-size:20px;color:" + CLARO + "'>"
+            + q(item('<span style="width:18px;height:18px;flex:none;border-radius:50%%;background:%s"></span>' % DENTRO, 'Dentro da meta')
+                + item('<span style="width:0;height:0;flex:none;border-left:10px solid transparent;border-right:10px solid transparent;'
+                       'border-bottom:17px solid %s"></span>' % ATENCAO, 'Aten&#231;&#227;o: at&#233; %d%% fora' % (IX.TOLERANCIA * 100))
+                + item('<span style="width:14px;height:14px;flex:none;background:%s;transform:rotate(45deg)"></span>' % FORA,
                        'Fora da meta', 10)
                 + div
                 + item('<svg width="80" height="24" viewBox="0 0 107 32"><rect x="3" y="16" width="101" height="6" fill="%s"/>'
@@ -549,11 +558,10 @@ def legenda():
                        % (TRILHO, ZONA), 'Faixa verde = meta ou alvo &#183; ponteiro = valor', 10)
                 + div
                 + item('<svg width="46" height="10" viewBox="0 0 46 10"><rect width="46" height="10" fill="%s"/>'
-                       '<rect width="26" height="10" fill="%s"/></svg>' % (TRILHO, AZUL), 'Barra azul = participa&#231;&#227;o na soma dos qu&#237;micos', 10)
+                       '<rect width="26" height="10" fill="%s"/></svg>' % (TRILHO, AZUL), 'Barra azul = parte do total', 10)
                 + div
                 + '<div style="display:flex;align-items:center;gap:4px;white-space:nowrap">' + seta(M.SETA['+']) + seta(M.SETA['-'])
-                + '<span style="margin-left:4px">Varia&#231;&#227;o sobre o m&#234;s anterior</span></div>'
-                + div + item('', 'Passe o mouse para ver o detalhe', 0))
+                + '<span style="margin-left:4px">Varia&#231;&#227;o sobre o m&#234;s anterior</span></div>')
             + "</div>")
 
 
@@ -583,7 +591,7 @@ HTML = [
             'atenção e acima do alvo, e a situação do consumo total.',
      'dax': medida_resumo()},
     {'chave': 'legenda', 'nome': 'HTML Qui Legenda',
-     'doc': 'Legenda da página Indicadores Químicos: as marcas de situação, o medidor, a barra de participação e a variação.',
+     'doc': 'Legenda da página Indicadores Químicos: as marcas de situação, o medidor, a barra de participação e a variação. Letra de 20 px: a página é vista de longe, na TV.',
      'dax': texto(legenda())},
 ]
 NOME = {d['chave']: d['nome'] for d in HTML}

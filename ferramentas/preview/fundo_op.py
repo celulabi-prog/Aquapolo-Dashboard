@@ -2,7 +2,7 @@
 """Monta o PNG de fundo da página Painel Operacional.
 
 Da página inteira, só o cabeçalho é imagem: ele traz a foto aérea da planta e
-os logos GS Inima / Sabesp, que são arte, não dado. Todo o resto é desenhado
+o logo GS Inima (o da Sabesp foi apagado da arte), que é arte, não dado. Todo o resto é desenhado
 pelos visuais HTML, a partir da base.
 
 A faixa do cabeçalho fica guardada em `cabecalho_painel.png` (1920x156). Se o

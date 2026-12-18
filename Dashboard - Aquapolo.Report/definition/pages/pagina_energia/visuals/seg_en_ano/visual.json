@@ -3,9 +3,9 @@
   "name": "seg_en_ano",
   "position": {
     "x": 1584,
-    "y": 7,
+    "y": 5,
     "z": 2000,
-    "height": 42,
+    "height": 46,
     "width": 106,
     "tabOrder": 2000
   },
@@ -109,7 +109,7 @@
             "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "16D"
+                  "Value": "20D"
                 }
               }
             },

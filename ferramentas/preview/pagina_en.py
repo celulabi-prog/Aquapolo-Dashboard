@@ -45,6 +45,7 @@ def segmentacao(nome):
     v = PO.seletor(nome, tabela, coluna, '', x, y, w, H_SEG, z, z)
     obj = v['visual']['objects']
     del obj['general']                                   # nada marcado: vale o último mês com leitura
+    obj['items'][0]['properties']['textSize'] = PO.L('20D')   # letra maior: a página é vista numa TV
     varias = nome == 'seg_en_area'
     obj['selection'] = [{'properties': {'strictSingleSelect': PO.L('false' if varias else 'true'),
                                         'selectAllCheckboxEnabled': PO.L('true' if varias else 'false')}}]

@@ -107,7 +107,7 @@ def ponteiro(v, ind):
 def medidor(v, ind, s, W=160):
     kind = KIND[ind['tipo']]
     if s in 'sn':
-        return M.medidor(kind, 's', {'txt': SEM[s]}, W)
+        return M.medidor(kind, 's', {'txt': SEM[s]}, W, 20)
     X = M.escala(W)
     bruto, x = ponteiro(v, ind)
     x = X(x)
@@ -181,7 +181,7 @@ def linha(c, ind, i, n, estreito):
     s = sit(v, ind)
     onde = 'left:12px;margin:3px 0;' + ('top:100%' if i < (n + 1) // 2 else 'bottom:100%')
     d = {'nome': ind['nome'], 'um': um(ind), 'valor': num(v, ind['dec']), 'medidor': medidor(v, ind, s),
-         'variacao': variacao(c, ind, 'linha'), 'dica': M.dica(dica_dados(c, ind, False), onde)}
+         'variacao': variacao(c, ind, 'linha_v2'), 'dica': M.dica(dica_dados(c, ind, False), onde)}
     if s not in 'af':
         return M.linha(d, 'd', estreito)
     qtd, ref, extremo = frase(v, ind)
@@ -194,7 +194,7 @@ def coluna(c, etapa, itens, estreito):
     nf, na, nd = sits.count('f'), sits.count('a'), sits.count('d')
     com_meta = sum(1 for i in itens if IX.referencia(i) is not None)
     if nf or na:
-        ver = M.ver_alerta((M.ver_fora(nf) if nf else '') + (M.ver_atencao(na, not nf) if na else ''))
+        ver = M.ver_alerta((M.ver_fora(nf) if nf else '') + (M.ver_atencao(na, not nf, TAM_ATENCAO) if na else ''))
     else:
         ver = M.ver_ok(nd, com_meta)
     corpo = M.bloco({
@@ -226,7 +226,7 @@ def clientes(c):
         'borda': COR[s] if destaque else AZUL, 'cor_valor': (';color:' + COR[s]) if destaque else '',
         'valor': num(v, ind['dec']), 'unidade': ind['unidade'], 'marca': M.MARCA[s if s in 'adf' else 's'],
         'cor_pct': cor_sit(s), 'pct': TRACO if r['at'] is None else '%.0f%%' % arred(r['at'] * 100),
-        'meta': IX.meta_txt(ind), 'medidor': med, 'variacao': variacao(c, ind, 'heroi'),
+        'meta': IX.meta_txt(ind), 'medidor': med, 'variacao': variacao(c, ind, 'heroi_tv'),
         'periodo': faixa(r['fim'], c['dias']),
         'ant_periodo': faixa(r['fim'] and r['fim'] - pd.Timedelta(days=c['dias']), c['dias']),
         'ant': num(r['ant'], ind['dec']), 'folga': folga(v, r['ref']),
@@ -242,12 +242,12 @@ def cartao(c, ind, lado):
     s = sit(v, ind)
     W = W_MEDIDOR.get(ind['k'], 160)
     d = {'nome': ind['nome'], 'um': um(ind), 'valor': num(v, ind['dec']), 'sufixo': M.sufixo(sufixo(ind)),
-         'variacao': variacao(c, ind), 'dica': M.dica(dica_dados(c, ind, True), 'top:0;' + lado)}
+         'variacao': variacao(c, ind, 'cartao_v2'), 'dica': M.dica(dica_dados(c, ind, True), 'top:0;' + lado)}
     if IX.referencia(ind) is None:       # sem meta: com escala própria (Blend) ou só o anel
         if ind['escala'] and v is not None:
             d['medidor'] = medidor_escala(v, ind, W)
             return M.cartao(d, 'e')
-        d['medidor'] = M.medidor('max', 's', {'txt': SEM['s' if v is not None else 'n']}, W)
+        d['medidor'] = M.medidor('max', 's', {'txt': SEM['s' if v is not None else 'n']}, W, 20)
         return M.cartao(d, 's')
     d['medidor'] = medidor(v, ind, s, W)
     if s not in 'af':
@@ -278,9 +278,9 @@ def situacao(c):
         zero = n[forma] == 0 and forma != 's'
         apag = forma == 's'
         cn = TRAC if zero else (cor if forma in 'af' else (SEC if apag else TEXTO))
-        return M.contador(M.marca_cont(forma, TRAC if zero else cor),
+        return M.contador(M.marca_cont(forma, TRAC if zero else cor, 20),
                           {'n': '%d' % n[forma], 'cor_n': cn, 'rotulo': rotulo,
-                           'cor_r': SEC if (zero or apag) else TEXTO, 'peso': '400' if apag else '600'})
+                           'cor_r': SEC if (zero or apag) else TEXTO, 'peso': '400' if apag else '600'}, TAM_CONTADOR)
     return M.situacao(len(IX.TODOS), um_('f', 'fora da meta', FORA) + um_('a', 'em atenção', ATENCAO)
                       + um_('d', 'dentro da meta', DENTRO) + um_('s', 'sem meta', SEC))
 

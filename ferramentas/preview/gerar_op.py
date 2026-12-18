@@ -220,8 +220,7 @@ def medida_painel(p):
         linhas += bloco_valores(ind, n, cartoes)
         pedacos.append(texto((html_cartao if cartoes else html_linha)(ind, n, len(p['itens']))))
     corpo = M.painel_cartoes if cartoes else M.painel_linhas
-    d = {'titulo': p['titulo'], 'sub': p['sub'], 'icones': p['icones'],
-         'grad': GRAD[p['grad']], 'sub_dir': p.get('sub_dir', True)}
+    d = {'titulo': p['titulo'], 'icones': p['icones'], 'grad': GRAD[p['grad']]}
     linhas.append('VAR _itens =\n    ' + '\n        & '.join(pedacos))
     linhas.append('RETURN\n    ' + texto(corpo(d, F('_itens'))))
     return '\n'.join(linhas)
@@ -244,7 +243,7 @@ for p in IX.PAINEIS:
 
 MEDIDAS.append({
     'nome': 'HTML Rodapé', 'pasta': PASTA,
-    'doc': 'Faixa do rodapé: o aviso da aba de explicação e a legenda das cores, da meta, da barra e da variação.',
+    'doc': 'Faixa do rodapé: a legenda das cores, da meta, da barra e da variação.',
     'dax': texto(M.rodape())})
 
 
@@ -266,9 +265,7 @@ def medida_status():
         % (IX.ATRASO_EM_DIA, IX.ATRASO_PENDENTE),
         'VAR _cor = SWITCH ( _nivel, 1, "%s", 2, "%s", 3, "%s", "%s" )' % (cor[1], cor[2], cor[3], cor[0]),
         'VAR _palavra = SWITCH ( _nivel, 1, "%s", 2, "%s", 3, "%s", "%s" )' % (pal[1], pal[2], pal[3], pal[0]),
-        'VAR _ha = SWITCH ( TRUE (), _atraso <= 0, "hoje", _atraso = 1, "ontem", "há " & _atraso & " dias" )',
-        'VAR _rotulo = IF ( ISBLANK ( _dados ), "Sem leitura na planilha", '
-        '"Dados até " & FORMAT ( _dados, "dd/mm" ) & " &#183; " & _ha )',
+        'VAR _rotulo = IF ( ISBLANK ( _dados ), "Sem leitura", "Dados até " & FORMAT ( _dados, "dd/mm" ) )',
         '-- O que falta, na ordem em que dá para saber: o Power BI só enxerga a planilha quando é atualizado.',
         'VAR _falta = SWITCH ( TRUE (), _nivel = 1, "%s", ISBLANK ( _bi ) || INT ( _bi ) < _hoje, "%s", '
         'ISBLANK ( _plan ) || INT ( _plan ) < _hoje, "%s", "%s" )'
@@ -294,8 +291,7 @@ def medida_periodo():
     L = VARS_PERIODO + [
         '-- Com um tamanho fixo, o período geral termina na última leitura da planilha (a data do rodapé).',
         'VAR _fim = IF ( _exatas, _ate, CALCULATE ( MAX ( %s[Data] ), %s[Valor] <> 0, %s[Data] <= TODAY () ) )' % (T, T, T),
-        'VAR _rotulo = IF ( _exatas, "%s", "%s" ) & " &#183; " & _tamanho & IF ( _tamanho = 1, " dia", " dias" )'
-        % (IX.ROTULO_PERIODO[True], IX.ROTULO_PERIODO[False]),
+        'VAR _rotulo = IF ( _exatas, "%s", "%s" )' % (IX.ROTULO_PERIODO[True], IX.ROTULO_PERIODO[False]),
         'VAR _nota = IF ( _exatas, "%s", "%s" )' % (IX.NOTA_PERIODO[True], IX.NOTA_PERIODO[False])]
     L.append('RETURN\n    ' + texto(M.periodo({
         'rotulo': F('_rotulo'), 'valor': F(faixa('_fim')), 'completo': F(faixa('_fim', 'dd/mm/yyyy')),
