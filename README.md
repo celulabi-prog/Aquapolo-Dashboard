@@ -5,7 +5,7 @@ Relatório do Power BI salvo como projeto PBIP: o relatório está em PBIR e o m
 ## Como abrir
 
 1. Abra `Dashboard - Aquapolo.pbip` no Power BI Desktop.
-2. O repositório não traz dados. As páginas antigas (Entrega e Qualidade e Tratamento Biológico) ainda leem a base do parâmetro `PastaBase`, em `C:\Aquapolo\Base_PowerBI\`, um caminho igual em todos os computadores. Essa pasta precisa ter `fato_indicadores.parquet` e `dim_indicadores.parquet`. Há duas formas de montá-la:
+2. O repositório não traz dados. Nenhuma página usa mais as tabelas `fato_indicadores` e `dim_indicadores` (as páginas Entrega e Qualidade e Tratamento Biológico, que as usavam, foram removidas), mas elas continuam no modelo e o Atualizar ainda lê a base do parâmetro `PastaBase`, em `C:\Aquapolo\Base_PowerBI\`, um caminho igual em todos os computadores. Essa pasta precisa ter `fato_indicadores.parquet` e `dim_indicadores.parquet`. Há duas formas de montá-la:
    - **Recomendado:** sincronize a pasta compartilhada `Base_PowerBI` do OneDrive e crie um atalho para ela no Prompt de Comando, uma vez só:
      `mkdir C:\Aquapolo` e depois `mklink /J C:\Aquapolo\Base_PowerBI "<caminho da Base_PowerBI no seu OneDrive>"`. Assim a base se atualiza sozinha.
    - **Manual:** crie a pasta e copie os arquivos para ela sempre que houver uma extração nova.
