@@ -53,7 +53,7 @@ def recuo(dax, n=1):
 SIT = 'SWITCH ( TRUE (), ISBLANK ( {v} ), "n", ISBLANK ( {t} ), "s", {v} <= {t}, "d", {v} <= {t} * 1.1, "a", "f" )'
 COR_SIT = 'SWITCH ( _s, "f", "%s", "a", "%s", "d", "%s", "%s" )' % (FORA, ATENCAO, DENTRO, SEC)
 NOME_SIT = 'SWITCH ( _s, "n", "Sem leitura", "s", "Sem meta", "d", "Dentro da meta", "a", "Atenção", "Fora da meta" )'
-MARCA_SIT = 'SWITCH ( _s, "d", %s, "a", %s, "f", %s, %s )' % tuple(lit(M.MARCA[k]) for k in 'dafs')
+MARCA_SIT = 'SWITCH ( _s, "d", %s, "a", %s, "f", %s, %s )' % tuple(lit(M.MARCA_TV[k]) for k in 'dafs')
 # O desvio em palavras, como na v2 (as metas desta página são todas "menor que").
 FRASE = ('VAR _rz = DIVIDE ( _v, _t )\n'
          'VAR _pc = ROUND ( ABS ( _rz - 1 ) * 100, 0 )\n'
@@ -80,20 +80,20 @@ def dax_medidor(W):
     trecho = {'a': M.r1(M.escala(W)(99)), 'w': F(fx('_x - ' + x99))}
     alem = {'cor': F('_cor'), 'corte': F('IF ( _s = "a", "%s", "%s" )' % (CORTE['a'], CORTE['f']))}
     return ('SWITCH ( TRUE (), _s = "n", %s, _s = "s", %s, _s = "d", %s, _alem, %s, _s = "a", %s, %s )' % (
-        texto(M.medidor('max', 's', {'txt': 'sem leitura'}, W)), texto(barra_escala(W)),
+        texto(M.medidor('max', 's', {'txt': 'sem leitura'}, W, tam_txt=20)), texto(barra_escala(W)),
         texto(M.medidor('max', 'd', pos(5), W)), texto(M.medidor('max', 'dir', alem, W)),
         texto(M.medidor('max', 'a', dict(pos(6), **trecho), W)), texto(M.medidor('max', 'f', dict(pos(7), **trecho), W))))
 
 
 # ------------------------------------------------------------------ variação
-def dax_variacao(d, fmt, forma='linha', sufixo='', sem='sem comparação'):
+def dax_variacao(d, fmt, forma='linha_tv', sufixo='', sem='sem comparação'):
     """Seta, número e "melhorou" ou "piorou" (menos é melhor), sem cor. d: o VAR com a variação
     já arredondada. Variação zero sai sem seta e sem palavra; sem mês de comparação, sai o aviso."""
     t = {'seta': F('IF ( %s > 0, "%s", "%s" )' % (d, M.SETA['+'], M.SETA['-'])),
          'var': F('FORMAT ( %s, "%s", "pt-BR" )' % (d, fmt)) + sufixo,
          'rot': F('IF ( %s < 0, "melhorou", "piorou" )' % d)}
     zero = re.sub(r'<svg.*?</svg>', '', M.variacao(dict(t, rot=''), forma))
-    vazio = "<span style='font-size:16px;line-height:20px;color:%s'>%s</span>" % (SEC, sem)
+    vazio = "<span style='font-size:20px;line-height:24px;color:%s'>%s</span>" % (SEC, sem)
     return 'SWITCH ( TRUE (), ISBLANK ( %s ), %s, %s = 0, %s, %s )' % (
         d, texto(vazio), d, texto(zero), texto(M.variacao(t, forma)))
 
@@ -103,25 +103,27 @@ def linha(d, sit):
     """Uma linha dos blocos (área ou perda). sit: 'd' calma (dentro, sem meta ou sem leitura) |
     'a' e 'f' em destaque, com o desvio em palavras. d: marca, nome, sub, valor, medidor,
     variacao, dica e, em destaque, frase."""
-    comum = ('position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto %dpx;column-gap:14px;'
+    comum = ('position:relative;display:grid;grid-template-columns:24px minmax(0,1fr) auto %dpx;column-gap:14px;'
              'align-items:center;padding:0 16px 0 10px;border-top:1px solid %s;' % (W_MEDIDOR, DIV))
-    col3 = ('<div style="display:flex;flex-direction:column;justify-content:center;gap:3px">§medidor§'
-            '<div style="padding-left:4px">§variacao§</div></div>')
+    # o rodapé vazio do medidor (6 px) fica sob a variação, para a linha caber em ~55 px
+    col3 = ('<div style="display:flex;flex-direction:column;justify-content:center;gap:3px">'
+            '<div style="margin-bottom:-6px">§medidor§</div><div style="padding-left:4px">§variacao§</div></div>')
     marca = '<div style="display:flex;justify-content:center">§marca§</div>'
-    sob = '<div style="font-size:16px;line-height:20px;color:%s">§sub§</div>' % SEC
+    sob = '<div style="font-size:20px;line-height:22px;color:%s">§sub§</div>' % SEC
+    # altura pela do conteúdo (flex-basis auto): a linha em destaque, com três linhas de texto, fica mais alta
     if sit == 'd':
-        m = ('<div class="ind" style="flex:1 1 0;min-height:0;' + comum + 'border-left:6px solid transparent">' + marca
-             + '<div style="white-space:nowrap"><div style="font-size:20px;font-weight:600;line-height:24px">§nome§</div>' + sob
-             + '</div><div style="font-size:36px;font-weight:700;line-height:40px;text-align:right;white-space:nowrap">§valor§</div>'
+        m = ('<div class="ind" style="flex:1 1 auto;min-height:0;' + comum + 'border-left:6px solid transparent">' + marca
+             + '<div style="white-space:nowrap"><div style="font-size:24px;font-weight:600;line-height:28px">§nome§</div>' + sob
+             + '</div><div style="font-size:40px;font-weight:700;line-height:44px;text-align:right;white-space:nowrap">§valor§</div>'
              + col3 + '§dica§</div>')
     else:
         f, c = sit == 'f', COR[sit]
-        m = ('<div class="ind" style="flex:1.2 1 0;min-height:0;' + comum
+        m = ('<div class="ind" style="flex:1 1 auto;min-height:0;' + comum
              + 'border-left:6px solid %s;background:rgba(%s,%s)">' % (c, RGB[sit], TINTA[sit]) + marca
-             + '<div style="white-space:nowrap"><div style="font-size:%dpx;font-weight:700;line-height:24px">§nome§</div>' % (22 if f else 20)
-             + sob + '<div style="font-size:%dpx;font-weight:700;line-height:22px;color:%s">§frase§</div></div>' % (18 if f else 17, c)
-             + '<div style="font-size:%dpx;font-weight:700;line-height:48px;text-align:right;white-space:nowrap;color:%s">§valor§</div>'
-             % (44 if f else 40, c) + col3 + '§dica§</div>')
+             + '<div style="white-space:nowrap"><div style="font-size:%dpx;font-weight:700;line-height:28px">§nome§</div>' % (26 if f else 24)
+             + sob + '<div style="font-size:20px;font-weight:700;line-height:22px;color:%s">§frase§</div></div>' % c
+             + '<div style="font-size:%dpx;font-weight:700;line-height:50px;text-align:right;white-space:nowrap;color:%s">§valor§</div>'
+             % (46 if f else 44, c) + col3 + '§dica§</div>')
     return M.sub(M.q(m), **d)
 
 
@@ -166,8 +168,8 @@ def bloco(titulo, unidade):
         + '<div style="height:%dpx;flex:none;display:flex;flex-direction:column;justify-content:space-between;' % H_TITULO
         + 'padding:7px 14px 10px;background:§fundo§">'
         '<div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap;line-height:32px">'
-        '<span style="font-size:24px;font-weight:700">' + titulo + '</span>'
-        '<span style="font-size:17px;color:' + SEC + '">' + unidade + '</span><span style="flex:1"></span>§veredito§</div>'
+        '<span style="font-size:30px;font-weight:700">' + titulo + '</span>'
+        '<span style="font-size:20px;color:' + SEC + '">' + unidade + '</span><span style="flex:1"></span>§veredito§</div>'
         '<div style="height:14px;display:flex;align-items:flex-end;gap:4px">§fita§</div></div>'
         '<div style="flex:1;min-height:0;display:flex;flex-direction:column">§linhas§</div></div>'),
         borda=F('IF ( _nf > 0, "%s", IF ( _na > 0, "%s", "%s" ) )' % (FORA, ATENCAO, LINHA)),
@@ -176,11 +178,13 @@ def bloco(titulo, unidade):
 
 
 VER = {
-    'f': M.q('<span style="font-size:22px;font-weight:700;margin-left:16px;color:%s">§n§ fora da meta</span>' % FORA),
-    'a': M.q('<span style="font-size:22px;font-weight:700;margin-left:16px;color:%s">§n§ em atenção</span>' % ATENCAO),
-    'd': M.q('<span style="font-size:22px;font-weight:700;margin-left:16px">§n§ de §m§</span>'
-             '<span style="font-size:20px;color:%s">dentro da meta</span>' % CLARO),
-    's': M.q('<span style="font-size:17px;margin-left:16px;color:%s">§n§ sem meta</span>' % SEC),
+    'f': M.q('<span style="font-size:26px;font-weight:700;margin-left:16px;color:%s">§n§ fora da meta</span>' % FORA),
+    'a': M.q('<span style="font-size:26px;font-weight:700;margin-left:16px;color:%s">§n§ em atenção</span>' % ATENCAO),
+    'd': M.q('<span style="font-size:26px;font-weight:700;margin-left:16px">§n§ de §m§</span>'
+             '<span style="font-size:22px;color:%s">dentro da meta</span>' % CLARO),
+    # fora e atenção ao mesmo tempo: a forma curta, para caber ao lado do título
+    'fa': M.q('<span style="font-size:24px;font-weight:700;margin-left:12px;color:%s">§n§ fora</span>'
+              '<span style="font-size:24px;font-weight:700;color:%s">%s §m§ atenção</span>' % (FORA, ATENCAO, PONTO)),
 }
 # Os VAR que contam as situações de uma tabela S (com a coluna [@s]) e montam o veredito e a fita.
 CONTAGEM = '''VAR _nf = COUNTROWS ( FILTER ( S, [@s] = "f" ) ) + 0
@@ -191,9 +195,10 @@ VAR _ns = COUNTROWS ( S ) - _nm'''
 
 
 def dax_veredito():
-    return ('VAR _ver = IF ( _nf > 0, %s ) & IF ( _na > 0, %s ) & IF ( _nf + _na = 0 && _nm > 0, %s ) & IF ( _ns > 0, %s )' % (
-        texto(M.sub(VER['f'], n=F('_nf'))), texto(M.sub(VER['a'], n=F('_na'))),
-        texto(M.sub(VER['d'], n=F('_nd'), m=F('_nm'))), texto(M.sub(VER['s'], n=F('_ns')))))
+    # sem a contagem "sem meta": não cabe com a letra da TV; cada linha já diz "sem meta" e a faixa de resumo conta as áreas
+    return ('VAR _ver = IF ( _nf > 0 && _na > 0, %s, IF ( _nf > 0, %s ) & IF ( _na > 0, %s ) & IF ( _nf + _na = 0 && _nm > 0, %s ) )' % (
+        texto(M.sub(VER['fa'], n=F('_nf'), m=F('_na'))), texto(M.sub(VER['f'], n=F('_nf'))), texto(M.sub(VER['a'], n=F('_na'))),
+        texto(M.sub(VER['d'], n=F('_nd'), m=F('_nm')))))
 
 
 def dax_fita(ordem):
@@ -278,7 +283,7 @@ def medida_consumo():
         celula('Volume entregue', numero('ISBLANK ( [@den] )', '[@den]', '#,0') + un('m³')),
         celula('Participação', numero('ISBLANK ( [@num] )', 'DIVIDE ( [@num], _tot )', '0.0%') + un('das 6 áreas')),
     ])
-    d = {'marca': F('_mk'), 'nome': F('_nome'), 'medidor': F('_md'), 'variacao': F('_vr'), 'dica': F('_dc'), 'frase': F('_q'),
+    d = {'marca': F('_mk'), 'nome': F('_nome'), 'medidor': F('_md'), 'variacao': F('_vr'), 'dica': F('_dc'), 'frase': F('IF ( _nf + _na > 2, "", _q )'),
          'sub': F('IF ( ISBLANK ( _t ), "sem meta", "meta " & %s )' % META_TXT.format(tt='[@tt]')),
          'valor': F('IF ( ISBLANK ( _v ), "%s", FORMAT ( _v, "0.000", "pt-BR" ) )' % TRACO)}
     por_linha = '\n'.join([
@@ -376,8 +381,8 @@ def medida_perdas():
         celula('Menor leitura diária', leitura('[@min]')),
         celula('Maior leitura diária', leitura('[@max]')),
     ])
-    sufixo = "<span style='font-size:22px;font-weight:400;color:%s'> %%</span>" % SEC
-    d = {'marca': F('_mk'), 'nome': F('_nome'), 'medidor': F('_md'), 'variacao': F('_vr'), 'dica': F('_dc'), 'frase': F('_q'),
+    sufixo = "<span style='font-size:24px;font-weight:400;color:%s'> %%</span>" % SEC
+    d = {'marca': F('_mk'), 'nome': F('_nome'), 'medidor': F('_md'), 'variacao': F('_vr'), 'dica': F('_dc'), 'frase': F('IF ( _nf + _na > 2, "", _q )'),
          'sub': F('IF ( ISBLANK ( _t ), "sem meta", "meta " & %s & "%%" )' % META_TXT.format(tt='[@tt]')),
          'valor': F('IF ( ISBLANK ( _v ), "%s", FORMAT ( _v, "0.0", "pt-BR" ) & "%s" )' % (TRACO, sufixo))}
     por_linha = '\n'.join([
@@ -452,24 +457,24 @@ def medida_planta():
         'VAR _x = 4 + ( _br - 4 ) * _k',
         'VAR _alem = 4 + 0.95 * DIVIDE ( _cu, _alvo ) * 100 > 156     -- além do fim do trilho (160% da meta)',
         'VAR _md = IF ( _s = "n", "<div style=\'height:32px\'></div>", ' + dax_medidor(W) + ' )     -- sem leitura: o aviso já está na linha de cima',
-        'VAR _vr = ' + dax_variacao('_d', '+0.0%;-0.0%;0.0%', 'heroi', sem='Sem mês anterior para comparar'),
+        'VAR _vr = ' + dax_variacao('_d', '+0.0%;-0.0%;0.0%', 'heroi_tv', sem='Sem mês anterior'),
     ])
-    par = lambda rot, sob, val: M._par_heroi(rot, sob, val).replace('height:64px', 'height:60px')
+    par = lambda rot, sob, val: M._par_heroi(rot, sob, val, tam=30, tam_rot=22, tam_sob=20).replace('height:64px', 'height:56px')
     num = lambda cond, v: F('IF ( %s, FORMAT ( %s, "0.00", "pt-BR" ), "%s" )' % (cond, v, TRACO))
     corpo = M.sub(M.q(
-        '<div style="height:100%;display:flex;flex-direction:column;padding:8px 16px 8px;'
+        '<div style="height:100%;display:flex;flex-direction:column;padding:8px 16px 6px;'
         'background:linear-gradient(180deg,#0b3157 0%,#061d33 58%);border:2px solid §borda§;border-radius:3px">'
-        '<div style="font-size:16px;font-weight:700;letter-spacing:1px;line-height:22px;color:' + SEC + ';white-space:nowrap">'
-        'PLANTA ' + PONTO + ' CONSUMO UNITÁRIO</div>'
+        '<div style="font-size:20px;font-weight:700;letter-spacing:1px;line-height:24px;color:' + SEC + ';white-space:nowrap">'
+        'CONSUMO DA PLANTA</div>'
         '<div style="display:flex;align-items:baseline;gap:8px;margin-left:-4px;white-space:nowrap">'
-        '<span style="font-size:100px;font-weight:700;line-height:104px;letter-spacing:-3px§cor_valor§">§valor§</span>'
+        '<span style="font-size:100px;font-weight:700;line-height:100px;letter-spacing:-3px§cor_valor§">§valor§</span>'
         '<span style="font-size:24px;font-weight:600;color:#7cc4f8">kWh/m³</span></div>'
-        '<div style="display:flex;align-items:center;gap:10px;margin-top:2px;white-space:nowrap">§marca§'
-        '<span style="font-size:28px;font-weight:700;line-height:36px;color:§cor§">§pct§</span>'
-        '<span style="flex:1"></span><span style="font-size:17px;color:' + SEC + '">§meta§</span></div>'
-        '<div style="margin-top:6px">§medidor§</div>'
-        '<div style="margin-top:14px;padding-top:12px;border-top:1px solid ' + LINHA + '">§variacao§'
-        '<div style="font-size:16px;line-height:20px;color:' + SEC + '">§sobre§</div></div>'
+        '<div style="display:flex;align-items:center;gap:10px;white-space:nowrap">§marca§'
+        '<span style="font-size:30px;font-weight:700;line-height:36px;color:§cor§">§pct§</span>'
+        '<span style="flex:1"></span><span style="font-size:22px;color:' + SEC + '">§meta§</span></div>'
+        '<div style="margin-top:2px">§medidor§</div>'
+        '<div style="margin-top:8px;padding-top:8px;border-top:1px solid ' + LINHA + '">§variacao§'
+        '<div style="font-size:20px;line-height:24px;color:' + SEC + '">§sobre§</div></div>'
         '<div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end">'
         + par('Mês anterior', '§per_ant§', '§ant§') + par('Acumulado de §ano§', '', '§acum§') + '</div></div>'),
         borda=F('IF ( %s, _cor, "%s" )' % (destaque, AZUL)), cor_valor=F('IF ( %s, ";color:" & _cor, "" )' % destaque),
@@ -505,7 +510,7 @@ VAR _nota = IF ( _escolhido, "Mês escolhido nos filtros Ano e Mês", "Sem ano e
 
 
 def medida_periodo():
-    rotulo = lambda txt, x, y: ("<div style='position:absolute;left:%dpx;top:%dpx;height:%dpx;line-height:%dpx;font-size:17px;"
+    rotulo = lambda txt, x, y: ("<div style='position:absolute;left:%dpx;top:%dpx;height:%dpx;line-height:%dpx;font-size:20px;"
                                 "color:%s;white-space:nowrap'>%s</div>" % (x - X_CXP, y, H_SEG, H_SEG, SEC, txt))
     html = (RESET + "<style>.cx:hover+.dt,.dt:hover{display:block!important}</style>" + M.RAIZ + "position:relative'>"
             + M.q('<div class="cx" style="position:absolute;left:0;top:0;width:%dpx;height:%dpx;display:flex;align-items:center;'
@@ -513,7 +518,7 @@ def medida_periodo():
                   + '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="%s" stroke-width="1.7" '
                     'stroke-linecap="round" stroke-linejoin="round" style="flex:none">' % AZUL
                   + ICONE['calendario'].replace("'", '"') + '</svg>'
-                  '<div style="white-space:nowrap"><div style="font-size:17px;line-height:22px;color:' + SEC + '">Mês de referência</div>'
+                  '<div style="white-space:nowrap"><div style="font-size:20px;line-height:24px;color:' + SEC + '">Mês de referência</div>'
                   '<div style="font-size:28px;font-weight:700;line-height:36px">') + F('_mesNome') + "</div></div></div>"
             + "<div class='dt' style='display:none;position:absolute;left:0;top:%dpx;padding:8px 14px 9px 14px;background:" % (H_CAB + 2)
             + FUNDO_ABA + ";border:1px solid " + BOTAO_B + ";border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,0.6)'>"
@@ -553,25 +558,25 @@ def medida_resumo():
         apag = forma == 's'
         zero = 'FALSE ()' if apag else '%s = 0' % var
         cn = cor if forma in 'af' else (SEC if apag else TEXTO)
-        marca = F('IF ( %s, %s, %s )' % (zero, lit(M.marca_cont(forma, TRAC)), lit(M.marca_cont(forma, cor))))
+        marca = F('IF ( %s, %s, %s )' % (zero, lit(M.marca_cont(forma, TRAC, 20)), lit(M.marca_cont(forma, cor, 20))))
         return M.contador(marca, {'n': F(var), 'cor_n': F('IF ( %s, "%s", "%s" )' % (zero, TRAC, cn)), 'rotulo': rotulo,
                                   'cor_r': F('IF ( %s, "%s", "%s" )' % (zero, SEC, SEC if apag else TEXTO)),
-                                  'peso': '400' if apag else '600'})
+                                  'peso': '400' if apag else '600'}, tam=(44, 24))
     divisor = M.q('<div style="width:1px;flex:none;height:40px;background:%s"></div>' % LINHA)
     fato = lambda valor, unidade, rot: (M.q(
         '<div style="display:flex;align-items:baseline;gap:7px;white-space:nowrap">'
-        '<span style="font-size:36px;font-weight:700;line-height:44px">') + valor + M.q(
-        '</span><span style="font-size:20px;color:%s">%s</span>' % (SEC, unidade)
-        + '<span style="font-size:20px;font-weight:600;margin-left:3px">%s</span></div>' % rot))
-    html = (RESET + M.RAIZ + "display:flex;align-items:center;justify-content:space-between;padding:0 24px 0 20px;background:"
+        '<span style="font-size:40px;font-weight:700;line-height:44px">') + valor + M.q(
+        '</span><span style="font-size:24px;color:%s">%s</span>' % (SEC, unidade)
+        + '<span style="font-size:24px;font-weight:600;margin-left:3px">%s</span></div>' % rot))
+    html = (RESET + M.RAIZ + "display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px 0 20px;background:"
             + PAINEL + ";border:1px solid " + LINHA + ";border-radius:3px'>"
-            + M.q('<div style="white-space:nowrap"><div style="font-size:16px;font-weight:700;letter-spacing:1.5px;'
-                  'line-height:20px;color:%s">CONSUMO</div><div style="font-size:20px;font-weight:600;line-height:26px">' % SEC)
+            + M.q('<div style="white-space:nowrap"><div style="font-size:20px;font-weight:700;letter-spacing:1.5px;'
+                  'line-height:22px;color:%s">CONSUMO</div><div style="font-size:24px;font-weight:600;line-height:28px">' % SEC)
             + F('COUNTROWS ( S )') + ' áreas</div></div>' + divisor
             + um('f', '_nf', 'fora da meta', FORA) + um('a', '_na', 'em atenção', ATENCAO)
             + um('d', '_nd', 'dentro da meta', DENTRO) + um('s', '_ns', 'sem meta', SEC) + divisor
-            + fato(F('IF ( _tot > 0, FORMAT ( _tot / 1000, "#,0", "pt-BR" ), "%s" )' % TRACO), 'MWh', 'estimados')
-            + fato(F('IF ( ISBLANK ( _perda ), "%s", FORMAT ( _perda, "0.0", "pt-BR" ) )' % TRACO), '%', 'de perda total')
+            + fato(F('IF ( _tot > 0, FORMAT ( _tot / 1000, "#,0", "pt-BR" ), "%s" )' % TRACO), 'MWh', '')
+            + fato(F('IF ( ISBLANK ( _perda ), "%s", FORMAT ( _perda, "0.0", "pt-BR" ) )' % TRACO), '%', 'de perda')
             + "</div>")
     return '\n'.join([CONTA_RESUMO, '-- ===== daqui para baixo é só desenho (gerado por ferramentas/preview/gerar_en.py) =====',
                       'VAR S = ADDCOLUMNS ( T, "@s", %s )' % SIT.format(v='[@v]', t='[@t]'), CONTAGEM,
@@ -583,29 +588,28 @@ def legenda():
     div = '<div style="width:1px;height:22px;background:%s"></div>' % LINHA
     item = lambda marca, txt, gap=8: ('<div style="display:flex;align-items:center;gap:%dpx;white-space:nowrap">%s<span>%s</span></div>'
                                       % (gap, marca, txt))
-    seta = lambda d: ('<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#f3f8fd" stroke-width="2.4" '
+    seta = lambda d: ('<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#f3f8fd" stroke-width="2.4" '
                       'stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="%s"/></svg>' % d)
     return (RESET + M.RAIZ + "display:flex;align-items:center;justify-content:space-between;padding:0 18px;border:1px solid "
-            + LINHA + ";border-radius:3px;font-size:16px;color:" + CLARO + "'>"
-            + M.q(item('<span style="width:14px;height:14px;flex:none;border-radius:50%%;background:%s"></span>' % DENTRO, 'Dentro da meta')
-                  + item('<span style="width:0;height:0;flex:none;border-left:8px solid transparent;border-right:8px solid transparent;'
-                         'border-bottom:14px solid %s"></span>' % ATENCAO, 'Atenção: até 10% acima')
-                  + item('<span style="width:12px;height:12px;flex:none;background:%s;transform:rotate(45deg)"></span>' % FORA,
+            + LINHA + ";border-radius:3px;font-size:20px;color:" + CLARO + "'>"
+            + M.q(item('<span style="width:18px;height:18px;flex:none;border-radius:50%%;background:%s"></span>' % DENTRO, 'Dentro da meta')
+                  + item('<span style="width:0;height:0;flex:none;border-left:10px solid transparent;border-right:10px solid transparent;'
+                         'border-bottom:17px solid %s"></span>' % ATENCAO, 'Atenção: até 10% acima')
+                  + item('<span style="width:15px;height:15px;flex:none;background:%s;transform:rotate(45deg)"></span>' % FORA,
                          'Fora da meta', 10)
                   + div
                   + item('<svg width="68" height="24" viewBox="0 0 107 32" preserveAspectRatio="none"><rect x="3" y="16" width="101" height="6" fill="%s"/>'
                          '<rect x="3" y="16" width="63" height="6" fill="%s"/><path d="M66 11v16" stroke="#f3f8fd" stroke-width="2"/>'
                          '<path d="M34 2h12l-6 9z" fill="#f3f8fd"/><path d="M40 10v17" stroke="#f3f8fd" stroke-width="3"/></svg>'
                          % (TRILHO, ZONA), 'Faixa verde = meta ' + PONTO + ' ponteiro = valor', 10)
-                  + item('<span style="width:14px;height:14px;flex:none;border-radius:50%%;border:2px solid %s"></span>' % SEC
+                  + item('<span style="width:18px;height:18px;flex:none;border-radius:50%%;border:2px solid %s"></span>' % SEC
                          + '<svg width="48" height="24" viewBox="0 0 64 32"><rect x="3" y="16" width="58" height="6" fill="%s"/>'
                            '<rect x="3" y="16" width="34" height="6" fill="%s"/><path d="M31 2h12l-6 9z" fill="#f3f8fd"/>'
                            '<path d="M37 10v17" stroke="#f3f8fd" stroke-width="3"/></svg>' % (TRILHO, AZUL),
                          'Sem meta: barra azul', 8)
                   + div
                   + '<div style="display:flex;align-items:center;gap:4px;white-space:nowrap">' + seta(M.SETA['+']) + seta(M.SETA['-'])
-                  + '<span style="margin-left:4px">Variação sobre o mês anterior</span></div>'
-                  + div + item('', 'Valor do mês = média ponderada pelo volume entregue', 0))
+                  + '<span style="margin-left:4px">Variação sobre o mês anterior</span></div>')
             + "</div>")
 
 
@@ -622,10 +626,10 @@ def medida_barras():
     }
     dax = '''VAR W = «W»
 VAR H = «H»
-VAR L = 58
+VAR L = 66
 VAR R = 8
-VAR Tp = 40
-VAR B = 36
+VAR Tp = 44
+VAR B = 40
 VAR WD = «WD»                                -- largura do cartão de detalhe
 VAR PW = W - L - R
 VAR PH = H - Tp - B
@@ -694,7 +698,7 @@ VAR Grade =
         VAR _y = Y0 - _v / _top * PH
         RETURN
             "<line x1='" & L & "' x2='" & ( W - R ) & "' y1='" & FORMAT ( _y, "0.0", "en-US" ) & "' y2='" & FORMAT ( _y, "0.0", "en-US" ) & "' stroke='«DIV»' stroke-width='1'/>"
-                & "<text x='" & ( L - 10 ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' text-anchor='end' font-size='16' fill='«SEC»'>" & FORMAT ( _v, _fmtEixo, "pt-BR" ) & "</text>",
+                & "<text x='" & ( L - 10 ) & "' y='" & FORMAT ( _y + 7, "0.0", "en-US" ) & "' text-anchor='end' font-size='20' fill='«SEC»'>" & FORMAT ( _v, _fmtEixo, "pt-BR" ) & "</text>",
         "",
         [Value], ASC
     )
@@ -717,14 +721,14 @@ VAR Barras =
                 & IF (
                     NOT ISBLANK ( _p ),
                     "<rect x='" & FORMAT ( _xp, "0.0", "en-US" ) & "' y='" & FORMAT ( Y0 - _hp, "0.0", "en-US" ) & "' width='" & FORMAT ( BW, "0.0", "en-US" ) & "' height='" & FORMAT ( _hp, "0.0", "en-US" ) & "' rx='2' fill='«TRAC»'/>"
-                        & "<text x='" & FORMAT ( _xp + BW / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( Y0 - _hp - 7, "0.0", "en-US" ) & "' text-anchor='middle' font-size='16' font-weight='600' fill='«CLARO»'>" & FORMAT ( _p, _fmtVal, "pt-BR" ) & "</text>"
                 )
+                -- só o valor do mês exibido, centrado no par de colunas (o do mês anterior está na tabela ao lado)
                 & IF (
                     NOT ISBLANK ( _a ),
                     "<rect x='" & FORMAT ( _xa, "0.0", "en-US" ) & "' y='" & FORMAT ( Y0 - _ha, "0.0", "en-US" ) & "' width='" & FORMAT ( BW, "0.0", "en-US" ) & "' height='" & FORMAT ( _ha, "0.0", "en-US" ) & "' rx='2' fill='«AZUL»'/>"
-                        & "<text x='" & FORMAT ( _xa + BW / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( Y0 - _ha - 7, "0.0", "en-US" ) & "' text-anchor='middle' font-size='16' font-weight='700' fill='«TEXTO»'>" & FORMAT ( _a, _fmtVal, "pt-BR" ) & "</text>"
+                        & "<text x='" & FORMAT ( IF ( _temP, _cx, _xa + BW / 2 ), "0.0", "en-US" ) & "' y='" & FORMAT ( Y0 - MAX ( _ha, _hp ) - 8, "0.0", "en-US" ) & "' text-anchor='middle' font-size='20' font-weight='700' fill='«TEXTO»'>" & FORMAT ( _a, _fmtVal, "pt-BR" ) & "</text>"
                 )
-                & "<text x='" & FORMAT ( _cx, "0.0", "en-US" ) & "' y='" & ( H - 11 ) & "' text-anchor='middle' font-size='17' font-weight='600' fill='«CLARO»'>" & 'Energia Área'[Área] & "</text>"
+                & "<text x='" & FORMAT ( _cx, "0.0", "en-US" ) & "' y='" & ( H - 12 ) & "' text-anchor='middle' font-size='20' font-weight='600' fill='«CLARO»'>" & 'Energia Área'[Área] & "</text>"
                 & "</g>",
         "",
         [@i], ASC
@@ -774,9 +778,9 @@ VAR Eixo = "<line x1='" & L & "' x2='" & ( W - R ) & "' y1='" & Y0 & "' y2='" & 
 VAR Legenda =
     IF (
         _temP,
-        "<rect x='" & ( W - 240 ) & "' y='9' width='14' height='14' rx='2' fill='«TRAC»'/><text x='" & ( W - 220 ) & "' y='22' font-size='16' fill='«CLARO»'>" & _perP & "</text>"
+        "<rect x='" & ( W - 262 ) & "' y='8' width='16' height='16' rx='2' fill='«TRAC»'/><text x='" & ( W - 240 ) & "' y='23' font-size='20' fill='«CLARO»'>" & _perP & "</text>"
     )
-        & "<rect x='" & ( W - 116 ) & "' y='9' width='14' height='14' rx='2' fill='«AZUL»'/><text x='" & ( W - 96 ) & "' y='22' font-size='16' font-weight='600' fill='«TEXTO»'>" & _perA & "</text>"
+        & "<rect x='" & ( W - 128 ) & "' y='8' width='16' height='16' rx='2' fill='«AZUL»'/><text x='" & ( W - 106 ) & "' y='23' font-size='20' font-weight='600' fill='«TEXTO»'>" & _perA & "</text>"
 RETURN
     _css
         & "<svg xmlns='http://www.w3.org/2000/svg' width='" & W & "' height='" & H & "' viewBox='0 0 " & W & " " & H & "' style='display:block' font-family='Segoe UI,sans-serif'>"
@@ -861,7 +865,7 @@ VAR Fatias =
             "<path class='sl s" & 'Energia Área'[Ordem] & "' d='" & _d & "' fill='" & 'Energia Área'[Cor] & "' stroke='«PAINEL»' stroke-width='2' opacity='" & _op & "'/>"
                 & IF (
                     _pct >= 0.04,
-                    "<text pointer-events='none' x='" & FORMAT ( CX + _rl * COS ( _am ), "0.0", "en-US" ) & "' y='" & FORMAT ( CY + _rl * SIN ( _am ) + 6, "0.0", "en-US" ) & "' text-anchor='middle' font-size='17' font-weight='700' fill='" & 'Energia Área'[CorTexto] & "' opacity='" & _op & "'>"
+                    "<text pointer-events='none' x='" & FORMAT ( CX + _rl * COS ( _am ), "0.0", "en-US" ) & "' y='" & FORMAT ( CY + _rl * SIN ( _am ) + 7, "0.0", "en-US" ) & "' text-anchor='middle' font-size='20' font-weight='700' fill='" & 'Energia Área'[CorTexto] & "' opacity='" & _op & "'>"
                         & FORMAT ( _pct, "0%", "pt-BR" ) & "</text>"
                 ),
         "",
@@ -869,8 +873,8 @@ VAR Fatias =
     )
 VAR Centro =
     "<g class='cd0' pointer-events='none'>"
-        & "<text x='" & CX & "' y='" & ( CY - 16 ) & "' text-anchor='middle' font-size='17' fill='«SEC»'>Total estimado</text>"
-        & "<text x='" & CX & "' y='" & ( CY + 22 ) & "' text-anchor='middle' font-size='32' font-weight='700' fill='«TEXTO»'>" & FORMAT ( _tot / 1000, "#,0", "pt-BR" ) & " MWh</text>"
+        & "<text x='" & CX & "' y='" & ( CY - 20 ) & "' text-anchor='middle' font-size='20' fill='«SEC»'>Total estimado</text>"
+        & "<text x='" & CX & "' y='" & ( CY + 22 ) & "' text-anchor='middle' font-size='36' font-weight='700' fill='«TEXTO»'>" & FORMAT ( _tot / 1000, "#,0", "pt-BR" ) & " MWh</text>"
         & "</g>"
 -- centro alternativo de cada fatia, oculto até o mouse passar nela
 VAR Centros =
@@ -888,12 +892,12 @@ VAR Centros =
 VAR Legenda =
     CONCATENATEX (
         T,
-        VAR _y = CY - 95 + [@idx] * 38
+        VAR _y = CY - 100 + [@idx] * 40
         VAR _peso = IF ( _filtrado && 'Energia Área'[Área] IN _selecao, " font-weight='700'", "" )
         RETURN
-            "<rect x='" & ( W - 150 ) & "' y='" & ( _y - 9 ) & "' width='16' height='16' rx='3' fill='" & 'Energia Área'[Cor] & "'/>"
-                & "<text x='" & ( W - 126 ) & "' y='" & ( _y + 6 ) & "' font-size='17' fill='«TEXTO»'" & _peso & ">" & 'Energia Área'[Área] & "</text>"
-                & "<text x='" & ( W - 4 ) & "' y='" & ( _y + 6 ) & "' text-anchor='end' font-size='17' font-weight='700' fill='«TEXTO»'>" & FORMAT ( [@k] / _tot, "0%", "pt-BR" ) & "</text>",
+            "<rect x='" & ( W - 150 ) & "' y='" & ( _y - 10 ) & "' width='18' height='18' rx='3' fill='" & 'Energia Área'[Cor] & "'/>"
+                & "<text x='" & ( W - 124 ) & "' y='" & ( _y + 7 ) & "' font-size='20' fill='«TEXTO»'" & _peso & ">" & 'Energia Área'[Área] & "</text>"
+                & "<text x='" & ( W - 4 ) & "' y='" & ( _y + 7 ) & "' text-anchor='end' font-size='20' font-weight='700' fill='«TEXTO»'>" & FORMAT ( [@k] / _tot, "0%", "pt-BR" ) & "</text>",
         "",
         [@idx], ASC
     )
@@ -910,7 +914,7 @@ RETURN
     IF (
         _tot > 0,
         _css & Abre & Fatias & Centro & Centros & Legenda & "</svg>",
-        Abre & "<text x='" & CX & "' y='" & CY & "' text-anchor='middle' font-size='17' fill='«SEC»'>Sem leitura no mês</text></svg>"
+        Abre & "<text x='" & CX & "' y='" & CY & "' text-anchor='middle' font-size='20' fill='«SEC»'>Sem leitura no mês</text></svg>"
     )'''
     troca = {'W': W_SVG_ROSCA, 'H': H_SVG, 'PAINEL': PAINEL, 'SEC': SEC, 'TEXTO': TEXTO, 'CLARO': CLARO}
     return re.sub(u'«(\\w+)»', lambda m: str(troca[m.group(1)]), dax)
@@ -918,7 +922,7 @@ RETURN
 
 # ======================================================== tabela de variação
 def medida_variacao():
-    seta = ("<svg width='14' height='14' viewBox='0 0 16 16' fill='none' stroke='" + TEXTO + "' stroke-width='2.4' "
+    seta = ("<svg width='18' height='18' viewBox='0 0 16 16' fill='none' stroke='" + TEXTO + "' stroke-width='2.4' "
             "stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='\" & IF ( _d >= 0, \"" + M.SETA['+']
             + "\", \"" + M.SETA['-'] + "\" ) & \"'/></svg>")
     dax = '''VAR _ano = [En Ano Ref]
@@ -928,15 +932,15 @@ VAR _fim = EDATE ( _ini, 1 )
 VAR _iniMA = EDATE ( _ini, -1 )
 VAR _iniAno = DATE ( _ano, 1, 1 )
 VAR _minDias = 5                             -- a variação só aparece se o mês anterior tiver ao menos 5 dias com leitura
-VAR _tA = FORMAT ( _ini, "mmm/yyyy", "pt-BR" )
-VAR _tM = FORMAT ( _iniMA, "mmm/yyyy", "pt-BR" )
+VAR _tA = FORMAT ( _ini, "mmm/yy", "pt-BR" )            -- cabeçalho curto (Dez/26): cabe com a letra da TV
+VAR _tM = FORMAT ( _iniMA, "mmm/yy", "pt-BR" )
 VAR _perA = UPPER ( LEFT ( _tA, 1 ) ) & MID ( _tA, 2, 20 )
 VAR _perM = UPPER ( LEFT ( _tM, 1 ) ) & MID ( _tM, 2, 20 )
 -- as 6 áreas e, por último, o consumo unitário da planta
 VAR Lista =
     UNION (
         SELECTCOLUMNS ( ALL ( 'Energia Área' ), "Ordem", 'Energia Área'[Ordem] + 0, "Nome", 'Energia Área'[Área] & "", "ID", 'Energia Área'[ID_Indicador] & "" ),
-        ROW ( "Ordem", 99, "Nome", "Planta (total)", "ID", "Energia (KWh/m³)" )
+        ROW ( "Ordem", 99, "Nome", "Planta", "ID", "Energia (KWh/m³)" )
     )
 VAR T =
     ADDCOLUMNS (
@@ -958,7 +962,7 @@ VAR T =
             RETURN CALCULATE ( [En Dias], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniMA, 'Dados BI'[Data] < _ini )
     )
 -- ===== daqui para baixo é só desenho (gerado por ferramentas/preview/gerar_en.py) =====
-VAR _num = "<div style='width:94px;flex:none;text-align:right"
+VAR _num = "<div style='width:92px;flex:none;text-align:right"
 VAR Linhas =
     CONCATENATEX (
         T,
@@ -967,12 +971,12 @@ VAR Linhas =
         VAR _temMA = [@vMA] > 0 && [@nMA] >= _minDias
         VAR _d = IF ( NOT ISBLANK ( _v ) && _temMA, ROUND ( _v / [@vMA] - 1, 3 ) )
         RETURN
-            "<div style='flex:1 1 0;min-height:0;display:flex;align-items:center;border-top:1px solid «DIV»;font-size:18px" & IF ( [Ordem] = 99, ";font-weight:700;background:«CALMO»", "" ) & "'>"
-                & "<div style='flex:1;min-width:0;padding-left:12px;white-space:nowrap;font-weight:" & IF ( [Ordem] = 99, "700", "600" ) & "'>" & [Nome] & "</div>"
+            "<div style='flex:1 1 0;min-height:0;display:flex;align-items:center;border-top:1px solid «DIV»;font-size:22px" & IF ( [Ordem] = 99, ";font-weight:700;background:«CALMO»", "" ) & "'>"
+                & "<div style='width:104px;flex:none;padding-left:12px;white-space:nowrap;font-weight:" & IF ( [Ordem] = 99, "700", "600" ) & "'>" & [Nome] & "</div>"
                 & _num & ";font-weight:700'>" & IF ( ISBLANK ( _v ), "&#8212;", FORMAT ( _v, _fmt, "pt-BR" ) ) & "</div>"
                 & _num & ";color:«CLARO»'>" & IF ( _temMA, FORMAT ( [@vMA], _fmt, "pt-BR" ), "&#8212;" ) & "</div>"
-                & "<div style='width:184px;flex:none;padding-left:26px;display:flex;align-items:center;gap:5px;white-space:nowrap'>"
-                & IF ( ISBLANK ( _d ), "<span style='color:«SEC»'>&#8212;</span>", IF ( _d = 0, "", "«SETA»" ) & "<b>" & FORMAT ( _d, "+0.0%;-0.0%;0.0%", "pt-BR" ) & "</b><span style='font-size:16px;font-weight:400;color:«SEC»;margin-left:2px'>" & SWITCH ( TRUE (), _d < 0, "melhorou", _d > 0, "piorou", "" ) & "</span>" )
+                & "<div style='flex:1;min-width:0;padding-left:18px;display:flex;align-items:center;gap:6px;white-space:nowrap'>"
+                & IF ( ISBLANK ( _d ), "<span style='color:«SEC»'>&#8212;</span>", IF ( _d = 0, "", "«SETA»" ) & "<b>" & FORMAT ( _d, "+0.0%;-0.0%;0.0%", "pt-BR" ) & "</b><span style='font-size:20px;font-weight:400;color:«SEC»;margin-left:2px'>" & SWITCH ( TRUE (), _d < 0, "melhorou", _d > 0, "piorou", "" ) & "</span>" )
                 & "</div>"
                 & "<div style='width:112px;flex:none;text-align:right;padding-right:12px;color:«CLARO»'>" & IF ( ISBLANK ( [@vAno] ), "&#8212;", FORMAT ( [@vAno], _fmt, "pt-BR" ) ) & "</div>"
                 & "</div>",
@@ -981,9 +985,9 @@ VAR Linhas =
     )
 RETURN
     "<div style='flex:1;min-height:0;display:flex;flex-direction:column'>"
-        & "<div style='height:36px;flex:none;display:flex;align-items:center;font-size:16px;font-weight:600;color:«SEC»'>"
-        & "<div style='flex:1;min-width:0;padding-left:12px'>Área</div>" & _num & ";color:«TEXTO»'>" & _perA & "</div>" & _num & "'>" & _perM & "</div>"
-        & "<div style='width:184px;flex:none;padding-left:26px'>Variação</div>" & "<div style='width:112px;flex:none;text-align:right;padding-right:12px;white-space:nowrap'>Acum. " & _ano & "</div>"
+        & "<div style='height:36px;flex:none;display:flex;align-items:center;font-size:20px;font-weight:600;color:«SEC»'>"
+        & "<div style='width:104px;flex:none;padding-left:12px'>Área</div>" & _num & ";color:«TEXTO»'>" & _perA & "</div>" & _num & "'>" & _perM & "</div>"
+        & "<div style='flex:1;min-width:0;padding-left:18px'>Variação</div>" & "<div style='width:112px;flex:none;text-align:right;padding-right:12px;white-space:nowrap'>Acum. " & _ano & "</div>"
         & "</div>"
         & Linhas
         & "</div>"'''
@@ -997,16 +1001,16 @@ def medida_comparativo():
         return ("<div style='" + largura + ";display:flex;flex-direction:column;background:" + PAINEL + ";border:1px solid " + LINHA
                 + ";border-radius:3px'><div style='height:%dpx;flex:none;display:flex;align-items:baseline;gap:10px;padding:0 %dpx;"
                   "line-height:%dpx;white-space:nowrap;border-bottom:1px solid %s'>" % (H_TIT_COMP, FOLGA_COMP, H_TIT_COMP, DIV)
-                + "<span style='font-size:24px;font-weight:700'>" + titulo + "</span><span style='font-size:17px;color:" + SEC + "'>"
-                + unidade + "</span>" + ("<span style='margin-left:auto;font-size:16px;color:" + SEC + "'>" + nota + "</span>" if nota else '')
+                + "<span style='font-size:30px;font-weight:700'>" + titulo + "</span><span style='font-size:20px;color:" + SEC + "'>"
+                + unidade + "</span>" + ("<span style='margin-left:auto;font-size:20px;color:" + SEC + "'>" + nota + "</span>" if nota else '')
                 + "</div><div style='flex:1;min-height:0;padding:10px %dpx 8px;%s'>" % (
                     FOLGA_COMP, 'display:flex;flex-direction:column' if em_coluna else '')
                 + miolo + "</div></div>")
     html = (RESET + M.RAIZ + "display:flex;gap:%dpx'>" % VAO
             + painel('width:%dpx;flex:none' % W_COLUNAS, 'Consumo por área', 'kWh/m³', F('[SVG Energia Barras]'),
-                     nota='mês exibido e mês anterior ' + PONTO + ' segue o filtro Área')
+                     nota='segue o filtro Área')
             + painel('width:%dpx;flex:none' % W_TABELA, 'Variação do consumo', 'kWh/m³', F('[HTML Energia Variação]'), True)
-            + painel('flex:1;min-width:0', 'Participação por área', '% da energia estimada', F('[SVG Energia Rosca]'))
+            + painel('flex:1;min-width:0', 'Participação por área', '% da energia', F('[SVG Energia Rosca]'))
             + "</div>")
     return texto(html)
 
@@ -1054,7 +1058,7 @@ MEDIDAS = [
       'a energia estimada das 6 áreas e a perda total do mês. Não responde ao mouse: o detalhe do estado dos dados abre por cima.'],
      medida_resumo()),
     ('HTML Energia Legenda', 'HTML',
-     ['Legenda da página Energia: as marcas de situação, o medidor, a barra dos indicadores sem meta, a variação e a conta do valor do mês.'],
+     ['Legenda da página Energia: as marcas de situação, o medidor, a barra dos indicadores sem meta e a variação.'],
      texto(legenda())),
 ]
 NOME = {'periodo': 'HTML Energia Período', 'planta': 'HTML Energia Planta', 'consumo': 'HTML Energia Consumo Áreas',

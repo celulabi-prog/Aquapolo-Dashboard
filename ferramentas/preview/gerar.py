@@ -99,7 +99,7 @@ def txt_sit(s, fora=IX.SITUACAO[2]):
 
 
 def marca(s):
-    return 'SWITCH ( %s, "d", %s, "a", %s, "f", %s, %s )' % ((s,) + tuple(lit(M.MARCA[k]) for k in 'dafs'))
+    return 'SWITCH ( %s, "d", %s, "a", %s, "f", %s, %s )' % ((s,) + tuple(lit(M.MARCA_TV[k]) for k in 'dafs'))
 
 
 def borda_sit(s):
@@ -111,6 +111,11 @@ def fundo_sit(s, calmo=PAINEL):
 
 
 ABAIXO = 'Abaixo da meta'            # como a página chama o volume fora da meta
+
+
+def medidor_tv(ind, n, W):
+    """O medidor da v2 com o texto de 'sem leitura' em 20 px, a letra mínima da página para TV."""
+    return [x.replace('font-size:16px', 'font-size:20px') for x in GV.vars_medidor(ind, n, W)]
 
 
 # ---------------------------------------------------------------- variação
@@ -170,11 +175,11 @@ VAR _rot = """ + rot('_m') + """
 VAR _rotAnt = """ + rot('_m - 1') + """
 VAR _te1 = NOT ISBLANK ( _ant ) && _ant <> 0
 VAR _dl1 = DIVIDE ( _vol - _ant, _ant )
-""" + bloco(vars_variacao(1, True, 'maior', 'heroi')) + """
+""" + bloco(vars_variacao(1, True, 'maior', 'heroi_tv')) + """
 VAR _html = """ + texto(molde.card_volume({
     'rot': F('_rot'), 'rot_ant': F('_rotAnt'), 'vol': F(N('_vol')), 'ls': F(N1('_ls')),
     'variacao': F('IF ( _te1, _vr1, ' + lit(molde.SEM_ANT_CARTAO) + ' )'),
-    'ant': F('IF ( _te1, "volume anterior " & ' + N('_ant') + ' & " m&#179;/d", "&nbsp;" )')})) + """
+    'ant': F('IF ( _te1, "anterior " & ' + N('_ant') + ' & " m&#179;/d", "&nbsp;" )')})) + """
 RETURN IF ( ISBLANK ( _m ) || ISBLANK ( _vol ), """ + SEMDADOS + """, _html )
 """, 'volume')
 
@@ -187,11 +192,11 @@ VAR _rf1 = [Vol Meta]
 VAR _dias = [Vol Dias do Mês]
 VAR _s1 = """ + sit_piso('_v1', '_rf1') + """
 VAR _cr1 = """ + cor_sit('_s1') + """
-""" + bloco(GV.vars_medidor(IND['clientes'], 1, W_SIT)) + """
+""" + bloco(medidor_tv(IND['clientes'], 1, W_SIT)) + """
 VAR _html = """ + texto(molde.card_situacao({
     'borda': F(borda_sit('_s1')), 'fundo': F(fundo_sit('_s1')), 'cor': F('_cr1'), 'marca': F(marca('_s1')),
     'texto': F(txt_sit('_s1', ABAIXO)), 'meta': 'Meta &#8805; ' + F(N('_rf1')) + ' m&#179;/d',
-    'parcial': F('IF ( _dias < %d, "<br>Mês parcial: " & _dias & " dias com leitura", "" )' % DIAS_CHEIO),
+    'parcial': F('IF ( _dias < %d, "<br>Parcial: " & _dias & " dias", "" )' % DIAS_CHEIO),
     'pct': F(da_meta('_v1', '_rf1')), 'medidor': F('_md1')})) + """
 RETURN IF ( ISBLANK ( _m ) || ISBLANK ( _v1 ), """ + SEMDADOS + """, _html )
 """, 'situacao')
@@ -217,7 +222,7 @@ def vars_resumo(n, k, valor, anterior, meta, pct):
          'VAR _te%d = %s' % (n, ('NOT ISBLANK ( %s ) && %s <> 0' % (a, a)) if pct
                              else ('NOT ISBLANK ( %s ) && NOT ISBLANK ( %s )' % (a, v))),
          'VAR _dl%d = %s' % (n, ('DIVIDE ( %s - %s, %s )' % (v, a, a)) if pct else ('( %s - %s ) * 100' % (v, a)))]
-    L += GV.vars_medidor(ind, n, W_MED) + vars_variacao(n, pct, IX.sentido(ind), 'linha')
+    L += medidor_tv(ind, n, W_MED) + vars_variacao(n, pct, IX.sentido(ind), 'linha_tv')
     num = N if pct else PC
     val = lambda x: 'IF ( ISBLANK ( %s ), %s, %s )' % (x, TRACO, num(x))
     onde = 'left:12px;margin:3px 0;' + ('top:100%' if n == 1 else 'bottom:100%')      # só a primeira linha tem espaço embaixo
@@ -228,7 +233,7 @@ def vars_resumo(n, k, valor, anterior, meta, pct):
                    'valor': F(val(v)), 'ant': F(val(a)), 'ant_periodo': F('_rotAnt')}, onde)
     L.append('VAR _h%d = %s' % (n, texto(molde.linha_resumo({
         'borda': F('IF ( %s = "a" || %s = "f", _cr%d, "transparent" )' % (s, s, n)), 'fundo': F(fundo_sit(s, 'transparent')),
-        'marca': F(marca(s)), 'nome': ind['nome'], 'meta': ('Meta ' if pct else 'Teto ') + meta_txt + (' m&#179;/d' if pct else ''),
+        'marca': F(marca(s)), 'nome': ind['nome'], 'meta': ('Meta ' if pct else 'Teto ') + meta_txt,
         'valor': F(val(v)), 'unidade': ' m&#179;/d' if pct else '', 'cor_valor': F(cor_sit(s, TEXTO, TEXTO)),
         'pct': F(da_meta(v, rf)), 'cor_pct': F(cor_sit(s, SEC, CLARO)), 'medidor': F('_md%d' % n),
         'variacao': F('IF ( _te%d, _vr%d, %s )' % (n, n, lit(molde.SEM_ANT_LINHA))), 'dica': dica}))))
@@ -312,7 +317,7 @@ VAR _linhas =
         VAR _v = [@V]
         VAR _te0 = NOT ISBLANK ( [@A] ) && [@A] <> 0 && NOT ISBLANK ( _v )
         VAR _dl0 = DIVIDE ( _v - [@A], [@A] )
-        """ + bloco(vars_variacao(0, True, None, 'linha'), 8) + """
+        """ + bloco(vars_variacao(0, True, None, 'linha_tv'), 8) + """
         VAR _larg = 55 + DIVIDE ( _v - _piso, _faixa ) * 45
         VAR _foco = _k = _m
         VAR _pos = COUNTROWS ( FILTER ( _hist, 'Meses Volumes'[MesIdx] < _k ) )
@@ -325,7 +330,7 @@ VAR _linhas =
     )
 VAR _html = """ + texto(molde.historico({
     'contexto': F('COUNTROWS ( _hist ) & IF ( COUNTROWS ( _hist ) = 1, " mês", " meses" )') + ' até ' + F(rot('_m')),
-    'media': F(N('_media')), 'media_ls': F(N1('DIVIDE ( _media, 86.4 )')),
+    'media': F(N('_media')),
     'min': F(N('_min')), 'min_mes': F('_mMin'),
     'max': F(N('_max')), 'max_mes': F('_mMax')}, F('_linhas'))) + """
 RETURN IF ( ISBLANK ( _m ) || COUNTROWS ( _hist ) = 0, """ + SEMDADOS + """, _html )
@@ -341,22 +346,16 @@ def _ld(rotulo_, valor, lado='', sub=None, cor=None, unidade=True):
 
 LINHAS_DIAG = (
     _ld('Meta contratual', F(N('_meta')), F(N1('DIVIDE ( _meta, 86.4 )')) + ' L/s')
-    + _ld('Média dos últimos 7 dias', F(N('_w7')), F(N1('DIVIDE ( _w7, 86.4 )')) + ' L/s', sub='até ' + F('_ate'))
-    + _ld('Média dos últimos 30 dias', F(N('_w30')), F(N1('DIVIDE ( _w30, 86.4 )')) + ' L/s', sub='até ' + F('_ate'))
-    + _ld('Desvio contra a meta contratual',
+    + _ld('Últimos 7 dias', F(N('_w7')), F(N1('DIVIDE ( _w7, 86.4 )')) + ' L/s', sub='até ' + F('_ate'))
+    + _ld('Últimos 30 dias', F(N('_w30')), F(N1('DIVIDE ( _w30, 86.4 )')) + ' L/s', sub='até ' + F('_ate'))
+    + _ld('Desvio da meta',
           F('IF ( _tem, ' + fmt('_dMeta', '+0.0%;-0.0%') + ', ' + TRACO + ' )'),
           F('IF ( _tem, IF ( _dMeta >= 0, "acima da meta", "abaixo da meta" ), "" )'),
           sub=F('_rot'), cor=F('_cor'), unidade=False)
     + _ld('Maior mês do ano', F(N('_pico')), F(N1('DIVIDE ( _pico, 86.4 )')) + ' L/s', sub=F('_mPico'))
     + _ld('Menor mês do ano', F(N('_vale')), F(N1('DIVIDE ( _vale, 86.4 )')) + ' L/s', sub=F('_mVale')))
 
-FRASE = ('Em ' + molde.forte(F('_rot')) + ', o volume está '
-         + molde.forte(F(PC('ABS ( _dMeta )')) + F('IF ( _dMeta >= 0, " acima", " abaixo" )'), F('_cor'))
-         + ' da meta contratual. O Blend ficou em ' + molde.forte(F(pcn('_vB')), F(cor_sit(sit_teto('_vB', '_tB'))))
-         + ' (teto ' + F(PC('_tB')) + ') e as Perdas em ' + molde.forte(F(pcn('_vP')), F(cor_sit(sit_teto('_vP', '_tP'))))
-         + ' (teto ' + F(PC('_tP')) + ').')
-
-m('HTML Vol Diagnóstico', 'Meta, médias de 7 e 30 dias, desvio do mês contra a meta e extremos do ano, com a frase que resume o mês. Maior e menor mês só consideram meses com 25 dias ou mais.', """
+m('HTML Vol Diagnóstico', 'Meta, médias de 7 e 30 dias, desvio do mês contra a meta e extremos do ano. Maior e menor mês só consideram meses com 25 dias ou mais.', """
 VAR _m = [Vol Mês Idx]
 VAR _rot = """ + rot('_m') + """
 VAR _vol = [Vol do Mês]
@@ -367,10 +366,6 @@ VAR _ate = """ + fmt('[Vol Última Data]', 'dd/mm') + """
 VAR _tem = NOT ISBLANK ( _vol )
 VAR _dMeta = DIVIDE ( _vol, _meta ) - 1
 VAR _cor = """ + cor_sit(sit_piso('_vol', '_meta')) + """
-VAR _tB = [Vol Teto Blend]
-VAR _vB = [Vol Blend do Mês]
-VAR _tP = [Vol Teto Perdas]
-VAR _vP = [Vol Perdas do Mês]
 VAR _todos =
     FILTER (
         ADDCOLUMNS (
@@ -386,7 +381,7 @@ VAR _vale = MINX ( _todos, [@V] )
 VAR _mPico = MAXX ( TOPN ( 1, FILTER ( _todos, [@V] = _pico ), 'Meses Volumes'[MesIdx], DESC ), [@Rot] )
 VAR _mVale = MAXX ( TOPN ( 1, FILTER ( _todos, [@V] = _vale ), 'Meses Volumes'[MesIdx], DESC ), [@Rot] )
 VAR _linhas = """ + texto(LINHAS_DIAG) + """
-VAR _html = """ + texto(molde.diagnostico({'contexto': F('_rot') + ' contra a meta', 'frase': FRASE}, F('_linhas'))) + """
+VAR _html = """ + texto(molde.diagnostico({'contexto': F('_rot')}, F('_linhas'))) + """
 RETURN IF ( ISBLANK ( _m ) || ISBLANK ( _vol ), """ + SEMDADOS + """, _html )
 """, 'diagnostico')
 
@@ -449,10 +444,10 @@ def contador(forma, var, rotulo, cor):
     apag = forma == 's'
     zero = '%s = 0' % var
     cn = cor if forma in 'af' else (SEC if apag else TEXTO)
-    return M.contador(F('IF ( %s, %s, %s )' % (zero, lit(M.marca_cont(forma, TRAC)), lit(M.marca_cont(forma, cor)))),
+    return M.contador(F('IF ( %s, %s, %s )' % (zero, lit(M.marca_cont(forma, TRAC, 20)), lit(M.marca_cont(forma, cor, 20)))),
                       {'n': F(var), 'cor_n': F('IF ( %s, "%s", "%s" )' % (zero, TRAC, cn)), 'rotulo': rotulo,
                        'cor_r': F('IF ( %s, "%s", "%s" )' % (zero, SEC, SEC if apag else TEXTO)),
-                       'peso': '700' if forma == 'f' else '600'})
+                       'peso': '700' if forma == 'f' else '600'}, (44, 24))
 
 
 m('HTML Vol Faixa', 'Faixa de situação da página Volumes, ao lado do estado dos dados: quantos dos três indicadores do mês de referência (volume dos clientes, Blend e Perdas) estão fora da meta, em atenção (até 10% fora), dentro da meta e sem leitura.', """
@@ -471,7 +466,7 @@ RETURN
                             + contador('d', '_nd', 'dentro da meta', DENTRO) + contador('s', '_ns', 'sem leitura', SEC))) + """
 """, 'faixa')
 
-m('HTML Vol Legenda', 'Legenda da página Volumes: as marcas de situação, o medidor, o tracejado do teto, a variação e o lembrete da aba que abre ao passar o mouse.',
+m('HTML Vol Legenda', 'Legenda da página Volumes: as marcas de situação, o medidor, o tracejado do teto, a variação.',
   'VAR _html = ' + texto(molde.legenda()) + '\nRETURN _html', 'legenda')
 print('medidas totais:', len(MEDIDAS))
 

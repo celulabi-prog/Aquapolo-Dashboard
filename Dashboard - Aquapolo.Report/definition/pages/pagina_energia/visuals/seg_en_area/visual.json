@@ -3,9 +3,9 @@
   "name": "seg_en_area",
   "position": {
     "x": 1584,
-    "y": 55,
+    "y": 53,
     "z": 2200,
-    "height": 42,
+    "height": 46,
     "width": 320,
     "tabOrder": 2200
   },
@@ -109,7 +109,7 @@
             "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "16D"
+                  "Value": "20D"
                 }
               }
             },

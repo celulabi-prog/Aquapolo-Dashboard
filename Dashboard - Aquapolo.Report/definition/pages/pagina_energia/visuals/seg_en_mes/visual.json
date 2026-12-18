@@ -3,9 +3,9 @@
   "name": "seg_en_mes",
   "position": {
     "x": 1746,
-    "y": 7,
+    "y": 5,
     "z": 2100,
-    "height": 42,
+    "height": 46,
     "width": 158,
     "tabOrder": 2100
   },
@@ -109,7 +109,7 @@
             "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "16D"
+                  "Value": "20D"
                 }
               }
             },

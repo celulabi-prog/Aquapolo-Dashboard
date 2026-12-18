@@ -54,12 +54,13 @@ def escala(W):
     return lambda v: 4 + (v - 4) * (W - 8) / 152.0
 
 
-def medidor(kind, forma, t, W=160):
+def medidor(kind, forma, t, W=160, tam_txt=16):
     """forma: 's' sem meta/sem leitura (t: txt) | 'd' dentro (t: x, xt) | 'a' atenção e
-    'f' fora (t: x, xt, a, w) | 'dir' e 'esq' além da escala (t: cor, corte)."""
+    'f' fora (t: x, xt, a, w) | 'dir' e 'esq' além da escala (t: cor, corte).
+    tam_txt: letra do texto da forma 's' (as páginas para TV usam 20)."""
     if forma == 's':
         return sub(q('<div style="width:%dpx;height:32px;flex:none;display:flex;align-items:center;gap:8px">' % W)
-                   + ANEL + '</div>', **t)
+                   + ANEL.replace('font-size:16px', 'font-size:%dpx' % tam_txt) + '</div>', **t)
     X = escala(W)
     z0, z1 = ZONAS[kind]
     lims = LIMS[kind]
@@ -292,8 +293,10 @@ MARCA = {'d': q('<span style="width:16px;height:16px;flex:none;border-radius:50%
 SETA = {'+': 'M8 13.5V2.5M3 7.5l5-5 5 5', '-': 'M8 2.5v11M3 8.5l5 5 5-5'}
 
 
-# (seta, número, palavra, altura da linha, vão) em cada lugar em que a variação aparece
-VAR_FORMA = {'heroi': (20, 26, 17, 32, 8), 'cartao': (16, 18, 16, 24, 6), 'linha': (14, 16, 16, 20, 5)}
+# (seta, número, palavra, altura da linha, vão) em cada lugar em que a variação aparece.
+# As formas _tv são as das páginas vistas de longe, na TV (Volumes, Indicadores Químicos e Energia).
+VAR_FORMA = {'heroi': (20, 26, 17, 32, 8), 'cartao': (16, 18, 16, 24, 6), 'linha': (14, 16, 16, 20, 5),
+             'heroi_tv': (24, 30, 22, 36, 8), 'cartao_tv': (20, 24, 20, 30, 7), 'linha_tv': (18, 21, 20, 26, 6)}
 
 
 def variacao(t, forma='cartao'):
@@ -321,12 +324,13 @@ def falta_heroi(sit, t):
     return sub(q('<rect x="§x§" y="15" width="§w§" height="8" fill="%s"/>' % COR[sit]), **t)
 
 
-def _par_heroi(rotulo, sob, valor, tam=26):
+def _par_heroi(rotulo, sob, valor, tam=26, tam_rot=18, tam_sob=16):
     """Uma linha do quadro da entrega: o rótulo (e, embaixo, um complemento) e o dado à direita."""
     return ('<div style="height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;'
             'border-top:1px solid %s;white-space:nowrap">' % LINHA
-            + '<div><div style="font-size:18px;line-height:22px;color:#d3e1ef">%s</div>' % rotulo
-            + ('<div style="font-size:16px;line-height:20px;color:#a8bfd6">%s</div>' % sob if sob else '') + '</div>'
+            + '<div><div style="font-size:%dpx;line-height:%dpx;color:#d3e1ef">%s</div>' % (tam_rot, tam_rot + 4, rotulo)
+            + ('<div style="font-size:%dpx;line-height:%dpx;color:#a8bfd6">%s</div>' % (tam_sob, tam_sob + 4, sob) if sob else '')
+            + '</div>'
             + '<span style="font-size:%dpx;font-weight:700;line-height:30px">%s</span></div>' % (tam, valor))
 
 
@@ -420,21 +424,33 @@ def utilidades(g):
 
 
 # ----------------------------------------------------------- faixa de situação
-def contador(marca, t):
-    """t: n, cor_n (do número), cor_r e peso (do rótulo), rotulo."""
+def contador(marca, t, tam=(40, 20)):
+    """t: n, cor_n (do número), cor_r e peso (do rótulo), rotulo. tam: letra do número e do rótulo."""
     return sub(q('<div style="display:flex;align-items:center;gap:10px;white-space:nowrap">') + marca
-               + q('<span style="font-size:40px;font-weight:700;line-height:44px;color:§cor_n§">§n§</span>'
-                   '<span style="font-size:20px;font-weight:§peso§;color:§cor_r§">§rotulo§</span></div>'), **t)
+               + q('<span style="font-size:%dpx;font-weight:700;line-height:%dpx;color:§cor_n§">§n§</span>'
+                   '<span style="font-size:%dpx;font-weight:§peso§;color:§cor_r§">§rotulo§</span></div>'
+                   % (tam[0], tam[0] + 4, tam[1])), **t)
 
 
-def marca_cont(forma, cor):
+def _marca(forma, cor, tam=16):
+    """Marca de situação com lado `tam` (16 na Visão Geral v2, 20 nas páginas para TV)."""
+    a = tam / 16.0
+    return {'f': '<span style="width:%dpx;height:%dpx;flex:none;background:%s;transform:rotate(45deg);margin:0 %dpx"></span>'
+                 % (round(14 * a), round(14 * a), cor, round(3 * a)),
+            'a': '<span style="width:0;height:0;flex:none;border-left:%dpx solid transparent;border-right:%dpx solid '
+                 'transparent;border-bottom:%dpx solid %s"></span>' % (round(10 * a), round(10 * a), round(17 * a), cor),
+            'd': '<span style="width:%dpx;height:%dpx;flex:none;border-radius:50%%;background:%s"></span>' % (tam, tam, cor),
+            's': '<span style="width:%dpx;height:%dpx;flex:none;border-radius:50%%;border:2px solid %s"></span>'
+                 % (tam, tam, cor)}[forma]
+
+
+# As marcas das páginas para TV (Volumes, Indicadores Químicos e Energia): as mesmas, em 20 px.
+MARCA_TV = {k: q(_marca(k, c, 20)) for k, c in (('d', DENTRO), ('a', ATENCAO), ('f', FORA), ('s', SEC))}
+
+
+def marca_cont(forma, cor, tam=16):
     """A marca de cada contagem: losango (fora), triângulo (atenção), círculo (dentro), anel (sem meta)."""
-    m = {'f': '<span style="width:14px;height:14px;flex:none;background:§cor§;transform:rotate(45deg);margin:0 3px"></span>',
-         'a': '<span style="width:0;height:0;flex:none;border-left:10px solid transparent;border-right:10px solid '
-              'transparent;border-bottom:17px solid §cor§"></span>',
-         'd': '<span style="width:16px;height:16px;flex:none;border-radius:50%;background:§cor§"></span>',
-         's': '<span style="width:16px;height:16px;flex:none;border-radius:50%;border:2px solid §cor§"></span>'}[forma]
-    return sub(q(m), cor=cor)
+    return sub(q(_marca(forma, '§cor§', tam)), cor=cor)
 
 
 def situacao(total, contadores):

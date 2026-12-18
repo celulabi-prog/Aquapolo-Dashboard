@@ -22,7 +22,7 @@ PONTO = ' &#183; '
 M3D = 'm&#179;/d'
 CAIXA = 'background:' + PAINEL + ';border:1px solid ' + LINHA + ';border-radius:3px;'
 BLOCO = RAIZ + 'display:flex;flex-direction:column;' + CAIXA + "'>"
-ROT = "<div style='font-size:17px;line-height:22px;color:" + SEC + ";white-space:nowrap'>"
+ROT = "<div style='font-size:21px;line-height:26px;color:" + SEC + ";white-space:nowrap'>"
 DIVISOR = "<div style='width:1px;height:64px;flex:none;background:" + LINHA + "'></div>"
 TINTA_FOCO = 'rgba(58,167,242,0.16)'          # fundo do mês em foco no histórico
 TINTA_SIT = {'f': 'rgba(' + RGB['f'] + ',' + TINTA['f'] + ')', 'a': 'rgba(' + RGB['a'] + ',' + TINTA['a'] + ')'}
@@ -30,26 +30,26 @@ TINTA_SIT = {'f': 'rgba(' + RGB['f'] + ',' + TINTA['f'] + ')', 'a': 'rgba(' + RG
 
 def sem_dados():
     return (RESET + RAIZ + 'display:flex;align-items:center;justify-content:center;' + CAIXA
-            + 'font-size:18px;color:' + SEC + "'>Sem dados para o mês selecionado</div>")
+            + 'font-size:22px;color:' + SEC + "'>Sem dados para o mês selecionado</div>")
 
 
 def titulo(nome, contexto):
     """Barra de título de um bloco: o nome à esquerda e, à direita, o contexto em letra menor."""
     return ("<div style='height:" + str(H_TIT) + "px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;"
             "background:" + CAB_CALMO + ";border-bottom:1px solid " + LINHA + ";white-space:nowrap'>"
-            "<span style='font-size:24px;font-weight:700;line-height:30px'>" + nome + "</span>"
-            "<span style='margin-left:auto;display:flex;align-items:center;gap:8px;font-size:16px;color:" + SEC + "'>"
+            "<span style='font-size:30px;font-weight:700;line-height:36px'>" + nome + "</span>"
+            "<span style='margin-left:auto;display:flex;align-items:center;gap:8px;font-size:20px;color:" + SEC + "'>"
             + contexto + "</span></div>")
 
 
-def numero(valor, unidade, tam=44, cor=TEXTO):
+def numero(valor, unidade, tam=48, cor=TEXTO):
     """Um número grande com a unidade pequena ao lado."""
     return ("<div style='display:flex;align-items:baseline;gap:8px;white-space:nowrap'>"
-            "<span style='font-size:" + str(tam) + "px;font-weight:700;line-height:50px;color:" + cor + "'>" + valor + "</span>"
-            "<span style='font-size:20px;color:" + SEC + "'>" + unidade + "</span></div>")
+            "<span style='font-size:" + str(tam) + "px;font-weight:700;line-height:54px;color:" + cor + "'>" + valor + "</span>"
+            "<span style='font-size:22px;color:" + SEC + "'>" + unidade + "</span></div>")
 
 
-def marca_caixa(marca, larg=22):
+def marca_caixa(marca, larg=26):
     """A marca de situação numa caixa de largura fixa: círculo, triângulo e losango têm larguras diferentes."""
     return ("<span style='width:" + str(larg) + "px;flex:none;display:flex;align-items:center;justify-content:center'>"
             + marca + "</span>")
@@ -81,12 +81,12 @@ def aba(t, onde, celulas):
 
 def sem_comparacao(txt, alt):
     """No lugar da variação, quando não há mês anterior (ou leitura) para comparar."""
-    return ("<div style='font-size:16px;line-height:" + str(alt) + "px;color:" + SEC + ";white-space:nowrap'>" + txt
+    return ("<div style='font-size:20px;line-height:" + str(alt) + "px;color:" + SEC + ";white-space:nowrap'>" + txt
             + "</div>")
 
 
-SEM_ANT_CARTAO = sem_comparacao('sem mês anterior para comparar', 32)
-SEM_ANT_LINHA = sem_comparacao('sem comparação', 20)
+SEM_ANT_CARTAO = sem_comparacao('sem mês anterior', 36)
+SEM_ANT_LINHA = sem_comparacao('sem comparação', 26)
 
 
 # --------------------------------------------------------------------- cartões
@@ -100,7 +100,7 @@ def card_meta(d):
         CARTAO_CALMO
         + "<div style='flex:1'>" + ROT + "Meta contratual" + PONTO + "Clientes</div>" + numero(d['meta'], M3D) + "</div>"
         + DIVISOR
-        + "<div style='flex:0.7'>" + ROT + "Em vazão</div>" + numero(d['meta_ls'], 'L/s', 34, CLARO) + "</div></div>")
+        + "<div style='flex:0.7'>" + ROT + "Em vazão</div>" + numero(d['meta_ls'], 'L/s', 38, CLARO) + "</div></div>")
 
 
 def card_volume(d):
@@ -109,10 +109,10 @@ def card_volume(d):
         CARTAO_CALMO
         + "<div style='flex:1'>" + ROT + "Volume médio" + PONTO + d['rot'] + "</div>" + numero(d['vol'], M3D) + "</div>"
         + DIVISOR
-        + "<div>" + ROT + "Vazão</div>" + numero(d['ls'], 'L/s', 34, CLARO) + "</div>"
+        + "<div>" + ROT + "Vazão</div>" + numero(d['ls'], 'L/s', 38, CLARO) + "</div>"
         + DIVISOR
-        + "<div style='width:236px;flex:none'>" + ROT + "Sobre " + d['rot_ant'] + "</div>" + d['variacao']
-        + "<div style='font-size:16px;line-height:20px;color:" + SEC + ";white-space:nowrap'>" + d['ant']
+        + "<div style='width:250px;flex:none'>" + ROT + "Sobre " + d['rot_ant'] + "</div>" + d['variacao']
+        + "<div style='font-size:20px;line-height:24px;color:" + SEC + ";white-space:nowrap'>" + d['ant']
         + "</div></div></div>")
 
 
@@ -124,10 +124,10 @@ def card_situacao(d):
         + "<span style='width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;"
         + "transform:scale(1.7)'>" + d['marca'] + "</span>"
         + "<div style='flex:1;min-width:0;white-space:nowrap'>" + ROT + "Situação do volume</div>"
-        + "<div style='font-size:28px;font-weight:700;line-height:34px;color:" + d['cor'] + "'>" + d['texto'] + "</div>"
-        + "<div style='font-size:16px;line-height:20px;color:" + SEC + "'>" + d['meta'] + d['parcial'] + "</div></div>"
+        + "<div style='font-size:30px;font-weight:700;line-height:36px;color:" + d['cor'] + "'>" + d['texto'] + "</div>"
+        + "<div style='font-size:20px;line-height:24px;color:" + SEC + "'>" + d['meta'] + d['parcial'] + "</div></div>"
         + "<div style='flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px'>"
-        + "<div style='font-size:20px;font-weight:700;line-height:26px;white-space:nowrap;color:" + d['cor'] + "'>"
+        + "<div style='font-size:24px;font-weight:700;line-height:30px;white-space:nowrap;color:" + d['cor'] + "'>"
         + d['pct'] + "</div>" + d['medidor'] + "</div></div>")
 
 
@@ -141,12 +141,12 @@ def linha_resumo(L):
             "padding:0 14px 0 10px;border-top:1px solid " + DIV + ";border-left:6px solid " + L['borda']
             + ";background:" + L['fundo'] + "'>"
             + "<div style='white-space:nowrap'><div style='display:flex;align-items:center;gap:8px'>"
-            + marca_caixa(L['marca']) + "<span style='font-size:22px;font-weight:700;line-height:28px'>" + L['nome']
-            + "</span></div><div style='font-size:16px;line-height:22px;color:" + SEC + "'>" + L['meta'] + "</div></div>"
-            + "<div style='text-align:right;white-space:nowrap'><div><span style='font-size:38px;font-weight:700;"
-            + "line-height:44px;color:" + L['cor_valor'] + "'>" + L['valor'] + "</span>"
-            + "<span style='font-size:18px;color:" + SEC + "'>" + L['unidade'] + "</span></div>"
-            + "<div style='font-size:18px;font-weight:700;line-height:24px;color:" + L['cor_pct'] + "'>" + L['pct']
+            + marca_caixa(L['marca']) + "<span style='font-size:26px;font-weight:700;line-height:32px'>" + L['nome']
+            + "</span></div><div style='font-size:20px;line-height:24px;color:" + SEC + "'>" + L['meta'] + "</div></div>"
+            + "<div style='text-align:right;white-space:nowrap'><div><span style='font-size:44px;font-weight:700;"
+            + "line-height:50px;color:" + L['cor_valor'] + "'>" + L['valor'] + "</span>"
+            + "<span style='font-size:22px;color:" + SEC + "'>" + L['unidade'] + "</span></div>"
+            + "<div style='font-size:22px;font-weight:700;line-height:28px;color:" + L['cor_pct'] + "'>" + L['pct']
             + "</div></div>"
             + "<div style='display:flex;flex-direction:column;justify-content:center;gap:4px'>" + L['medidor']
             + "<div style='padding-left:4px'>" + L['variacao'] + "</div></div>" + L['dica'] + "</div>")
@@ -154,12 +154,12 @@ def linha_resumo(L):
 
 def resumo(d, linhas):
     return RESET + DICA_CSS + (
-        BLOCO + titulo('Resumo do mês', d['rot'] + PONTO + 'contra a meta e o mês anterior')
+        BLOCO + titulo('Resumo do mês', d['rot'])
         + "<div style='flex:1;min-height:0;display:flex;flex-direction:column;margin-top:-1px'>" + linhas + "</div></div>")
 
 
 # ------------------------------------------------------------ histórico mensal
-GRADE_H = '92px minmax(0,1fr) 64px 56px 60px 60px 100px 88px'
+GRADE_H = '100px minmax(0,1fr) 76px 62px 64px 64px 96px 104px'
 LINHA_H = ('display:grid;grid-template-columns:' + GRADE_H + ';column-gap:10px;align-items:center;'
            'padding:0 14px 0 8px;white-space:nowrap;')
 DIR = "<div style='text-align:right"
@@ -171,7 +171,7 @@ def linha_historico(L):
     ls, blend, cor_blend, perdas, cor_perdas, dias, variacao, dica."""
     return ("<div class='ind' style='position:relative;flex:0 1 " + str(LINHA_MES) + "px;min-height:0;" + LINHA_H
             + "border-top:1px solid " + DIV + ";border-left:6px solid " + L['borda'] + ";background:" + L['fundo']
-            + ";font-size:16px;line-height:20px'>"
+            + ";font-size:20px;line-height:24px'>"
             + "<div style='display:flex;align-items:center;gap:6px;font-weight:" + L['peso'] + ";color:" + L['cor_rot'] + "'>"
             + marca_caixa(L['marca']) + L['rot'] + "</div>"
             + "<div style='height:10px;background:" + TRILHO + "'><div style='width:" + L['larg'] + "%;height:10px;background:"
@@ -189,24 +189,24 @@ SEM_VAR = "<span style='color:" + SEC + "'>" + TRACO + "</span>"       # mês se
 
 def parcial(dias):
     """O número de dias de um mês parcial, com o aviso ao lado."""
-    return dias + "<span style='color:" + SEC + "'>" + PONTO + "parcial</span>"
+    return dias + "<span style='color:" + SEC + "'> parcial</span>"
 
 
 def historico(d, linhas):
-    """d: contexto, media, media_ls, min, min_mes, max, max_mes."""
+    """d: contexto, media, min, min_mes, max, max_mes."""
     th = lambda t, lado='right': "<div style='text-align:" + lado + "'>" + t + "</div>"
-    forte = lambda t: "<b style='font-size:18px;color:" + TEXTO + "'>" + t + "</b>"
+    forte = lambda t: "<b style='font-size:22px;color:" + TEXTO + "'>" + t + "</b>"
     return RESET + DICA_CSS + (
         BLOCO + titulo('Histórico mensal' + PONTO + 'Clientes', d['contexto'])
-        + "<div style='height:30px;flex:none;" + LINHA_H + "border-left:6px solid transparent;font-size:16px;"
+        + "<div style='height:30px;flex:none;" + LINHA_H + "border-left:6px solid transparent;font-size:20px;"
         + "font-weight:600;color:" + SEC + "'>"
         + th('Mês', 'left;padding-left:28px') + "<div></div>" + th(M3D) + th('L/s') + th('Blend') + th('Perdas')
         + th('Dias') + th('Variação') + "</div>"
         + "<div style='flex:1;min-height:0;display:flex;flex-direction:column'>" + linhas
         + "<div style='flex:1 1 0;min-height:0;border-top:1px solid " + DIV + "'></div></div>"
         + "<div style='height:40px;flex:none;display:flex;align-items:center;gap:6px;padding:0 16px;background:" + CAB_CALMO
-        + ";border-top:1px solid " + LINHA + ";font-size:16px;color:" + SEC + ";white-space:nowrap'>"
-        + "<span>Média</span>" + forte(d['media']) + "<span>" + M3D + PONTO + d['media_ls'] + " L/s</span>"
+        + ";border-top:1px solid " + LINHA + ";font-size:20px;color:" + SEC + ";white-space:nowrap'>"
+        + "<span>Média</span>" + forte(d['media']) + "<span>" + M3D + "</span>"
         + "<span style='margin-left:auto'>Mín.</span>" + forte(d['min']) + "<span>(" + d['min_mes'] + ")" + PONTO
         + "Máx.</span>" + forte(d['max']) + "<span>(" + d['max_mes'] + ")</span></div></div>")
 
@@ -214,31 +214,23 @@ def historico(d, linhas):
 # ----------------------------------------------------------------- diagnóstico
 def linha_diagnostico(L):
     """L: rotulo, valor e, opcionais, sub (sob o rótulo), cor (do valor), unidade (False = sem m³/d), lado."""
-    sub = ("<div style='font-size:16px;line-height:20px;color:" + SEC + "'>" + L['sub'] + "</div>") if L.get('sub') else ''
-    unid = ("<span style='font-size:16px;font-weight:400;color:" + SEC + "'> " + M3D + "</span>") if L.get('unidade', True) else ''
+    sub = ("<div style='font-size:20px;line-height:24px;color:" + SEC + "'>" + L['sub'] + "</div>") if L.get('sub') else ''
+    unid = ("<span style='font-size:20px;font-weight:400;color:" + SEC + "'> " + M3D + "</span>") if L.get('unidade', True) else ''
     return ("<div style='flex:1 1 0;min-height:0;display:flex;align-items:center;gap:12px;padding:0 16px;"
             "border-top:1px solid " + DIV + ";white-space:nowrap'>"
-            + "<div style='flex:1;min-width:0'><div style='font-size:17px;line-height:22px;color:" + CLARO + "'>"
+            + "<div style='flex:1;min-width:0'><div style='font-size:21px;line-height:26px;color:" + CLARO + "'>"
             + L['rotulo'] + "</div>" + sub + "</div>"
-            + "<div style='font-size:24px;font-weight:700;line-height:30px;color:" + L.get('cor', TEXTO) + "'>"
+            + "<div style='font-size:28px;font-weight:700;line-height:34px;color:" + L.get('cor', TEXTO) + "'>"
             + L['valor'] + unid + "</div>"
-            + "<div style='width:118px;flex:none;text-align:right;font-size:16px;color:" + SEC + "'>" + L.get('lado', '')
+            + "<div style='width:130px;flex:none;text-align:right;font-size:20px;color:" + SEC + "'>" + L.get('lado', '')
             + "</div></div>")
 
 
-def forte(txt, cor=TEXTO):
-    """Um trecho em destaque na frase do diagnóstico."""
-    return "<b style='color:" + cor + "'>" + txt + "</b>"
-
-
 def diagnostico(d, linhas):
-    """d: contexto, frase."""
+    """d: contexto. Sem a frase-resumo: ela repetia o bloco Resumo do mês e não cabia em letra de TV."""
     return RESET + (
         BLOCO + titulo('Diagnóstico' + PONTO + 'Clientes', d['contexto'])
-        + "<div style='flex:1;min-height:0;display:flex;flex-direction:column;margin-top:-1px'>" + linhas + "</div>"
-        + "<div style='flex:none;margin:0 14px 14px 14px;padding:9px 14px 10px 14px;background:" + CAB_CALMO
-        + ";border:1px solid " + LINHA + ";border-radius:3px;font-size:16px;line-height:24px;color:" + CLARO + "'>"
-        + d['frase'] + "</div></div>")
+        + "<div style='flex:1;min-height:0;display:flex;flex-direction:column;margin-top:-1px'>" + linhas + "</div></div>")
 
 
 # ------------------------------------------------- Blend e Perdas, mês a mês
@@ -246,11 +238,11 @@ def diagnostico(d, linhas):
 # tracejado do teto vêm em px; o resto é fixo. ALTO_PLOT (estilo.py) é a altura máxima da coluna.
 BASE_TETO = 6 + H_NOMES                  # do fundo do bloco até a base das colunas
 MES = ("<div style='width:100%;height:" + str(H_NOMES) + "px;flex:none;border-top:1px solid " + LINHA
-       + ";text-align:center;font-size:16px;line-height:" + str(H_NOMES) + "px;white-space:nowrap;font-weight:")
+       + ";text-align:center;font-size:20px;line-height:" + str(H_NOMES) + "px;white-space:nowrap;font-weight:")
 CELULA_MES = ("<div class='ind' style='position:relative;flex:1 1 0;min-width:0;max-width:" + str(COL_MAX)
               + "px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center'>")
 VALOR_MES = ("<div style='height:" + str(H_ROT) + "px;flex:none;padding:0 4px;background:" + PAINEL
-             + ";font-size:16px;font-weight:700;line-height:" + str(H_ROT) + "px;white-space:nowrap;color:")
+             + ";font-size:20px;font-weight:700;line-height:" + str(H_ROT) + "px;white-space:nowrap;color:")
 
 
 def coluna_mes(B):
@@ -298,8 +290,8 @@ def periodo(t):
             + "align-items:center;justify-content:flex-end;gap:14px;cursor:default'>"
             + "<svg width='36' height='36' viewBox='0 0 24 24' fill='none' stroke='" + AZUL + "' stroke-width='1.7' "
             + "stroke-linecap='round' stroke-linejoin='round' style='flex:none'>" + ICONE['calendario'] + "</svg>"
-            + "<div style='white-space:nowrap'><div style='font-size:17px;line-height:22px;color:" + SEC + "'>" + t['rotulo']
-            + "</div><div style='font-size:30px;font-weight:700;line-height:36px'>" + t['valor'] + "</div></div></div>"
+            + "<div style='white-space:nowrap'><div style='font-size:21px;line-height:26px;color:" + SEC + "'>" + t['rotulo']
+            + "</div><div style='font-size:34px;font-weight:700;line-height:40px'>" + t['valor'] + "</div></div></div>"
             + "<div class='dt' style='display:none;position:absolute;top:" + str(H_CAB + 2) + "px;left:24px;width:max-content;padding:8px 14px 9px 14px;background:#04182a;border:1px solid " + BOTAO_B
             + ";border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,0.6)'>"
             + "<div style='font-size:18px;font-weight:700;white-space:nowrap'>" + t['completo'] + "</div>"
@@ -307,8 +299,8 @@ def periodo(t):
             + "<div style='position:absolute;left:" + str(X_ROT_SEL - 29) + "px;top:14px;width:1px;height:76px;background:"
             + LINHA + "'></div>"
             + "<div style='position:absolute;left:" + str(X_ROT_SEL) + "px;top:" + str(Y_SEL - 34) + "px;height:26px;"
-            + "display:flex;align-items:center;gap:8px;font-size:17px;line-height:26px;color:" + SEC + ";white-space:nowrap'>"
-            + "<svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='" + SEC + "' stroke-width='2' "
+            + "display:flex;align-items:center;gap:8px;font-size:21px;line-height:26px;color:" + SEC + ";white-space:nowrap'>"
+            + "<svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='" + SEC + "' stroke-width='2' "
             + "stroke-linecap='round' stroke-linejoin='round' style='flex:none'>" + ICONE['funil'] + "</svg>"
             + "Mês de referência</div></div>")
 
@@ -319,9 +311,9 @@ def faixa(d, contadores):
     cada situação. Não depende do mouse (o detalhe do estado dos dados abre por cima). d: rot, total."""
     return (RESET + RAIZ + "display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 20px;"
             + CAIXA + "'>"
-            + "<div style='white-space:nowrap'><div style='font-size:16px;font-weight:700;letter-spacing:1.5px;"
-            + "line-height:20px;color:" + SEC + "'>VOLUMES" + PONTO + d['rot'] + "</div>"
-            + "<div style='font-size:20px;font-weight:600;line-height:26px'>" + d['total'] + " indicadores</div></div>"
+            + "<div style='white-space:nowrap'><div style='font-size:20px;font-weight:700;letter-spacing:1.5px;"
+            + "line-height:24px;color:" + SEC + "'>VOLUMES" + PONTO + d['rot'] + "</div>"
+            + "<div style='font-size:24px;font-weight:600;line-height:30px'>" + d['total'] + " indicadores</div></div>"
             + "<div style='width:1px;flex:none;height:40px;background:" + LINHA + "'></div>" + contadores + "</div>")
 
 
@@ -330,28 +322,21 @@ def legenda():
     div = "<div style='width:1px;height:22px;background:" + LINHA + "'></div>"
     item = lambda marca, txt, gap=8: ("<div style='display:flex;align-items:center;gap:" + str(gap)
                                       + "px;white-space:nowrap'>" + marca + "<span>" + txt + "</span></div>")
-    seta = lambda c: ("<svg width='15' height='15' viewBox='0 0 16 16' fill='none' stroke='" + TEXTO + "' stroke-width='2.4' "
+    seta = lambda c: ("<svg width='18' height='18' viewBox='0 0 16 16' fill='none' stroke='" + TEXTO + "' stroke-width='2.4' "
                       "stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='" + c + "'/></svg>")
     medidor = ("<svg width='80' height='24' viewBox='0 0 107 32'><rect x='3' y='16' width='101' height='6' fill='" + TRILHO
                + "'/><rect x='66' y='16' width='38' height='6' fill='" + ZONA + "'/><path d='M66 11v16' stroke='" + TEXTO
                + "' stroke-width='2'/><path d='M78 2h12l-6 9z' fill='" + TEXTO + "'/><path d='M84 10v17' stroke='" + TEXTO
                + "' stroke-width='3'/></svg>")
-    mouse = ("<svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='" + CLARO + "' stroke-width='2' "
-             "stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='M5 3l14 8-6 2-2 6z'/></svg>")
+    # Sem o lembrete do mouse: a página é vista numa TV.
     return (RESET + RAIZ + "display:flex;align-items:center;justify-content:space-between;padding:0 18px;border:1px solid "
-            + LINHA + ";border-radius:3px;font-size:16px;color:" + CLARO + "'>"
-            + item("<span style='width:14px;height:14px;flex:none;border-radius:50%;background:" + DENTRO + "'></span>",
-                   'Dentro da meta')
-            + item("<span style='width:0;height:0;flex:none;border-left:8px solid transparent;border-right:8px solid "
-                   "transparent;border-bottom:14px solid " + ATENCAO + "'></span>",
-                   'Atenção: até %d%% fora' % (IX.TOLERANCIA * 100))
-            + item("<span style='width:12px;height:12px;flex:none;background:" + FORA + ";transform:rotate(45deg)'></span>",
-                   'Fora da meta', 10)
-            + item("<span style='width:14px;height:14px;flex:none;border-radius:50%;border:2px solid " + SEC + "'></span>",
-                   'Sem leitura')
+            + LINHA + ";border-radius:3px;font-size:20px;color:" + CLARO + "'>"
+            + item(M.MARCA_TV['d'], 'Dentro da meta')
+            + item(M.MARCA_TV['a'], 'Atenção: até %d%% fora' % (IX.TOLERANCIA * 100))
+            + item(M.MARCA_TV['f'], 'Fora da meta', 10)
+            + item(M.MARCA_TV['s'], 'Sem leitura')
             + div + item(medidor, 'Faixa verde = meta' + PONTO + 'ponteiro = valor', 10)
             + div + item(TRACEJADO, 'Tracejado = teto', 10)
             + div + "<div style='display:flex;align-items:center;gap:4px;white-space:nowrap'>" + seta(SETA['+'])
             + seta(SETA['-']) + "<span style='margin-left:4px'>Variação sobre o mês anterior</span></div>"
-            + div + item(mouse, 'Passe o mouse num indicador ou num mês: abre o detalhe')
             + "</div>")

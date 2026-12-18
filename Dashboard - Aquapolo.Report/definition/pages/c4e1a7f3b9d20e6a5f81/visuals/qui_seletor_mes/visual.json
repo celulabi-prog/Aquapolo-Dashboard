@@ -3,9 +3,9 @@
   "name": "qui_seletor_mes",
   "position": {
     "x": 1714,
-    "y": 31,
+    "y": 28,
     "z": 2000,
-    "height": 42,
+    "height": 48,
     "width": 190,
     "tabOrder": 2000
   },
@@ -133,7 +133,7 @@
             "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "16D"
+                  "Value": "20D"
                 }
               }
             },

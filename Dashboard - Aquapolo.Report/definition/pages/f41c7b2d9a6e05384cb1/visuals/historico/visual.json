@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "historico",
   "position": {
-    "x": 588,
+    "x": 624,
     "y": 240,
     "z": 5,
     "height": 452,
-    "width": 780,
+    "width": 760,
     "tabOrder": 5
   },
   "visual": {

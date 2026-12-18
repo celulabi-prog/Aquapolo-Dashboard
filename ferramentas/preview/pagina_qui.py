@@ -34,6 +34,8 @@ def painel(nome, tabela, medida, pos):
 def seletor_mes():
     x, y, w, h = GQ.SELETOR
     v = PO.seletor('qui_seletor_mes', 'Meses', 'Período', MES_PADRAO or '', x, y, w, h, 2000, 2000)
+    # letra de 20 pt (o padrão de pagina_op é 16): a página é vista de longe, na TV
+    v['visual']['objects']['items'][0]['properties']['textSize'] = PO.L('20D')
     if MES_PADRAO is None:          # sem seleção salva: escolha única, mas não obrigatória
         del v['visual']['objects']['general']
         del v['visual']['objects']['selection'][0]['properties']['strictSingleSelect']

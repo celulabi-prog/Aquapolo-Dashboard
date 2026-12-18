@@ -24,7 +24,13 @@ Tudo vem de `estilo_v2.py` e de `molde_v2.py`. Não invente cor nem tamanho novo
 - **Fundo e blocos:** `PAG` (página), `PAINEL` (miolo dos blocos), `LINHA` (contorno), `DIV` (linha entre itens). Blocos com
   borda de 1 a 2 px e canto de 3 px, sem sombra e sem degradê chamativo.
 - **Texto:** `TEXTO`, `SEC` (unidades e rótulos) e `CLARO`. Fonte Segoe UI, com números tabulares (`FONTE`).
-- **Tamanhos:** nada abaixo de 16 px. Rótulo e unidade 16 a 17; nome do indicador 19 a 22; valor 34 a 56; título de bloco 24 a 28.
+- **Tamanhos (as páginas são vistas numa TV, de longe):** nada visível abaixo de 20 px, inclusive nos SVG (eixos e rótulos
+  de gráfico), na legenda e nas segmentações. Rótulo e unidade 20 a 22; nome do indicador 24 a 26; título de bloco 30 a 32;
+  valor a partir de 40. Se não couber, corte o texto secundário em vez de diminuir a letra. As abas que abrem ao passar
+  o mouse podem ser menores, porque não aparecem na TV.
+- **Peças comuns em tamanho de TV** (`molde_v2.py`): `variacao(t, 'linha_tv' | 'cartao_tv' | 'heroi_tv')`, `MARCA_TV`,
+  `marca_cont(forma, cor, tam=20)`, `contador(marca, t, tam=(44, 24))`, `medidor(..., tam_txt=20)` e
+  `_par_heroi(..., tam_rot=22, tam_sob=20)`. Os valores padrão dessas funções são os da Visão Geral v2, que não muda.
 - **Situação:** `DENTRO` (verde), `ATENCAO` (amarelo) e `FORA` (vermelho), com a mesma regra de sempre: dentro da meta, até
   10% fora, além disso. As marcas são as da v2: círculo, triângulo, losango e anel (sem meta).
 - **Medidor:** faixa verde = meta, ponteiro = valor (`medidor()` em `molde_v2.py`). É a barra padrão de todo indicador com meta.
@@ -38,7 +44,7 @@ Tudo vem de `estilo_v2.py` e de `molde_v2.py`. Não invente cor nem tamanho novo
 - Nada de **aspas duplas** no HTML: ele vira literal de string no DAX. Use aspas simples e entidades (`&#8212;`).
 - Coordenada de SVG sempre com `FORMAT ( x, "0.0", "en-US" )`; número para a tela com `"pt-BR"`.
 - Visuais HTML com folga interna (`padding`) zero, sem título, sem fundo, sem borda e sem sombra (`painel()` em `pagina_op.py`).
-- Segmentações no estilo de `seletor()` em `pagina_op.py`: lista suspensa, fundo `BOTAO`, letra de 16 px.
+- Segmentações no estilo de `seletor()` em `pagina_op.py`: lista suspensa, fundo `BOTAO`, letra de 20 px nestas páginas.
 - A área de um visual recebe o mouse mesmo onde é transparente: um visual por cima de outro tira dele o mouse.
 - Zero na planilha é "sem leitura" e datas futuras ficam de fora. Toda página lê a planilha pela tabela **Dados BI**
   (ou **Volumes BI**), nunca os `.parquet`.

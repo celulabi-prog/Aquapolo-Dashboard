@@ -40,6 +40,7 @@ def seletor_mes():
     obj = v['visual']['objects']
     del obj['general']                                   # sem mês marcado de saída
     del obj['selection'][0]['properties']['strictSingleSelect']      # dá para desmarcar e voltar ao mês padrão
+    obj['items'][0]['properties']['textSize'] = PO.L('20D')          # letra de TV (os seletores da Visão Geral usam 16)
     return v
 
 

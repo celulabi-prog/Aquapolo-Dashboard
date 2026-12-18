@@ -21,7 +21,7 @@ W_MEDIDOR_PLANTA = W_PLANTA - 4 - 32              # 292: a largura útil do bloc
 # o comparativo: três painéis lado a lado
 W_COLUNAS, W_TABELA = 720, 640
 W_ROSCA = LARG - W_COLUNAS - W_TABELA - 2 * VAO   # 488
-H_TIT_COMP = 50                      # faixa do título de cada painel
+H_TIT_COMP = 52                      # faixa do título de cada painel
 FOLGA_COMP = 15                      # folga lateral do miolo de cada painel
 W_SVG_COLUNAS = W_COLUNAS - 2 - 2 * FOLGA_COMP    # 688
 W_SVG_ROSCA = W_ROSCA - 2 - 2 * FOLGA_COMP        # 456
@@ -32,10 +32,10 @@ X_CXP, W_CXP, H_CXP = 1233, 1904 - 1233, 172      # o visual da caixa (o detalhe
 W_CAIXA = 267                        # a caixa "Mês de referência", encostada à esquerda do visual
 X_DIV = 1519                         # divisor entre a caixa e os filtros
 X_ROT = 1536                         # rótulos "Ano" e "Área"
-H_SEG = 42
-Y_SEG1, Y_SEG2 = 7, 55               # as duas linhas de filtros
+H_SEG = 46                           # letra das segmentações em 20 pt (página vista na TV)
+Y_SEG1, Y_SEG2 = 5, 53               # as duas linhas de filtros
 X_ANO, W_ANO = 1584, 106
-X_ROT_MES = 1706                     # rótulo "Mês"
+X_ROT_MES = 1700                     # rótulo "Mês"
 X_MES, W_MES = 1746, 158
 X_AREA, W_AREA = 1584, 320
 

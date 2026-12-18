@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "diagnostico",
   "position": {
-    "x": 1380,
+    "x": 1396,
     "y": 240,
     "z": 6,
     "height": 452,
-    "width": 524,
+    "width": 508,
     "tabOrder": 6
   },
   "visual": {

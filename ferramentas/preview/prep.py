@@ -52,7 +52,7 @@ def txt_sit(s, fora=IX.SITUACAO[2]):
 
 
 def marca(s):
-    return M.MARCA.get(s, M.MARCA['s'])
+    return M.MARCA_TV.get(s, M.MARCA_TV['s'])
 
 
 def borda_sit(s):
@@ -99,7 +99,7 @@ def medidor(k, v, ref, s, W):
     """O medidor da v2. Ele quer o valor na unidade do cadastro; como só a razão sobre a meta
     importa, entra o valor na proporção da meta do cadastro."""
     ind = IND[k]
-    return P2.medidor(None if nulo(v) else v / ref * IX.referencia(ind), ind, s, W)
+    return P2.medidor(None if nulo(v) else v / ref * IX.referencia(ind), ind, s, W).replace('font-size:16px', 'font-size:20px')
 
 
 def paineis(c):
@@ -126,12 +126,12 @@ def paineis(c):
     dl = var_vol(vol, v_ant)
     volume = molde.card_volume({
         'rot': r, 'rot_ant': r_ant, 'vol': num(vol), 'ls': num(mes['ls'], 1),
-        'variacao': variacao(dl, True, 'maior', 'heroi') if dl is not None else molde.SEM_ANT_CARTAO,
-        'ant': ('volume anterior ' + num(v_ant) + M3D) if dl is not None else '&nbsp;'})
+        'variacao': variacao(dl, True, 'maior', 'heroi_tv') if dl is not None else molde.SEM_ANT_CARTAO,
+        'ant': ('anterior ' + num(v_ant) + M3D) if dl is not None else '&nbsp;'})
     situacao = molde.card_situacao({
         'borda': borda_sit(s_vol), 'fundo': fundo_sit(s_vol), 'cor': cor_sit(s_vol), 'marca': marca(s_vol),
         'texto': txt_sit(s_vol, ABAIXO), 'meta': 'Meta &#8805; ' + num(META_VOL) + M3D,
-        'parcial': ('<br>Mês parcial: %d dias com leitura' % mes['dias']) if mes['dias'] < DIAS_CHEIO else '',
+        'parcial': ('<br>Parcial: %d dias' % mes['dias']) if mes['dias'] < DIAS_CHEIO else '',
         'pct': da_meta(vol, META_VOL), 'medidor': medidor('clientes', vol, META_VOL, s_vol, W_SIT)})
 
     # ------------------------------------------------------------ resumo do mês
@@ -148,10 +148,10 @@ def paineis(c):
                        'valor': val(v), 'ant': val(a), 'ant_periodo': r_ant}, onde)
         return molde.linha_resumo({
             'borda': cor_sit(s) if s in 'af' else 'transparent', 'fundo': fundo_sit(s, 'transparent'),
-            'marca': marca(s), 'nome': ind['nome'], 'meta': ('Meta ' if pct else 'Teto ') + meta_txt + (M3D if pct else ''),
+            'marca': marca(s), 'nome': ind['nome'], 'meta': ('Meta ' if pct else 'Teto ') + meta_txt,
             'valor': val(v), 'unidade': M3D if pct else '', 'cor_valor': cor_sit(s, TEXTO, TEXTO),
             'pct': da_meta(v, ref), 'cor_pct': cor_sit(s, SEC, CLARO), 'medidor': medidor(k, v, ref, s, W_MED),
-            'variacao': variacao(d, pct, IX.sentido(ind), 'linha') if d is not None else molde.SEM_ANT_LINHA, 'dica': dica})
+            'variacao': variacao(d, pct, IX.sentido(ind), 'linha_tv') if d is not None else molde.SEM_ANT_LINHA, 'dica': dica})
 
     res = molde.resumo({'rot': r}, (
         linha_resumo(1, 'clientes', vol, v_ant, META_VOL, True)
@@ -185,11 +185,11 @@ def paineis(c):
             'blend': pc(h['blend']), 'cor_blend': cor_sit(sit_teto(h['blend'], TETO_BLEND), SEC, TEXTO),
             'perdas': pc(h['perdas']), 'cor_perdas': cor_sit(sit_teto(h['perdas'], TETO_PERDAS), SEC, TEXTO),
             'dias': molde.parcial(dias) if h['dias'] < DIAS_CHEIO else dias,
-            'variacao': variacao(d, True, None, 'linha') if d is not None else molde.SEM_VAR, 'dica': aba})
+            'variacao': variacao(d, True, None, 'linha_tv') if d is not None else molde.SEM_VAR, 'dica': aba})
     n = len(c['hist'])
     hist = molde.historico({
         'contexto': str(n) + (' mês' if n == 1 else ' meses') + ' até ' + r,
-        'media': num(c['media']), 'media_ls': num(c['media'] / 86.4, 1) if c['media'] else '',
+        'media': num(c['media']),
         'min': num(c['min']['vol']) if c['min'] else '', 'min_mes': c['min']['rot'] if c['min'] else '',
         'max': num(c['max']['vol']) if c['max'] else '', 'max_mes': c['max']['rot'] if c['max'] else ''}, lh)
 
@@ -198,21 +198,16 @@ def paineis(c):
     ate = 'até ' + fim.strftime('%d/%m')
     ld = ''.join(molde.linha_diagnostico(x) for x in [
         {'rotulo': 'Meta contratual', 'valor': num(META_VOL), 'lado': num(META_VOL / 86.4, 1) + ' L/s'},
-        {'rotulo': 'Média dos últimos 7 dias', 'sub': ate, 'valor': num(c['w7']), 'lado': num(c['w7'] / 86.4, 1) + ' L/s'},
-        {'rotulo': 'Média dos últimos 30 dias', 'sub': ate, 'valor': num(c['w30']), 'lado': num(c['w30'] / 86.4, 1) + ' L/s'},
-        {'rotulo': 'Desvio contra a meta contratual', 'sub': r, 'unidade': False,
+        {'rotulo': 'Últimos 7 dias', 'sub': ate, 'valor': num(c['w7']), 'lado': num(c['w7'] / 86.4, 1) + ' L/s'},
+        {'rotulo': 'Últimos 30 dias', 'sub': ate, 'valor': num(c['w30']), 'lado': num(c['w30'] / 86.4, 1) + ' L/s'},
+        {'rotulo': 'Desvio da meta', 'sub': r, 'unidade': False,
          'valor': ('+' if d_meta >= 0 else '-') + IX.br(abs(d_meta) * 100, 1) + '%', 'cor': cor_sit(s_vol),
          'lado': 'acima da meta' if d_meta >= 0 else 'abaixo da meta'},
         {'rotulo': 'Maior mês do ano', 'sub': c['pico']['rot'], 'valor': num(c['pico']['vol']),
          'lado': num(c['pico']['vol'] / 86.4, 1) + ' L/s'},
         {'rotulo': 'Menor mês do ano', 'sub': c['vale']['rot'], 'valor': num(c['vale']['vol']),
          'lado': num(c['vale']['vol'] / 86.4, 1) + ' L/s'}])
-    frase = ('Em ' + molde.forte(r) + ', o volume está '
-             + molde.forte(pc(abs(d_meta)) + (' acima' if d_meta >= 0 else ' abaixo'), cor_sit(s_vol))
-             + ' da meta contratual. O Blend ficou em ' + molde.forte(pc(mes['blend']), cor_sit(sit_teto(mes['blend'], TETO_BLEND)))
-             + ' (teto ' + pc(TETO_BLEND) + ') e as Perdas em '
-             + molde.forte(pc(mes['perdas']), cor_sit(sit_teto(mes['perdas'], TETO_PERDAS))) + ' (teto ' + pc(TETO_PERDAS) + ').')
-    diag = molde.diagnostico({'contexto': r + ' contra a meta', 'frase': frase}, ld)
+    diag = molde.diagnostico({'contexto': r}, ld)
 
     # ----------------------------------------------------- Blend e Perdas por mês
     def mensal(nome, chave, teto):
@@ -250,9 +245,9 @@ def paineis(c):
         apag = forma == 's'
         zero = qtd == 0
         cn = cor if forma in 'af' else (SEC if apag else TEXTO)
-        return M.contador(M.marca_cont(forma, TRAC if zero else cor),
+        return M.contador(M.marca_cont(forma, TRAC if zero else cor, 20),
                           {'n': str(qtd), 'cor_n': TRAC if zero else cn, 'rotulo': rotulo,
-                           'cor_r': SEC if (zero or apag) else TEXTO, 'peso': '700' if forma == 'f' else '600'})
+                           'cor_r': SEC if (zero or apag) else TEXTO, 'peso': '700' if forma == 'f' else '600'}, (44, 24))
 
     faixa_sit = molde.faixa({'rot': r, 'total': str(len(sits))},
                             contador('f', 'fora da meta', FORA) + contador('a', 'em atenção', ATENCAO)
