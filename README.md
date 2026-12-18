@@ -5,14 +5,10 @@ Relatório do Power BI salvo como projeto PBIP: o relatório está em PBIR e o m
 ## Como abrir
 
 1. Abra `Dashboard - Aquapolo.pbip` no Power BI Desktop.
-2. O repositório não traz dados. Nenhuma página usa mais as tabelas `fato_indicadores` e `dim_indicadores` (as páginas Entrega e Qualidade e Tratamento Biológico, que as usavam, foram removidas), mas elas continuam no modelo e o Atualizar ainda lê a base do parâmetro `PastaBase`, em `C:\Aquapolo\Base_PowerBI\`, um caminho igual em todos os computadores. Essa pasta precisa ter `fato_indicadores.parquet` e `dim_indicadores.parquet`. Há duas formas de montá-la:
-   - **Recomendado:** sincronize a pasta compartilhada `Base_PowerBI` do OneDrive e crie um atalho para ela no Prompt de Comando, uma vez só:
-     `mkdir C:\Aquapolo` e depois `mklink /J C:\Aquapolo\Base_PowerBI "<caminho da Base_PowerBI no seu OneDrive>"`. Assim a base se atualiza sozinha.
-   - **Manual:** crie a pasta e copie os arquivos para ela sempre que houver uma extração nova.
-3. As páginas **Visão Geral**, **Visão Geral v2** (indicadores de processo), **Energia** e **Indicadores Químicos** não usam essa base: elas leem a planilha `G:\OME\Operacao\BI\Dados BI - Copia.xlsx`, na rede da Aquapolo (parâmetro `ArquivoDadosBI`). O caminho é o da rede, igual em todos os computadores, e não depende da pasta de cada máquina. O Power BI só lê a planilha, nunca grava nela.
-4. A página **Volumes** lê a mesma planilha (parâmetro `ArquivoVolumesBI`, tabela **Volumes BI**). Entre na VPN antes de atualizar, porque o `G:` só existe com ela conectada.
-5. Clique em **Atualizar**.
-6. Se os visuais HTML da página **Visão Geral** aparecerem vazios, clique com o botão direito na tabela **Medidas HTML**, no painel Dados, e escolha **Atualizar dados**.
+2. O repositório não traz dados. Todas as páginas leem a planilha `G:\OME\Operacao\BI\Dados BI - Copia.xlsx`, na rede da Aquapolo: **Visão Geral**, **Visão Geral v2** (indicadores de processo), **Energia** e **Indicadores Químicos** pela tabela **Dados BI** (parâmetro `ArquivoDadosBI`), e **Volumes** pela tabela **Volumes BI** (parâmetro `ArquivoVolumesBI`). O caminho é o da rede, igual em todos os computadores, e não depende da pasta de cada máquina. O Power BI só lê a planilha, nunca grava nela. O modelo não usa mais a base parquet (`PastaBase`, `fato_indicadores` e `dim_indicadores` foram removidos).
+3. Entre na VPN antes de atualizar, porque o `G:` só existe com ela conectada.
+4. Clique em **Atualizar**.
+5. Se os visuais HTML da página **Visão Geral** aparecerem vazios, clique com o botão direito na tabela **Medidas HTML**, no painel Dados, e escolha **Atualizar dados**.
 
 ## Painel operacional
 
@@ -174,7 +170,7 @@ Painel dos três indicadores do grupo VOLUMES da planilha `Dados BI - Copia.xlsx
 
 ## Diagramas e skill `diagram-design`
 
-- `docs/diagramas/fluxo-alimentacao-powerbi.html` (e o `.png` ao lado): fluxo atual de alimentação do Power BI, da pasta `Base_PowerBI` do OneDrive até o relatório, incluindo os scripts de `ferramentas/preview/`. Foi montado a partir do `expressions.tmdl`, das partições das tabelas e do `relationships.tmdl`. A origem dos `.parquet` e da planilha EPAI não está documentada aqui; quem souber, complete o diagrama.
+- `docs/diagramas/fluxo-alimentacao-powerbi.html` (e o `.png` ao lado): fluxo **antigo** de alimentação do Power BI (o modelo não usa mais a base parquet nem o `PastaBase`; fica como histórico), da pasta `Base_PowerBI` do OneDrive até o relatório, incluindo os scripts de `ferramentas/preview/`. Foi montado a partir do `expressions.tmdl`, das partições das tabelas e do `relationships.tmdl`. A origem dos `.parquet` e da planilha EPAI não está documentada aqui; quem souber, complete o diagrama.
 - `docs/diagramas/fluxo-alimentacao-visao-geral.html` (e o `.png` ao lado): novo fluxo de alimentação da página **Visão Geral**, que não segue mais o diagrama acima. Vai das 10 planilhas da operação à planilha `Dados BI.xlsx` na VPS, passa pelo Power Query (tabela `Dados BI`), pelas medidas de cada indicador e pelas medidas HTML, e chega à página. Foi montado a partir do `expressions.tmdl`, da partição da tabela `Dados BI`, do `Medidas HTML.tmdl` e de `ferramentas/preview/`.
 - A skill `.claude/skills/diagram-design` ([cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design), MIT, commit em `UPSTREAM_COMMIT`) faz diagramas editoriais em HTML + SVG com exportação PNG. Já está com as cores do Aquapolo (`references/style-guide.md`). No Claude Code, peça em português, por exemplo: "faça um diagrama ER do modelo semântico". Para conferir: `python .claude/skills/diagram-design/scripts/verify_geometry.py <arquivo>`; para exportar PNG: `pip install playwright`, `python -m playwright install chromium` e `python .claude/skills/diagram-design/scripts/export_png.py <arquivo.html> <saida.png> 2`.
 
@@ -203,8 +199,8 @@ Cinco pessoas trabalham neste repositório, cada uma com a própria conta do Git
 - Usar `git push --force` na `main`. Na própria branch, use só `--force-with-lease`, e apenas se ninguém mais estiver trabalhando nela.
 - Pular hooks ou verificações (`--no-verify`).
 - Alterar as regras de proteção da branch ou a visibilidade do repositório.
-- Commitar dados. O repositório é **público**: a pasta `Base_PowerBI/`, os arquivos `.parquet`, `.csv`, `.xlsx` e `.xlsm`, `.pbi/cache.abf` e `.pbi/localSettings.json` nunca entram no git (já estão no `.gitignore`). A base é distribuída pela pasta compartilhada do OneDrive. Credenciais e senhas também não.
-- Mudar o parâmetro `PastaBase` (`expressions.tmdl`). Ele é `C:\Aquapolo\Base_PowerBI\` para todos; se a sua base estiver em outro lugar, use o atalho do passo 2 de **Como abrir**.
+- Commitar dados. O repositório é **público**: a pasta `Base_PowerBI/`, os arquivos `.parquet`, `.csv`, `.xlsx` e `.xlsm`, `.pbi/cache.abf` e `.pbi/localSettings.json` nunca entram no git (já estão no `.gitignore`). Credenciais e senhas também não.
+- Mudar os parâmetros `ArquivoDadosBI` e `ArquivoVolumesBI` (`expressions.tmdl`). Eles apontam para o caminho da rede, igual para todos.
 
 ### Evitar conflitos no PBIP
 
