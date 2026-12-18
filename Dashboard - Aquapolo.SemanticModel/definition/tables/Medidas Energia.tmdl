@@ -153,6 +153,7 @@ table 'Medidas Energia'
 			VAR _comp = TRUE ()                          -- a coluna do mês anterior aparece sempre
 			VAR _iniA = DATE ( _ano, _mes, 1 )
 			VAR _iniP = EDATE ( _iniA, -1 )               -- o mês anterior
+			VAR _minDias = 5                             -- a variação só aparece se o mês anterior tiver ao menos 5 dias com leitura
 			VAR _tA = FORMAT ( _iniA, "mmm/yyyy", "pt-BR" )
 			VAR _tP = FORMAT ( _iniP, "mmm/yyyy", "pt-BR" )
 			VAR _perA = UPPER ( LEFT ( _tA, 1 ) ) & MID ( _tA, 2, 20 )
@@ -182,6 +183,9 @@ table 'Medidas Energia'
 			                    'Dados BI'[Data] < EDATE ( _iniP, 1 )
 			                )
 			            RETURN IF ( _comp && _x > 0, _x ),
+			        "@nP",
+			            VAR _id = 'Energia Área'[ID_Indicador]
+			            RETURN CALCULATE ( [En Dias], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniP, 'Dados BI'[Data] < EDATE ( _iniP, 1 ) ),
 			        "@t", 'Energia Área'[Target_Max],
 			        "@tt", 'Energia Área'[Target]
 			    )
@@ -251,7 +255,7 @@ table 'Medidas Energia'
 			        VAR _p = [@p]
 			        VAR _t = [@t]
 			        VAR _cor = SWITCH ( TRUE (), ISBLANK ( _a ) || ISBLANK ( _t ), "#5B6F8C", _a <= _t, "#3EE08F", _a <= _t * 1.1, "#F5C542", "#FF5A5F" )
-			        VAR _d = IF ( NOT ISBLANK ( _a ) && _p > 0, _a / _p - 1 )
+			        VAR _d = IF ( NOT ISBLANK ( _a ) && _p > 0 && [@nP] >= _minDias, _a / _p - 1 )
 			        VAR _xt = IF ( [@i] + 0.5 < N / 2, _cx + BW + 12, _cx - BW - 12 - 210 )
 			        VAR _xb = MIN ( MAX ( _xt, L ), W - R - 210 )
 			        VAR _yAlvo = IF ( _temP, 110, 66 )
