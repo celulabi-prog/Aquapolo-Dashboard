@@ -239,7 +239,29 @@ ao motor de um Power BI Desktop já aberto, numa consulta `DEFINE TABLE ... MEAS
 sem salvar nem reabrir o `.pbip`. A troca de nome existe porque o motor não deixa redefinir, numa consulta, uma tabela que já
 está no modelo. Para simular o seletor, filtre `'MesT'[Início] = DATE ( 2026, 11, 1 )`.
 
-## Regra que vale para os dois
+## Página Energia
+
+As contas da Energia (pasta `Base` de `Medidas Energia.tmdl`) são escritas direto no TMDL. O desenho é gerado:
+
+```
+python gerar_en.py          # reescreve as medidas de desenho (pastas SVG e HTML) em Medidas Energia.tmdl
+python pagina_en.py         # reescreve os visuais e o page.json da página pagina_energia
+```
+
+| Arquivo | Papel |
+| --- | --- |
+| `estilo_en.py` | posição e tamanho de cada visual, na moldura de `PADRAO.md` |
+| `gerar_en.py` | o HTML e o SVG de cada bloco, em DAX; as metas das perdas e do consumo unitário ficam nos trechos `EDITAR AQUI` |
+| `pagina_en.py` | os visuais HTML, as três segmentações do cabeçalho e o `page.json` |
+
+As metas das áreas e as colunas da planilha ficam na tabela **Energia Área** do modelo.
+
+## Padrão das páginas secundárias
+
+Energia, Indicadores Químicos e Volumes seguem a moldura da Visão Geral v2, descrita em `PADRAO.md`. O fundo de cada
+uma (o cabeçalho com o subtítulo da página) é feito por `python fundo_padrao.py`.
+
+## Regra que vale para todos
 
 Nada de **aspas duplas** no HTML dos moldes. Ele vira literal de string no DAX, e uma aspa
 dupla solta quebra a medida inteira. Use aspas simples nos atributos e entidades HTML
