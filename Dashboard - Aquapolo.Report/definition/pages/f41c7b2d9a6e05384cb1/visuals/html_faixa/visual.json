@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "html_cabecalho",
+  "name": "html_faixa",
   "position": {
-    "x": 24,
-    "y": 22,
-    "z": 0,
-    "height": 92,
-    "width": 1872,
-    "tabOrder": 0
+    "x": 384,
+    "y": 960,
+    "z": 9,
+    "height": 64,
+    "width": 1520,
+    "tabOrder": 9
   },
   "visual": {
     "visualType": "htmlContent443BE3AD55E043BF878BED274D3A6855",
@@ -23,11 +23,11 @@
                       "Entity": "Medidas Volumes"
                     }
                   },
-                  "Property": "HTML Vol Cabeçalho"
+                  "Property": "HTML Vol Faixa"
                 }
               },
-              "queryRef": "Medidas Volumes.HTML Vol Cabeçalho",
-              "nativeQueryRef": "HTML Vol Cabeçalho"
+              "queryRef": "Medidas Volumes.HTML Vol Faixa",
+              "nativeQueryRef": "HTML Vol Faixa"
             }
           ]
         }
@@ -42,7 +42,7 @@
                     "Entity": "Medidas Volumes"
                   }
                 },
-                "Property": "HTML Vol Cabeçalho"
+                "Property": "HTML Vol Faixa"
               }
             },
             "direction": "Descending"
@@ -94,6 +94,53 @@
         }
       ],
       "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
         {
           "properties": {
             "show": {

@@ -109,7 +109,8 @@ def calcular(arquivo=ARQUIVO, escolhido=None):
     hist = []
     for i in range(foco - 12, foco + 1):
         if i in m:
-            hist.append({'i': i, 'rot': rot(i), **m[i], 'var': var_vol(i), 'foco': i == foco})
+            hist.append({'i': i, 'rot': rot(i), **m[i], 'var': var_vol(i), 'foco': i == foco,
+                         'ant': m[i - 1]['vol'] if i - 1 in m else None})      # volume do mês anterior, para a aba do mês
     cheios = [h for h in hist if h['dias'] >= DIAS_CHEIO]
     fim = c['fim']
     w7 = t[(t['Data'] > fim - pd.Timedelta(days=7)) & (t['Data'] <= fim)]['vol'].mean()
@@ -121,7 +122,7 @@ def calcular(arquivo=ARQUIVO, escolhido=None):
     vale = min(todos_cheios, key=lambda x: x['vol'])
 
     return {
-        'foco': foco, 'rot': rot(foco), 'rot_ant': rot(foco - 1), 'ult': ult_geral,
+        'foco': foco, 'escolhido': escolhido is not None, 'rot': rot(foco), 'rot_ant': rot(foco - 1), 'ult': ult_geral,
         'ult_txt': ult_geral.strftime('%d/%m/%Y'),
         'mes': c, 'ant': ant, 'var_mes': var_vol(foco),
         'var_blend': var_pp(foco, 'blend'), 'var_perdas': var_pp(foco, 'perdas'),
@@ -130,7 +131,8 @@ def calcular(arquivo=ARQUIVO, escolhido=None):
         'min': min(cheios, key=lambda h: h['vol']) if cheios else None,
         'max': max(cheios, key=lambda h: h['vol']) if cheios else None,
         'w7': w7, 'w30': w30, 'pico': pico, 'vale': vale,
-        'meses': [{'i': i, 'rot': rot(i), **x} for i, x in m.items() if i <= foco][-13:],
+        # 'ant': o mês anterior (None se a planilha não o tem), para a aba de cada coluna do mês a mês
+        'meses': [{'i': i, 'rot': rot(i), **x, 'ant': m.get(i - 1)} for i, x in m.items() if i <= foco][-13:],
     }
 
 

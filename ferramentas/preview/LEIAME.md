@@ -142,32 +142,53 @@ As segmentações Período e datas da v2 são cópias próprias: a escolha feita
 ## Página Volumes
 
 A página lê só a planilha `Dados BI - Copia.xlsx` (parâmetro `ArquivoVolumesBI`, tabela **Volumes BI**): vazão dos
-clientes, Blend e Perdas. As metas vêm de `indicadores_op.py`.
+clientes, Blend e Perdas. As metas vêm de `indicadores_op.py`. O visual segue o padrão da Visão Geral v2
+(`PADRAO.md`): a paleta e a moldura vêm de `estilo_v2.py` e as peças comuns (medidor, variação, marcas, aba do
+indicador, contadores), de `molde_v2.py`.
 
 ```
-python preview.py "C:\\caminho\\Dados BI - Copia.xlsx"            # gera preview.png (sem o caminho, usa o do G:)
-python preview.py "C:\\caminho\\Dados BI - Copia.xlsx" 2026-11    # idem, com outro mês de referência
+python preview.py                                              # gera preview.png com a planilha do G: e o mês padrão
+python preview.py "C:\\caminho\\Dados BI - Copia.xlsx" 2026-11    # outra planilha e outro mês de referência
+python preview.py - 2026-07 saida.png                          # "-" = planilha do G:; grava em saida.png
 python dados.py "C:\\caminho\\Dados BI - Copia.xlsx"              # só imprime os números
 python gerar.py                   # reescreve Medidas Volumes.tmdl
-python pagina3.py                 # reescreve os visuais da página Volumes
+python pagina3.py                 # reescreve os visuais e o page.json da página Volumes
 ```
+
+Como o `preview_v2.py`, o `preview.py` funciona sem o Playwright: se ele não estiver instalado, o print é tirado
+pelo Edge do Windows.
 
 | Arquivo | Papel |
 | --- | --- |
-| `estilo.py` | paleta e grade da página (margens, colunas, alturas das faixas) |
-| `molde.py` | o HTML de cada painel. Só texto, nenhuma conta |
+| `estilo.py` | grade da página: posição de cada visual (`POS`), colunas, alturas e as medidas internas dos blocos. A paleta é a de `estilo_v2.py` |
+| `molde.py` | o HTML de cada bloco: caixa do período, cartões, resumo, histórico, diagnóstico, colunas por mês, faixa de situação, legenda e a aba de cada mês. Só texto, nenhuma conta |
 | `dados.py` | lê a planilha e refaz em Python as contas das medidas |
-| `prep.py` | formata os dados reais para o molde (lado do preview) |
-| `apoio.py` | medidas DAX de apoio (mês em foco, metas, volume, Blend e Perdas do mês, médias de 7 e 30 dias) |
-| `gerar.py` | monta as medidas HTML em DAX e escreve o TMDL |
-| `pagina3.py` | escreve os visuais e a página no formato PBIR |
-| `preview.py` | monta a página e tira o print |
+| `prep.py` | formata os dados reais para o molde (lado do preview) e guarda, em Python, as regras de apresentação |
+| `apoio.py` | medidas DAX de apoio (mês em foco, metas, volume, Blend e Perdas do mês, médias de 7 e 30 dias). **É onde ficam as contas** |
+| `gerar.py` | monta as 11 medidas `HTML Vol ...` em DAX (uma por visual) e escreve o TMDL. Só desenha: busca os números nas medidas `Vol ...` |
+| `pagina3.py` | escreve os 13 visuais e o `page.json` no formato PBIR. A pasta de visuais da página é refeita do zero |
+| `preview.py` | monta a página sobre a imagem de fundo e tira o print |
 
-O preview desenha a segmentação (filtro) como uma caixa aproximada: no Power BI ela é um
-visual nativo, que fica por cima do cabeçalho. Serve para conferir o espaço que ela ocupa.
+Os visuais: a caixa do período (`html_periodo`), os três cartões, o resumo, o histórico, o diagnóstico, o Blend e
+as Perdas por mês, a faixa de situação (`html_faixa`), o estado dos dados (`html_dados`, que usa a medida
+`HTML v2 Dados` da Visão Geral v2), a legenda e o seletor de mês (`slicer_mesano`, nativo).
+
+- **Seletor de mês:** fica no cabeçalho, sobre o visual da caixa do período, que desenha o rótulo "Mês de
+  referência". Sai sem nada marcado ("Tudo"): nesse estado vale o último mês completo, e a caixa **Período
+  exibido** diz qual é. O preview desenha o seletor como uma caixa aproximada.
+- **A caixa do período é mais alta que o cabeçalho** (`H_CXP`): o detalhe dela abre embaixo, sobre os cartões. Por
+  isso os cartões do topo não têm aba (um visual por cima tira o mouse do que está embaixo).
+- **Abas:** cada indicador do resumo, cada linha do histórico e cada coluna do Blend e das Perdas é um `.ind` com a
+  sua aba `.dc`, que abre dentro do retângulo do próprio visual: no histórico, embaixo das 6 primeiras linhas e em
+  cima das outras (`ABRE_ABAIXO`); nas colunas, à direita na metade esquerda do bloco e à esquerda na outra.
+- **Colunas do mês a mês:** são HTML, não SVG (cada mês precisa receber o mouse). A altura máxima de uma coluna é
+  `ALTO_PLOT`, em `estilo.py`; mexeu na altura do bloco (`H_VAR`), ela se ajusta sozinha.
 
 `dados.py` e `apoio.py` fazem as mesmas contas, uma em Python e outra em DAX: volume e vazão são média simples
-dos dias do mês; Blend e Perdas, média ponderada pela vazão do dia. Mexeu em uma, mexa na outra.
+dos dias do mês; Blend e Perdas, média ponderada pela vazão do dia. Do mesmo jeito, `prep.py` e `gerar.py` guardam
+as mesmas regras de apresentação (situação, cor, seta e palavra da variação, lado em que a aba abre). Mexeu em
+uma, mexa na outra: o HTML que o motor do Power BI devolve para cada medida tem de ser igual, letra por letra, ao
+do `prep.py`.
 
 ## Página Indicadores Químicos
 
