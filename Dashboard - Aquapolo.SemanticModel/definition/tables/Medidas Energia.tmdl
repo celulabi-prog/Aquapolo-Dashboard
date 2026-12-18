@@ -1,17 +1,20 @@
 /// Medidas da página Energia. Cada visual HTML Content da página mostra uma medida "HTML Energia ...".
-/// Período: mês escolhido nas segmentações Ano/Mês; sem seleção, usa o último mês com dado de energia.
-/// Valor do mês = razão das somas (kWh ÷ m³) pela medida [Valor Indicador]. Metas vêm da dim_indicadores.
-/// Interatividade: pop-ups de detalhe feitos só com CSS (:hover) dentro de cada visual. Ficam ocultos por padrão
-/// (display:none / opacity 0); se o CSS não carregar, a página continua funcionando sem os pop-ups.
+/// Fonte: a planilha Dados BI - Copia.xlsx, pela tabela Dados BI (parâmetro ArquivoDadosBI). As colunas de cada área ficam na tabela Energia Área.
+/// Período: mês escolhido nas segmentações Ano/Mês; sem seleção, usa o último mês com leitura de energia.
+/// Valor do mês = média dos dias com leitura, ponderada pelo volume entregue aos clientes no dia (medida [En Valor]).
+/// Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem. As metas ficam na tabela Energia Área e nas medidas.
+/// Interatividade: pop-ups de detalhe feitos só com CSS (:hover) dentro de cada visual. Ficam ocultos por padrão;
+/// se o CSS não carregar, a página continua funcionando sem os pop-ups.
 table 'Medidas Energia'
 	lineageTag: f2ce664b-ce1b-40b2-9f7f-b0bf0f06e656
 
-	/// Última data com dado de energia na base.
+	/// Última data com leitura de energia na planilha (zero e datas futuras não contam).
 	measure 'En Última Data' =
 			CALCULATE (
-			    MAX ( fato_indicadores[Data] ),
-			    REMOVEFILTERS ( dim_indicadores ),
-			    LEFT ( fato_indicadores[ID_Indicador], 9 ) = "Energia |"
+			    MAX ( 'Dados BI'[Data] ),
+			    'Dados BI'[Indicador] = "Energia (KWh/m³)",
+			    'Dados BI'[Valor] <> 0,
+			    KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () )
 			)
 		formatString: dd/mm/yyyy
 		displayFolder: Base
@@ -38,10 +41,10 @@ table 'Medidas Energia'
 			VAR _ano = [En Ano Ref]
 			VAR _ultAno =
 			    CALCULATE (
-			        MAX ( fato_indicadores[Data] ),
-			        REMOVEFILTERS ( dim_indicadores ),
-			        LEFT ( fato_indicadores[ID_Indicador], 9 ) = "Energia |",
-			        YEAR ( fato_indicadores[Data] ) = _ano
+			        MAX ( 'Dados BI'[Data] ),
+			        'Dados BI'[Indicador] = "Energia (KWh/m³)",
+			        'Dados BI'[Valor] <> 0,
+			        FILTER ( ALL ( 'Dados BI'[Data] ), YEAR ( 'Dados BI'[Data] ) = _ano && 'Dados BI'[Data] <= TODAY () )
 			    )
 			VAR _mesSel = SELECTEDVALUE ( 'Energia Mês'[MesNum] )
 			RETURN
@@ -55,10 +58,76 @@ table 'Medidas Energia'
 		displayFolder: Base
 		lineageTag: e7124b96-6523-42d9-b676-edffda470fcd
 
-	/// TRUE quando a comparação com o mesmo mês do ano anterior está ligada (padrão: ligada).
-	measure 'En Comparar' = SELECTEDVALUE ( 'Energia Comparar'[Comparar], "Sim" ) = "Sim"
+	/// Valor do indicador (coluna da planilha) no período em filtro: média dos dias com leitura, ponderada pelo volume
+	/// entregue aos clientes no dia. Equivale a somar o consumo e dividir pelo volume somado. Zero e datas futuras ficam de fora.
+	/// Quem chama põe o filtro: CALCULATE ( [En Valor], 'Dados BI'[Indicador] = <coluna>, 'Dados BI'[Data] >= <de>, 'Dados BI'[Data] < <até> ).
+	measure 'En Valor' =
+			VAR _dias = CALCULATETABLE ( VALUES ( 'Dados BI'[Data] ), 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) )
+			VAR _t =
+			    ADDCOLUMNS (
+			        _dias,
+			        "@v", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ) ),
+			        "@p", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = "Clientes (L/s)" )
+			    )
+			RETURN
+			    DIVIDE ( SUMX ( _t, [@v] * [@p] ), SUMX ( _t, [@p] ) )
+		formatString: 0.000
 		displayFolder: Base
-		lineageTag: 0d710fbe-c9b5-423e-86d4-f53a228f26c3
+		lineageTag: 2f6a1d70-5b3c-4e8a-9f21-7c4d8e9a0b11
+
+	/// Energia estimada no período em filtro, em kWh: consumo específico do dia (kWh/m³) vezes o volume entregue aos clientes
+	/// no dia (L/s x 86,4 = m³/d). É uma estimativa: a planilha traz só o consumo específico, não os kWh.
+	measure 'En kWh' =
+			VAR _dias = CALCULATETABLE ( VALUES ( 'Dados BI'[Data] ), 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) )
+			VAR _t =
+			    ADDCOLUMNS (
+			        _dias,
+			        "@v", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ) ),
+			        "@p", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = "Clientes (L/s)" )
+			    )
+			RETURN
+			    86.4 * SUMX ( _t, [@v] * [@p] )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: 3a7b2e81-6c4d-4f9b-a032-8d5e9f0a1c22
+
+	/// Volume entregue aos clientes, em m³, nos dias em que o indicador em filtro tem leitura (L/s x 86,4 = m³/d).
+	measure 'En Volume' =
+			VAR _dias = CALCULATETABLE ( VALUES ( 'Dados BI'[Data] ), 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) )
+			VAR _t =
+			    ADDCOLUMNS (
+			        _dias,
+			        "@v", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ) ),
+			        "@p", CALCULATE ( AVERAGE ( 'Dados BI'[Valor] ), 'Dados BI'[Indicador] = "Clientes (L/s)" )
+			    )
+			RETURN
+			    86.4 * SUMX ( _t, [@p] )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: 4b8c3f92-7d5e-4a0c-b143-9e6f0a1b2d33
+
+	/// Quantos dias têm leitura do indicador em filtro, no período em filtro.
+	measure 'En Dias' =
+			VAR _dias = CALCULATETABLE ( VALUES ( 'Dados BI'[Data] ), 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) )
+			RETURN
+			    COUNTROWS ( _dias )
+		formatString: 0
+		displayFolder: Base
+		lineageTag: 5c9d4a03-8e6f-4b1d-c254-0f7a1b2c3e44
+
+	/// Menor leitura diária do indicador em filtro, no período em filtro (zero e datas futuras ficam de fora).
+	measure 'En Mínimo' =
+			CALCULATE ( MIN ( 'Dados BI'[Valor] ), 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) )
+		formatString: 0.000
+		displayFolder: Base
+		lineageTag: 6d0e5b14-9f7a-4c2e-d365-1a8b2c3d4f55
+
+	/// Maior leitura diária do indicador em filtro, no período em filtro (zero e datas futuras ficam de fora).
+	measure 'En Máximo' =
+			CALCULATE ( MAX ( 'Dados BI'[Valor] ), 'Dados BI'[Valor] <> 0, KEEPFILTERS ( 'Dados BI'[Data] <= TODAY () ) )
+		formatString: 0.000
+		displayFolder: Base
+		lineageTag: 7e1f6c25-a08b-4d3f-e476-2b9c3d4e5a66
 
 	/// Mês de referência por extenso curto, ex.: "Set/2026".
 	measure 'En Período' =
@@ -67,7 +136,7 @@ table 'Medidas Energia'
 		displayFolder: Base
 		lineageTag: c1b0cec2-fb2c-41d3-ab93-4bd0f2bb0385
 
-	/// Gráfico de colunas (SVG): consumo por área no mês de referência vs mesmo mês do ano anterior.
+	/// Gráfico de colunas (SVG): consumo por área no mês de referência (verde) e no mês anterior (azul).
 	/// Ao passar o mouse numa área, abre um cartão com os dois valores, a variação e o target.
 	measure 'SVG Energia Barras' =
 			VAR W = 760
@@ -81,9 +150,9 @@ table 'Medidas Energia'
 			VAR Y0 = Tp + PH
 			VAR _ano = [En Ano Ref]
 			VAR _mes = [En Mês Ref]
-			VAR _comp = [En Comparar]
+			VAR _comp = TRUE ()                          -- a coluna do mês anterior aparece sempre
 			VAR _iniA = DATE ( _ano, _mes, 1 )
-			VAR _iniP = DATE ( _ano - 1, _mes, 1 )
+			VAR _iniP = EDATE ( _iniA, -1 )               -- o mês anterior
 			VAR _tA = FORMAT ( _iniA, "mmm/yyyy", "pt-BR" )
 			VAR _tP = FORMAT ( _iniP, "mmm/yyyy", "pt-BR" )
 			VAR _perA = UPPER ( LEFT ( _tA, 1 ) ) & MID ( _tA, 2, 20 )
@@ -97,28 +166,27 @@ table 'Medidas Energia'
 			            VAR _id = 'Energia Área'[ID_Indicador]
 			            VAR _x =
 			                CALCULATE (
-			                    [Valor Indicador],
-			                    REMOVEFILTERS ( dim_indicadores ),
-			                    fato_indicadores[ID_Indicador] = _id,
-			                    fato_indicadores[Data] >= _iniA,
-			                    fato_indicadores[Data] < EDATE ( _iniA, 1 )
+			                    [En Valor],
+			                    'Dados BI'[Indicador] = _id,
+			                    'Dados BI'[Data] >= _iniA,
+			                    'Dados BI'[Data] < EDATE ( _iniA, 1 )
 			                )
 			            RETURN IF ( _x > 0, _x ),
 			        "@p",
 			            VAR _id = 'Energia Área'[ID_Indicador]
 			            VAR _x =
 			                CALCULATE (
-			                    [Valor Indicador],
-			                    REMOVEFILTERS ( dim_indicadores ),
-			                    fato_indicadores[ID_Indicador] = _id,
-			                    fato_indicadores[Data] >= _iniP,
-			                    fato_indicadores[Data] < EDATE ( _iniP, 1 )
+			                    [En Valor],
+			                    'Dados BI'[Indicador] = _id,
+			                    'Dados BI'[Data] >= _iniP,
+			                    'Dados BI'[Data] < EDATE ( _iniP, 1 )
 			                )
 			            RETURN IF ( _comp && _x > 0, _x ),
-			        "@t", LOOKUPVALUE ( dim_indicadores[Target_Max], dim_indicadores[ID_Indicador], 'Energia Área'[ID_Indicador] ),
-			        "@tt", LOOKUPVALUE ( dim_indicadores[Target], dim_indicadores[ID_Indicador], 'Energia Área'[ID_Indicador] )
+			        "@t", 'Energia Área'[Target_Max],
+			        "@tt", 'Energia Área'[Target]
 			    )
 			VAR N = COUNTROWS ( Areas )
+			VAR _temP = COUNTROWS ( FILTER ( Areas, NOT ISBLANK ( [@p] ) ) ) > 0    -- há mês anterior com dado
 			-- escala do eixo Y com passo "redondo"
 			VAR _mx = MAXX ( Areas, MAX ( [@a] + 0, [@p] + 0 ) )
 			VAR _raw = IF ( _mx > 0, _mx * 1.15 / 5, 0.02 )
@@ -152,7 +220,7 @@ table 'Medidas Energia'
 			        VAR _cx = L + GW * ( [@i] + 0.5 )
 			        VAR _a = [@a]
 			        VAR _p = [@p]
-			        VAR _xa = IF ( _comp, _cx + 3, _cx - BW / 2 )
+			        VAR _xa = IF ( _temP, _cx + 3, _cx - BW / 2 )
 			        VAR _xp = _cx - 3 - BW
 			        VAR _ha = ( _a + 0 ) / _top * PH
 			        VAR _hp = ( _p + 0 ) / _top * PH
@@ -186,7 +254,7 @@ table 'Medidas Energia'
 			        VAR _d = IF ( NOT ISBLANK ( _a ) && _p > 0, _a / _p - 1 )
 			        VAR _xt = IF ( [@i] + 0.5 < N / 2, _cx + BW + 12, _cx - BW - 12 - 210 )
 			        VAR _xb = MIN ( MAX ( _xt, L ), W - R - 210 )
-			        VAR _yAlvo = IF ( _comp, 110, 66 )
+			        VAR _yAlvo = IF ( _temP, 110, 66 )
 			        RETURN
 			            "<g class='tp t" & [@i] & "' opacity='0' pointer-events='none' transform='translate(" & FORMAT ( _xb, "0.0", "en-US" ) & "," & ( Tp + 4 ) & ")'>"
 			                & "<rect width='210' height='" & ( _yAlvo + 12 ) & "' rx='8' fill='#0B2140' stroke='#3B9CFF' stroke-width='1'/>"
@@ -195,13 +263,13 @@ table 'Medidas Energia'
 			                & "<rect x='12' y='34' width='10' height='10' rx='2' fill='#3EE08F'/>"
 			                & "<text x='28' y='44' font-size='13' fill='#CFE0F7'>" & _perA & ": <tspan font-weight='700' fill='#E8F1FF'>" & IF ( ISBLANK ( _a ), "—", FORMAT ( _a, "0.000", "pt-BR" ) ) & "</tspan> kWh/m³</text>"
 			                & IF (
-			                    _comp,
+			                    _temP,
 			                    "<rect x='12' y='56' width='10' height='10' rx='2' fill='#3B9CFF'/>"
 			                        & "<text x='28' y='66' font-size='13' fill='#CFE0F7'>" & _perP & ": <tspan font-weight='700' fill='#E8F1FF'>" & IF ( ISBLANK ( _p ), "—", FORMAT ( _p, "0.000", "pt-BR" ) ) & "</tspan> kWh/m³</text>"
 			                        & "<text x='12' y='88' font-size='13' fill='#CFE0F7'>Variação: <tspan font-weight='700' fill='" & IF ( ISBLANK ( _d ), "#CFE0F7", IF ( _d <= 0, "#3EE08F", "#FF5A5F" ) ) & "'>"
 			                        & IF ( ISBLANK ( _d ), "—", IF ( _d <= 0, "▼ ", "▲ " ) & FORMAT ( _d, "+0.0%;-0.0%;0.0%", "pt-BR" ) ) & "</tspan></text>"
 			                )
-			                & "<text x='12' y='" & _yAlvo & "' font-size='13' fill='#9FB6D6'>Target: " & IF ( ISBLANK ( _t ), "sem meta na base", [@tt] & " kWh/m³" ) & "</text>"
+			                & "<text x='12' y='" & _yAlvo & "' font-size='13' fill='#9FB6D6'>Target: " & IF ( ISBLANK ( _t ), "sem meta", [@tt] & " kWh/m³" ) & "</text>"
 			                & "</g>",
 			        "",
 			        [@i], ASC
@@ -216,7 +284,7 @@ table 'Medidas Energia'
 			VAR Eixo = "<line x1='" & L & "' x2='" & ( W - R ) & "' y1='" & Y0 & "' y2='" & Y0 & "' stroke='#4A6A94' stroke-width='1.5'/>"
 			VAR Legenda =
 			    IF (
-			        _comp,
+			        _temP,
 			        "<circle cx='" & ( W - 250 ) & "' cy='16' r='7' fill='#3B9CFF'/><text x='" & ( W - 238 ) & "' y='21' font-size='14' fill='#CFE0F7'>" & _perP & "</text>"
 			    )
 			        & "<circle cx='" & ( W - 120 ) & "' cy='16' r='7' fill='#3EE08F'/><text x='" & ( W - 108 ) & "' y='21' font-size='14' fill='#CFE0F7'>" & _perA & "</text>"
@@ -228,7 +296,7 @@ table 'Medidas Energia'
 		displayFolder: SVG
 		lineageTag: eac181a1-5aab-4fe3-a6e6-da670c078a6f
 
-	/// Rosca (SVG): participação de cada área no consumo de energia (kWh) do mês de referência.
+	/// Rosca (SVG): participação de cada área na energia estimada (kWh) do mês de referência.
 	/// Ao passar o mouse numa fatia, o centro da rosca mostra a energia, a participação e o consumo específico da área.
 	measure 'SVG Energia Rosca' =
 			VAR W = 420
@@ -250,22 +318,20 @@ table 'Medidas Energia'
 			            VAR _id = 'Energia Área'[ID_Indicador]
 			            VAR _x =
 			                CALCULATE (
-			                    SUM ( fato_indicadores[Numerador] ),    -- Numerador = energia da área em kWh
-			                    REMOVEFILTERS ( dim_indicadores ),
-			                    fato_indicadores[ID_Indicador] = _id,
-			                    fato_indicadores[Data] >= _ini,
-			                    fato_indicadores[Data] < _fim
+			                    [En kWh],    -- energia estimada da área em kWh
+			                    'Dados BI'[Indicador] = _id,
+			                    'Dados BI'[Data] >= _ini,
+			                    'Dados BI'[Data] < _fim
 			                )
 			            RETURN IF ( _x > 0, _x ),
 			        "@v",
 			            VAR _id = 'Energia Área'[ID_Indicador]
 			            RETURN
 			                CALCULATE (
-			                    [Valor Indicador],
-			                    REMOVEFILTERS ( dim_indicadores ),
-			                    fato_indicadores[ID_Indicador] = _id,
-			                    fato_indicadores[Data] >= _ini,
-			                    fato_indicadores[Data] < _fim
+			                    [En Valor],
+			                    'Dados BI'[Indicador] = _id,
+			                    'Dados BI'[Data] >= _ini,
+			                    'Dados BI'[Data] < _fim
 			                )
 			    )
 			VAR _tot = SUMX ( Tb, [@k] )
@@ -312,7 +378,7 @@ table 'Medidas Energia'
 			    )
 			VAR Centro =
 			    "<g class='cd0' pointer-events='none'>"
-			        & "<text x='" & CX & "' y='" & ( CY - 12 ) & "' text-anchor='middle' font-size='14' fill='#9FB6D6'>Total áreas</text>"
+			        & "<text x='" & CX & "' y='" & ( CY - 12 ) & "' text-anchor='middle' font-size='14' fill='#9FB6D6'>Total estimado</text>"
 			        & "<text x='" & CX & "' y='" & ( CY + 20 ) & "' text-anchor='middle' font-size='26' font-weight='700' fill='#E8F1FF'>" & FORMAT ( _tot / 1000, "#,0", "pt-BR" ) & " MWh</text>"
 			        & "</g>"
 			-- centro alternativo de cada fatia, oculto até o hover nela
@@ -365,17 +431,17 @@ table 'Medidas Energia'
 			VAR _fim = EDATE ( _ini, 1 )
 			VAR _tMes = FORMAT ( _ini, "mmmm/yyyy", "pt-BR" )
 			VAR _mesNome = UPPER ( LEFT ( _tMes, 1 ) ) & MID ( _tMes, 2, 30 )
-			VAR _id = "Energia | Consumo Unitário - Energia"
+			VAR _id = "Energia (KWh/m³)"                 -- coluna da planilha com o consumo unitário da planta
 			VAR _cu =
 			    CALCULATE (
-			        [Valor Indicador],
-			        REMOVEFILTERS ( dim_indicadores ),
-			        fato_indicadores[ID_Indicador] = _id,
-			        fato_indicadores[Data] >= _ini,
-			        fato_indicadores[Data] < _fim
+			        [En Valor],
+			        'Dados BI'[Indicador] = _id,
+			        'Dados BI'[Data] >= _ini,
+			        'Dados BI'[Data] < _fim
 			    )
-			VAR _alvo = LOOKUPVALUE ( dim_indicadores[Target_Max], dim_indicadores[ID_Indicador], _id )
-			VAR _alvoTxt = LOOKUPVALUE ( dim_indicadores[Target], dim_indicadores[ID_Indicador], _id )
+			-- ===== EDITAR AQUI: a meta do consumo unitário da planta (a mesma da Visão Geral) =====
+			VAR _alvo = 0.98
+			VAR _alvoTxt = "< 0,98"
 			VAR _cor =
 			    SWITCH (
 			        TRUE (),
@@ -413,49 +479,49 @@ table 'Medidas Energia'
 
 	/// Card "Consumo específico por área": valor do mês, medidor (faixa verde = target, ponteiro = valor), variação
 	/// sobre o mês anterior, target e status de cada área. Ao passar o mouse numa linha, abre o painel "Detalhe da área"
-	/// com energia, volume, média diária, participação e a comparação com o mês anterior e com o mesmo mês do ano anterior.
+	/// com energia estimada, volume entregue, média diária, participação e a comparação com o mês anterior e com o acumulado do ano.
 	measure 'HTML Energia Consumo Áreas' =
 			VAR _ano = [En Ano Ref]
 			VAR _mes = [En Mês Ref]
 			VAR _ini = DATE ( _ano, _mes, 1 )
 			VAR _fim = EDATE ( _ini, 1 )
 			VAR _iniMA = EDATE ( _ini, -1 )
-			VAR _iniAA = EDATE ( _ini, -12 )
+			VAR _iniAA = DATE ( _ano, 1, 1 )              -- início do acumulado do ano
 			VAR _minDias = 5                             -- a variação só aparece se o mês de comparação tiver ao menos 5 dias com dado
 			VAR T =
 			    ADDCOLUMNS (
 			        ALL ( 'Energia Área' ),
 			        "@v",
 			            VAR _id = 'Energia Área'[ID_Indicador]
-			            VAR _x = CALCULATE ( [Valor Indicador], REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _ini, fato_indicadores[Data] < _fim )
+			            VAR _x = CALCULATE ( [En Valor], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] < _fim )
 			            RETURN IF ( _x > 0, _x ),
 			        "@vMA",
 			            VAR _id = 'Energia Área'[ID_Indicador]
-			            VAR _x = CALCULATE ( [Valor Indicador], REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniMA, fato_indicadores[Data] < _ini )
+			            VAR _x = CALCULATE ( [En Valor], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniMA, 'Dados BI'[Data] < _ini )
 			            RETURN IF ( _x > 0, _x ),
 			        "@vAA",
 			            VAR _id = 'Energia Área'[ID_Indicador]
-			            VAR _x = CALCULATE ( [Valor Indicador], REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniAA, fato_indicadores[Data] < EDATE ( _iniAA, 1 ) )
+			            VAR _x = CALCULATE ( [En Valor], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniAA, 'Dados BI'[Data] < _fim )
 			            RETURN IF ( _x > 0, _x ),
 			        "@num",
 			            VAR _id = 'Energia Área'[ID_Indicador]
-			            RETURN CALCULATE ( SUM ( fato_indicadores[Numerador] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _ini, fato_indicadores[Data] < _fim ),
+			            RETURN CALCULATE ( [En kWh], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] < _fim ),
 			        "@den",
 			            VAR _id = 'Energia Área'[ID_Indicador]
-			            RETURN CALCULATE ( SUM ( fato_indicadores[Denominador] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _ini, fato_indicadores[Data] < _fim ),
+			            RETURN CALCULATE ( [En Volume], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] < _fim ),
 			        "@dias",
 			            VAR _id = 'Energia Área'[ID_Indicador]
-			            RETURN CALCULATE ( DISTINCTCOUNT ( fato_indicadores[Data] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _ini, fato_indicadores[Data] < _fim ),
+			            RETURN CALCULATE ( [En Dias], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] < _fim ),
 			        "@nMA",
 			            VAR _id = 'Energia Área'[ID_Indicador]
-			            RETURN CALCULATE ( DISTINCTCOUNT ( fato_indicadores[Data] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniMA, fato_indicadores[Data] < _ini ),
+			            RETURN CALCULATE ( [En Dias], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniMA, 'Dados BI'[Data] < _ini ),
 			        "@nAA",
 			            VAR _id = 'Energia Área'[ID_Indicador]
-			            RETURN CALCULATE ( DISTINCTCOUNT ( fato_indicadores[Data] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniAA, fato_indicadores[Data] < EDATE ( _iniAA, 1 ) ),
-			        "@t", LOOKUPVALUE ( dim_indicadores[Target_Max], dim_indicadores[ID_Indicador], 'Energia Área'[ID_Indicador] ),
-			        "@tt", LOOKUPVALUE ( dim_indicadores[Target], dim_indicadores[ID_Indicador], 'Energia Área'[ID_Indicador] )
+			            RETURN CALCULATE ( [En Dias], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniAA, 'Dados BI'[Data] < _fim ),
+			        "@t", 'Energia Área'[Target_Max],
+			        "@tt", 'Energia Área'[Target]
 			    )
-			VAR _tot = SUMX ( T, [@num] )                 -- kWh das 6 áreas no mês
+			VAR _tot = SUMX ( T, [@num] )                 -- kWh estimados das 6 áreas no mês
 			-- ===== daqui pra baixo é só layout =====
 			VAR W = 320                                  -- largura do medidor
 			VAR _k = ( W - 8 ) / 152
@@ -480,7 +546,7 @@ table 'Medidas Energia'
 			                "#FF5A5F"
 			            )
 			        VAR _status = SWITCH ( TRUE (), ISBLANK ( _v ), "Sem dado", ISBLANK ( _t ), "Sem meta", _v <= _t, "Dentro da meta", _v <= _t * 1.1, "Atenção", "Fora da meta" )
-			        VAR _fmt = IF ( _v < 0.1, "0.000", "0.00" )
+			        VAR _fmt = "0.000"
 			        -- variações: menor é melhor
 			        VAR _dMA = IF ( NOT ISBLANK ( _v ) && [@vMA] > 0 && [@nMA] >= _minDias, ROUND ( _v / [@vMA] - 1, 3 ) )
 			        VAR _dAA = IF ( NOT ISBLANK ( _v ) && [@vAA] > 0 && [@nAA] >= _minDias, ROUND ( _v / [@vAA] - 1, 3 ) )
@@ -515,21 +581,21 @@ table 'Medidas Energia'
 			                & "<span class='chip' style='color:" & _cor & ";border-color:" & _cor & "'>" & _status & "</span></div>"
 			                & "<div class='grd'>"
 			                & _it & "Consumo específico</div><div class='vl' style='color:" & IF ( ISBLANK ( _t ), "#E8F1FF", _cor ) & "'>" & IF ( ISBLANK ( _v ), "—", FORMAT ( _v, _fmt, "pt-BR" ) ) & " <span class='un'>kWh/m³</span></div></div>"
-			                & _it & "Target</div><div class='vl'>" & IF ( ISBLANK ( _t ), "Sem meta na base", [@tt] & " <span class='un'>kWh/m³</span>" ) & "</div></div>"
-			                & _it & "Energia consumida no mês</div><div class='vl'>" & IF ( ISBLANK ( [@num] ), "—", FORMAT ( [@num] / 1000, "#,0.0", "pt-BR" ) ) & " <span class='un'>MWh</span></div></div>"
+			                & _it & "Target</div><div class='vl'>" & IF ( ISBLANK ( _t ), "Sem meta definida", [@tt] & " <span class='un'>kWh/m³</span>" ) & "</div></div>"
+			                & _it & "Energia estimada no mês</div><div class='vl'>" & IF ( ISBLANK ( [@num] ), "—", FORMAT ( [@num] / 1000, "#,0.0", "pt-BR" ) ) & " <span class='un'>MWh</span></div></div>"
 			                & _it & "Média diária</div><div class='vl'>" & IF ( ISBLANK ( [@num] ), "—", FORMAT ( DIVIDE ( [@num], [@dias] ), "#,0", "pt-BR" ) ) & " <span class='un'>kWh/dia</span></div></div>"
-			                & _it & "Volume de referência no mês</div><div class='vl'>" & IF ( ISBLANK ( [@den] ), "—", FORMAT ( [@den], "#,0", "pt-BR" ) ) & " <span class='un'>m³</span></div></div>"
+			                & _it & "Volume entregue no mês</div><div class='vl'>" & IF ( ISBLANK ( [@den] ), "—", FORMAT ( [@den], "#,0", "pt-BR" ) ) & " <span class='un'>m³</span></div></div>"
 			                & _it & "Participação nas 6 áreas</div><div class='vl'>" & IF ( ISBLANK ( [@num] ), "—", FORMAT ( DIVIDE ( [@num], _tot ), "0.0%", "pt-BR" ) ) & "</div></div>"
 			                & "</div>"
 			                & "<div class='grd g2'>"
 			                & _it & "vs. mês anterior</div><div class='cv'>" & _cmpMA & "</div></div>"
-			                & _it & "vs. mesmo mês do ano anterior</div><div class='cv'>" & _cmpAA & "</div></div>"
+			                & _it & "vs. acumulado de " & _ano & "</div><div class='cv'>" & _cmpAA & "</div></div>"
 			                & "</div>"
 			                & "</div>"
 			        RETURN
 			            "<div class='ln' style='display:flex;align-items:center;height:46px;padding:0 18px;border-top:1px solid #16355F'>"
 			                & "<div style='width:110px;font-size:19px;white-space:nowrap'>" & _nome & "</div>"
-			                & "<div style='width:70px;text-align:right;font-size:19px;font-weight:700'>" & IF ( ISBLANK ( _v ), "—", FORMAT ( _v, "0.00", "pt-BR" ) ) & "</div>"
+			                & "<div style='width:70px;text-align:right;font-size:19px;font-weight:700'>" & IF ( ISBLANK ( _v ), "—", FORMAT ( _v, "0.000", "pt-BR" ) ) & "</div>"
 			                & "<div style='flex:1;display:flex;justify-content:center'>" & _med & "</div>"
 			                & "<div style='width:190px;display:flex;align-items:center;gap:6px;white-space:nowrap'>" & _var & "</div>"
 			                & "<div style='width:90px;text-align:center;font-size:18px;color:#CFE0F7'>" & IF ( ISBLANK ( _t ), "—", [@tt] ) & "</div>"
@@ -582,28 +648,30 @@ table 'Medidas Energia'
 
 	/// Card "Perdas da unidade": valor do mês (%), medidor (faixa verde = target, ponteiro = valor), variação sobre o mês
 	/// anterior em pontos percentuais, target e status de cada perda. Ao passar o mouse numa linha, abre o painel de detalhe
-	/// com volume perdido, volume de entrada, média diária, parcela da perda total e as comparações.
+	/// com a parcela da perda total, os dias com leitura, a menor e a maior leitura do mês e as comparações (mês anterior e acumulado do ano).
 	measure 'HTML Energia Perdas' =
 			VAR _ano = [En Ano Ref]
 			VAR _mes = [En Mês Ref]
 			VAR _ini = DATE ( _ano, _mes, 1 )
 			VAR _fim = EDATE ( _ini, 1 )
 			VAR _iniMA = EDATE ( _ini, -1 )
-			VAR _iniAA = EDATE ( _ini, -12 )
+			VAR _iniAA = DATE ( _ano, 1, 1 )              -- início do acumulado do ano
 			VAR _minDias = 5                             -- a variação só aparece se o mês de comparação tiver ao menos 5 dias com dado
-			-- ===== EDITAR AQUI: perdas exibidas, na ordem do card (a 1ª deve ser a Perda Total) =====
+			-- ===== EDITAR AQUI: perdas exibidas, na ordem do card (a 1ª deve ser a Perda Total), a coluna da planilha e a meta em % =====
 			VAR Lista =
 			    DATATABLE (
 			        "Ordem", INTEGER,
 			        "Nome", STRING,
 			        "ID", STRING,
+			        "Meta", DOUBLE,
+			        "MetaTxt", STRING,
 			        {
-			            { 1, "Perda Total", "Perdas | Perda Total" },
-			            { 2, "Perda Filtro Disco", "Perdas | Perda Filtro Disco" },
-			            { 3, "Perda Lodo Biológico", "Perdas | Perda Lodo Biológico" },
-			            { 4, "Perda Azud", "Perdas | Perda Azud" },
-			            { 5, "Perda Concentrado", "Perdas | Perda Concentrado" },
-			            { 6, "Perda Água de Selagem", "Perdas | Perda Água de Selagem" }
+			            { 1, "Perda Total", "Perdas %", 18.0, "< 18" },
+			            { 2, "Perda Filtro Disco", "Filtro Disco", 6.0, "< 6" },
+			            { 3, "Perda Lodo Biológico", "Lodo", BLANK (), BLANK () },
+			            { 4, "Perda Azud", "Azud", BLANK (), BLANK () },
+			            { 5, "Perda Rejeito OR", "Rejeito OR", BLANK (), BLANK () },
+			            { 6, "Perda Água de Selagem", "Selagem", BLANK (), BLANK () }
 			        }
 			    )
 			VAR T =
@@ -611,32 +679,32 @@ table 'Medidas Energia'
 			        Lista,
 			        "@v",
 			            VAR _id = [ID]
-			            RETURN 100 * CALCULATE ( [Valor Indicador], REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _ini, fato_indicadores[Data] < _fim ),
+			            RETURN 100 * CALCULATE ( [En Valor], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] < _fim ),
 			        "@vMA",
 			            VAR _id = [ID]
-			            RETURN 100 * CALCULATE ( [Valor Indicador], REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniMA, fato_indicadores[Data] < _ini ),
+			            RETURN 100 * CALCULATE ( [En Valor], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniMA, 'Dados BI'[Data] < _ini ),
 			        "@vAA",
 			            VAR _id = [ID]
-			            RETURN 100 * CALCULATE ( [Valor Indicador], REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniAA, fato_indicadores[Data] < EDATE ( _iniAA, 1 ) ),
-			        "@num",
+			            RETURN 100 * CALCULATE ( [En Valor], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniAA, 'Dados BI'[Data] < _fim ),
+			        "@min",
 			            VAR _id = [ID]
-			            RETURN CALCULATE ( SUM ( fato_indicadores[Numerador] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _ini, fato_indicadores[Data] < _fim ),
-			        "@den",
+			            RETURN 100 * CALCULATE ( [En Mínimo], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] < _fim ),
+			        "@max",
 			            VAR _id = [ID]
-			            RETURN CALCULATE ( SUM ( fato_indicadores[Denominador] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _ini, fato_indicadores[Data] < _fim ),
+			            RETURN 100 * CALCULATE ( [En Máximo], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] < _fim ),
 			        "@dias",
 			            VAR _id = [ID]
-			            RETURN CALCULATE ( DISTINCTCOUNT ( fato_indicadores[Data] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _ini, fato_indicadores[Data] < _fim ),
+			            RETURN CALCULATE ( [En Dias], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] < _fim ),
 			        "@nMA",
 			            VAR _id = [ID]
-			            RETURN CALCULATE ( DISTINCTCOUNT ( fato_indicadores[Data] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniMA, fato_indicadores[Data] < _ini ),
+			            RETURN CALCULATE ( [En Dias], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniMA, 'Dados BI'[Data] < _ini ),
 			        "@nAA",
 			            VAR _id = [ID]
-			            RETURN CALCULATE ( DISTINCTCOUNT ( fato_indicadores[Data] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniAA, fato_indicadores[Data] < EDATE ( _iniAA, 1 ) ),
-			        "@t", 100 * LOOKUPVALUE ( dim_indicadores[Target_Max], dim_indicadores[ID_Indicador], [ID] ),
-			        "@tt", LOOKUPVALUE ( dim_indicadores[Target], dim_indicadores[ID_Indicador], [ID] )
+			            RETURN CALCULATE ( [En Dias], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniAA, 'Dados BI'[Data] < _fim ),
+			        "@t", [Meta],
+			        "@tt", [MetaTxt]
 			    )
-			VAR _tot = MAXX ( FILTER ( T, [Ordem] = 1 ), [@num] )    -- volume da Perda Total (as demais são parcelas dela)
+			VAR _tot = MAXX ( FILTER ( T, [Ordem] = 1 ), [@v] )      -- a Perda Total (as demais são parcelas dela)
 			-- ===== daqui pra baixo é só layout =====
 			VAR W = 240                                  -- largura do medidor
 			VAR _k = ( W - 8 ) / 152
@@ -696,15 +764,15 @@ table 'Medidas Energia'
 			                & "<span class='chip' style='color:" & _cor & ";border-color:" & _cor & "'>" & _status & "</span></div>"
 			                & "<div class='grd'>"
 			                & _it & "Perda no mês</div><div class='vl' style='color:" & IF ( ISBLANK ( _t ), "#E8F1FF", _cor ) & "'>" & IF ( ISBLANK ( _v ), "—", FORMAT ( _v, _fmt, "pt-BR" ) ) & " <span class='un'>%</span></div></div>"
-			                & _it & "Target</div><div class='vl'>" & IF ( ISBLANK ( _t ), "Sem meta na base", [@tt] & " <span class='un'>%</span>" ) & "</div></div>"
-			                & _it & "Volume perdido no mês</div><div class='vl'>" & IF ( ISBLANK ( [@num] ), "—", FORMAT ( [@num], "#,0", "pt-BR" ) ) & " <span class='un'>m³</span></div></div>"
-			                & _it & "Média diária perdida</div><div class='vl'>" & IF ( ISBLANK ( [@num] ), "—", FORMAT ( DIVIDE ( [@num], [@dias] ), "#,0", "pt-BR" ) ) & " <span class='un'>m³/dia</span></div></div>"
-			                & _it & "Volume de entrada no mês</div><div class='vl'>" & IF ( ISBLANK ( [@den] ), "—", FORMAT ( [@den], "#,0", "pt-BR" ) ) & " <span class='un'>m³</span></div></div>"
-			                & _it & "Parcela da perda total</div><div class='vl'>" & IF ( ISBLANK ( [@num] ), "—", FORMAT ( DIVIDE ( [@num], _tot ), "0.0%", "pt-BR" ) ) & "</div></div>"
+			                & _it & "Target</div><div class='vl'>" & IF ( ISBLANK ( _t ), "Sem meta definida", [@tt] & " <span class='un'>%</span>" ) & "</div></div>"
+			                & _it & "Parcela da perda total</div><div class='vl'>" & IF ( ISBLANK ( _v ) || NOT _tot > 0, "—", FORMAT ( DIVIDE ( _v, _tot ), "0.0%", "pt-BR" ) ) & "</div></div>"
+			                & _it & "Dias com leitura no mês</div><div class='vl'>" & IF ( ISBLANK ( [@dias] ), "—", FORMAT ( [@dias], "0" ) ) & " <span class='un'>dias</span></div></div>"
+			                & _it & "Menor leitura diária</div><div class='vl'>" & IF ( ISBLANK ( [@min] ), "—", FORMAT ( [@min], _fmt, "pt-BR" ) ) & " <span class='un'>%</span></div></div>"
+			                & _it & "Maior leitura diária</div><div class='vl'>" & IF ( ISBLANK ( [@max] ), "—", FORMAT ( [@max], _fmt, "pt-BR" ) ) & " <span class='un'>%</span></div></div>"
 			                & "</div>"
 			                & "<div class='grd g2'>"
 			                & _it & "vs. mês anterior</div><div class='cv'>" & _cmpMA & "</div></div>"
-			                & _it & "vs. mesmo mês do ano anterior</div><div class='cv'>" & _cmpAA & "</div></div>"
+			                & _it & "vs. acumulado de " & _ano & "</div><div class='cv'>" & _cmpAA & "</div></div>"
 			                & "</div>"
 			                & "</div>"
 			        RETURN
@@ -761,65 +829,62 @@ table 'Medidas Energia'
 		displayFolder: HTML
 		lineageTag: 5a541015-6562-4e48-b2ea-d11e51d17a83
 
-	/// Tabela "Variação do consumo por área": o valor do mês de cada área e da planta, com a variação sobre o mês anterior e
-	/// sobre o mesmo mês do ano anterior. Entrou no lugar do gráfico de linhas (devolutiva de dezembro de 2026).
-	/// A variação só aparece quando o mês de comparação tem ao menos 5 dias com dado.
+	/// Tabela "Variação do consumo por área": o valor do mês de cada área e da planta, o do mês anterior, a variação entre os dois
+	/// e o acumulado do ano. A variação só aparece quando o mês anterior tem ao menos 5 dias com leitura.
 	measure 'HTML Energia Variação' =
 			VAR _ano = [En Ano Ref]
 			VAR _mes = [En Mês Ref]
 			VAR _ini = DATE ( _ano, _mes, 1 )
 			VAR _fim = EDATE ( _ini, 1 )
 			VAR _iniMA = EDATE ( _ini, -1 )
-			VAR _iniAA = EDATE ( _ini, -12 )
-			VAR _minDias = 5                             -- a variação só aparece se o mês de comparação tiver ao menos 5 dias com dado
+			VAR _iniAno = DATE ( _ano, 1, 1 )
+			VAR _minDias = 5                             -- a variação só aparece se o mês anterior tiver ao menos 5 dias com leitura
 			VAR _tA = FORMAT ( _ini, "mmm/yyyy", "pt-BR" )
 			VAR _tM = FORMAT ( _iniMA, "mmm/yyyy", "pt-BR" )
-			VAR _tP = FORMAT ( _iniAA, "mmm/yyyy", "pt-BR" )
 			VAR _perA = UPPER ( LEFT ( _tA, 1 ) ) & MID ( _tA, 2, 20 )
 			VAR _perM = UPPER ( LEFT ( _tM, 1 ) ) & MID ( _tM, 2, 20 )
-			VAR _perP = UPPER ( LEFT ( _tP, 1 ) ) & MID ( _tP, 2, 20 )
 			-- as 6 áreas e, por último, o consumo unitário da planta
 			VAR Lista =
 			    UNION (
 			        SELECTCOLUMNS ( ALL ( 'Energia Área' ), "Ordem", 'Energia Área'[Ordem] + 0, "Nome", 'Energia Área'[Área] & "", "ID", 'Energia Área'[ID_Indicador] & "" ),
-			        ROW ( "Ordem", 99, "Nome", "Planta (total)", "ID", "Energia | Consumo Unitário - Energia" )
+			        ROW ( "Ordem", 99, "Nome", "Planta (total)", "ID", "Energia (KWh/m³)" )
 			    )
 			VAR T =
 			    ADDCOLUMNS (
 			        Lista,
 			        "@v",
 			            VAR _id = [ID]
-			            VAR _x = CALCULATE ( [Valor Indicador], REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _ini, fato_indicadores[Data] < _fim )
+			            VAR _x = CALCULATE ( [En Valor], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _ini, 'Dados BI'[Data] < _fim )
 			            RETURN IF ( _x > 0, _x ),
 			        "@vMA",
 			            VAR _id = [ID]
-			            VAR _x = CALCULATE ( [Valor Indicador], REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniMA, fato_indicadores[Data] < _ini )
+			            VAR _x = CALCULATE ( [En Valor], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniMA, 'Dados BI'[Data] < _ini )
 			            RETURN IF ( _x > 0, _x ),
-			        "@vAA",
+			        "@vAno",
 			            VAR _id = [ID]
-			            VAR _x = CALCULATE ( [Valor Indicador], REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniAA, fato_indicadores[Data] < EDATE ( _iniAA, 1 ) )
+			            VAR _x = CALCULATE ( [En Valor], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniAno, 'Dados BI'[Data] < _fim )
 			            RETURN IF ( _x > 0, _x ),
 			        "@nMA",
 			            VAR _id = [ID]
-			            RETURN CALCULATE ( DISTINCTCOUNT ( fato_indicadores[Data] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniMA, fato_indicadores[Data] < _ini ),
-			        "@nAA",
-			            VAR _id = [ID]
-			            RETURN CALCULATE ( DISTINCTCOUNT ( fato_indicadores[Data] ), REMOVEFILTERS ( dim_indicadores ), fato_indicadores[ID_Indicador] = _id, fato_indicadores[Data] >= _iniAA, fato_indicadores[Data] < EDATE ( _iniAA, 1 ) )
+			            RETURN CALCULATE ( [En Dias], 'Dados BI'[Indicador] = _id, 'Dados BI'[Data] >= _iniMA, 'Dados BI'[Data] < _ini )
 			    )
-			VAR _cel = "<div style='box-sizing:border-box;width:190px;padding-left:22px;display:flex;align-items:center;gap:5px;white-space:nowrap'>"
+			VAR _num = "<div style='width:86px;text-align:right"
 			VAR Linhas =
 			    CONCATENATEX (
 			        T,
 			        VAR _v = [@v]
-			        VAR _fmt = IF ( _v < 0.1, "0.000", "0.00" )
-			        VAR _dMA = IF ( NOT ISBLANK ( _v ) && [@vMA] > 0 && [@nMA] >= _minDias, ROUND ( _v / [@vMA] - 1, 3 ) )
-			        VAR _dAA = IF ( NOT ISBLANK ( _v ) && [@vAA] > 0 && [@nAA] >= _minDias, ROUND ( _v / [@vAA] - 1, 3 ) )
+			        VAR _fmt = "0.000"
+			        VAR _temMA = [@vMA] > 0 && [@nMA] >= _minDias
+			        VAR _d = IF ( NOT ISBLANK ( _v ) && _temMA, ROUND ( _v / [@vMA] - 1, 3 ) )
 			        RETURN
 			            "<div style='display:flex;align-items:center;height:38px;border-top:1px solid #16355F;font-size:17px" & IF ( [Ordem] = 99, ";font-weight:700;background:#0D2A52", "" ) & "'>"
-			                & "<div style='box-sizing:border-box;width:130px;padding-left:10px;white-space:nowrap'>" & [Nome] & "</div>"
-			                & "<div style='width:80px;text-align:right;font-weight:700'>" & IF ( ISBLANK ( _v ), "—", FORMAT ( _v, _fmt, "pt-BR" ) ) & "</div>"
-			                & _cel & IF ( ISBLANK ( _dMA ), "<span style='color:#9FB6D6'>—</span>", IF ( _dMA = 0, "", "<svg width='14' height='14' viewBox='0 0 16 16' fill='none' stroke='#E8F1FF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='" & IF ( _dMA >= 0, "M8 13.5V2.5M3 7.5l5-5 5 5", "M8 2.5v11M3 8.5l5 5 5-5" ) & "'/></svg>" ) & "<b>" & FORMAT ( _dMA, "+0.0%;-0.0%;0.0%", "pt-BR" ) & "</b><span style='font-size:15px;color:#9FB6D6'>" & SWITCH ( TRUE (), _dMA < 0, "melhorou", _dMA > 0, "piorou", "" ) & "</span>" ) & "</div>"
-			                & _cel & IF ( ISBLANK ( _dAA ), "<span style='color:#9FB6D6'>—</span>", IF ( _dAA = 0, "", "<svg width='14' height='14' viewBox='0 0 16 16' fill='none' stroke='#E8F1FF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='" & IF ( _dAA >= 0, "M8 13.5V2.5M3 7.5l5-5 5 5", "M8 2.5v11M3 8.5l5 5 5-5" ) & "'/></svg>" ) & "<b>" & FORMAT ( _dAA, "+0.0%;-0.0%;0.0%", "pt-BR" ) & "</b><span style='font-size:15px;color:#9FB6D6'>" & SWITCH ( TRUE (), _dAA < 0, "melhorou", _dAA > 0, "piorou", "" ) & "</span>" ) & "</div>"
+			                & "<div style='box-sizing:border-box;width:128px;padding-left:10px;white-space:nowrap'>" & [Nome] & "</div>"
+			                & _num & ";font-weight:700'>" & IF ( ISBLANK ( _v ), "—", FORMAT ( _v, _fmt, "pt-BR" ) ) & "</div>"
+			                & _num & ";color:#CFE0F7'>" & IF ( _temMA, FORMAT ( [@vMA], _fmt, "pt-BR" ), "—" ) & "</div>"
+			                & "<div style='box-sizing:border-box;width:186px;padding-left:24px;display:flex;align-items:center;gap:5px;white-space:nowrap'>"
+			                & IF ( ISBLANK ( _d ), "<span style='color:#9FB6D6'>—</span>", IF ( _d = 0, "", "<svg width='14' height='14' viewBox='0 0 16 16' fill='none' stroke='#E8F1FF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='" & IF ( _d >= 0, "M8 13.5V2.5M3 7.5l5-5 5 5", "M8 2.5v11M3 8.5l5 5 5-5" ) & "'/></svg>" ) & "<b>" & FORMAT ( _d, "+0.0%;-0.0%;0.0%", "pt-BR" ) & "</b><span style='font-size:15px;font-weight:400;color:#9FB6D6'>" & SWITCH ( TRUE (), _d < 0, "melhorou", _d > 0, "piorou", "" ) & "</span>" )
+			                & "</div>"
+			                & _num & ";color:#CFE0F7'>" & IF ( ISBLANK ( [@vAno] ), "—", FORMAT ( [@vAno], _fmt, "pt-BR" ) ) & "</div>"
 			                & "</div>",
 			        "",
 			        [Ordem], ASC
@@ -827,9 +892,8 @@ table 'Medidas Energia'
 			RETURN
 			    "<div style='width:590px;height:330px;overflow:hidden;font-family:Segoe UI,sans-serif;color:#E8F1FF'>"
 			        & "<div style='display:flex;align-items:center;height:34px;font-size:15px;font-weight:600;color:#CFE0F7'>"
-			        & "<div style='box-sizing:border-box;width:130px;padding-left:10px'>Área</div><div style='width:80px;text-align:right'>" & _perA & "</div>"
-			        & "<div style='box-sizing:border-box;width:190px;padding-left:22px'>vs. " & _perM & "</div>"
-			        & "<div style='box-sizing:border-box;width:190px;padding-left:22px'>vs. " & _perP & "</div>"
+			        & "<div style='box-sizing:border-box;width:128px;padding-left:10px'>Área</div>" & _num & "'>" & _perA & "</div>" & _num & "'>" & _perM & "</div>"
+			        & "<div style='box-sizing:border-box;width:186px;padding-left:24px'>Variação</div>" & _num & "'>Acum. " & _ano & "</div>"
 			        & "</div>"
 			        & Linhas
 			        & "</div>"
@@ -847,7 +911,7 @@ table 'Medidas Energia'
 			        & "<div style='display:flex;align-items:center;height:72px;padding:0 20px;background:linear-gradient(90deg,#103463,#0B2648);border-bottom:1px solid #1D4B80'>"
 			        & _icone
 			        & "<span style='margin-left:14px;font-size:22px;font-weight:700;letter-spacing:.5px'>COMPARATIVO MENSAL</span>"
-			        & "<span style='margin-left:16px;font-size:15px;color:#9FB6D6'>Mês selecionado vs mês anterior e mesmo mês do ano anterior · passe o mouse nas colunas e na rosca para ver o detalhe</span>"
+			        & "<span style='margin-left:16px;font-size:15px;color:#9FB6D6'>Mês selecionado vs mês anterior e acumulado do ano · passe o mouse nas colunas e na rosca para ver o detalhe</span>"
 			        & "</div>"
 			        & "<div style='display:flex;height:366px;padding:10px 18px 0 18px'>"
 			        & "<div style='width:760px'>" & _tit & "Consumo por área (kWh/m³)</div>" & [SVG Energia Barras] & "</div>"
@@ -862,21 +926,21 @@ table 'Medidas Energia'
 
 	/// Rodapé da página: data dos dados, legenda de status e observação de cálculo.
 	measure 'HTML Energia Rodapé' =
-			VAR _bola = "<span style='display:inline-block;width:14px;height:14px;border-radius:50%;margin:0 6px 0 16px;background:"
-			VAR _sep = "<span style='display:inline-block;width:1px;height:24px;background:#2A5A94;margin:0 18px'></span>"
-			VAR _relogio = "<svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='#CFE0F7' stroke-width='2'><circle cx='12' cy='12' r='10'/><path d='M12 6 V12 L16 14'/></svg>"
+			VAR _bola = "<span style='flex:none;display:inline-block;width:14px;height:14px;border-radius:50%;margin:0 6px 0 16px;background:"
+			VAR _sep = "<span style='flex:none;display:inline-block;width:1px;height:24px;background:#2A5A94;margin:0 18px'></span>"
+			VAR _relogio = "<svg style='flex:none' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='#CFE0F7' stroke-width='2'><circle cx='12' cy='12' r='10'/><path d='M12 6 V12 L16 14'/></svg>"
 			RETURN
 			    "<div style='width:1880px;height:46px;box-sizing:border-box;display:flex;align-items:center;padding:0 18px;overflow:hidden;white-space:nowrap;font-family:Segoe UI,sans-serif;font-size:14px;color:#CFE0F7;background:#0A2244;border:1px solid #1D4B80;border-radius:8px'>"
 			        & _relogio
-			        & "<span style='margin-left:8px'>Dados de energia até <b style='color:#FFFFFF'>" & FORMAT ( [En Última Data], "dd/mm/yyyy", "pt-BR" ) & "</b></span>"
+			        & "<span style='margin-left:8px'>Planilha Dados BI · energia até <b style='color:#FFFFFF'>" & FORMAT ( [En Última Data], "dd/mm/yyyy", "pt-BR" ) & "</b></span>"
 			        & _sep
 			        & _bola & "#3EE08F'></span>Dentro da meta"
 			        & _bola & "#F5C542'></span>Atenção (até 10% acima)"
 			        & _bola & "#FF5A5F'></span>Fora da meta"
-			        & _bola & "#5B6F8C'></span>Sem meta na base"
+			        & _bola & "#5B6F8C'></span>Sem meta"
 			        & _sep
-			        & "<span style='font-size:13px;color:#9FB6D6'>Valor do mês = soma de kWh ÷ soma de m³ no mês. Faixa verde = target da dim_indicadores; ponteiro = valor. Passe o mouse para ver o detalhe.</span>"
-			        & "<span style='margin-left:auto;font-weight:600;color:#E8F1FF'>Aquapolo <span style='color:#5B7FAE'>|</span> GS Inima <span style='color:#5B7FAE'>|</span> Sabesp</span>"
+			        & "<span style='font-size:13px;color:#9FB6D6'>Valor do mês = média ponderada pelo volume entregue · Faixa verde = target · Ponteiro = valor</span>"
+			        & "<span style='margin-left:auto;padding-left:18px;font-weight:600;color:#E8F1FF'>Aquapolo <span style='color:#5B7FAE'>|</span> GS Inima <span style='color:#5B7FAE'>|</span> Sabesp</span>"
 			        & "</div>"
 		displayFolder: HTML
 		lineageTag: 686eb447-ba9d-493a-ba40-4a9aa1dd7bad

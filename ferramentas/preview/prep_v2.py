@@ -156,11 +156,14 @@ def variacao(c, ind, forma='cartao'):
     v = r['var']
     if v is None:
         return M.variacao({'seta': 'M3 8h10', 'var': TRACO, 'rot': ''}, forma)
+    sufixo = '%' if ind['tipo_var'] == '%' else ' p.p.'
+    v = arred(v, 1)        # a seta e a palavra seguem o número que aparece, com uma casa
+    if v == 0:             # variação que arredonda para zero: sem seta para cima ou para baixo e sem palavra
+        return M.variacao({'seta': 'M3 8h10', 'var': '0,0' + sufixo, 'rot': ''}, forma)
     sentido = IX.sentido(ind)
     boa = (v < 0) if sentido == 'menor' else (v > 0)
-    rot = '' if (v == 0 or sentido is None) else ('melhorou' if boa else 'piorou')
-    return M.variacao({'seta': M.SETA['+' if v >= 0 else '-'],
-                       'var': pct(v, 1, '%' if ind['tipo_var'] == '%' else ' p.p.'), 'rot': rot}, forma)
+    rot = '' if sentido is None else ('melhorou' if boa else 'piorou')
+    return M.variacao({'seta': M.SETA['+' if v > 0 else '-'], 'var': pct(v, 1, sufixo), 'rot': rot}, forma)
 
 
 def folga(v, ref):

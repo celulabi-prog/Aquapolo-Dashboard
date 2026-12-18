@@ -9,8 +9,8 @@ Relatório do Power BI salvo como projeto PBIP: o relatório está em PBIR e o m
    - **Recomendado:** sincronize a pasta compartilhada `Base_PowerBI` do OneDrive e crie um atalho para ela no Prompt de Comando, uma vez só:
      `mkdir C:\Aquapolo` e depois `mklink /J C:\Aquapolo\Base_PowerBI "<caminho da Base_PowerBI no seu OneDrive>"`. Assim a base se atualiza sozinha.
    - **Manual:** crie a pasta e copie os arquivos para ela sempre que houver uma extração nova.
-3. A página **Visão Geral** não usa essa base: ela lê a planilha `G:\OME\Operacao\BI\Dados BI.xlsx`, na VPS da Aquapolo (parâmetro `ArquivoDadosBI`; se o caminho for outro na sua máquina, troque em **Transformar dados > Editar parâmetros**). O Power BI só lê a planilha, nunca grava nela.
-4. A página **Volumes** também lê uma planilha da VPS: `G:\OME\Operacao\BI\Dados BI - Copia.xlsx` (parâmetro `ArquivoVolumesBI`, tabela **Volumes BI**). Ela só é lida, nunca gravada. Entre na VPN antes de atualizar, porque o `G:` só existe com ela conectada.
+3. As páginas **Visão Geral**, **Visão Geral v2** (indicadores de processo) e **Energia** não usam essa base: elas leem a planilha `G:\OME\Operacao\BI\Dados BI - Copia.xlsx`, na rede da Aquapolo (parâmetro `ArquivoDadosBI`). O caminho é o da rede, igual em todos os computadores, e não depende da pasta de cada máquina. O Power BI só lê a planilha, nunca grava nela.
+4. A página **Volumes** lê a mesma planilha (parâmetro `ArquivoVolumesBI`, tabela **Volumes BI**). Entre na VPN antes de atualizar, porque o `G:` só existe com ela conectada.
 5. Clique em **Atualizar**.
 6. Se os visuais HTML da página **Visão Geral** aparecerem vazios, clique com o botão direito na tabela **Medidas HTML**, no painel Dados, e escolha **Atualizar dados**.
 
@@ -25,7 +25,7 @@ A página **Visão Geral** é o painel operacional, em tema escuro, com 23 indic
 - **Aba do indicador**: ao passar o mouse num indicador, abre uma aba com o que o número compara: as datas do período exibido, a meta e quanto o valor representa dela e, nos cartões, o período anterior com o valor dele (é o que o Δ Per. compara). A regra de cálculo de cada indicador está logo abaixo, em **Valor**.
 - **Indicador de atualização** (primeira caixa do cabeçalho): diz se os dados estão **Em dia** (última leitura há até 1 dia), **Pendentes** (até 3 dias) ou **Atrasados** (mais que isso). Ao passar o mouse, mostra a data dos dados, quando a planilha foi salva, quando o Power BI foi atualizado e o que falta fazer. Os limites ficam em `ATRASO_EM_DIA` e `ATRASO_PENDENTE`, em `indicadores_op.py`.
 - A imagem `fundo_painel_operacional.png` é o fundo da página e contém **só o cabeçalho** — a foto aérea e os logos GS Inima / Sabesp. Nenhum número está na imagem.
-- **Fonte:** a planilha `Dados BI.xlsx`, carregada na tabela **Dados BI** com uma linha por dia e por indicador (`Data`, `Indicador`, `Valor`), mais duas datas iguais em todas as linhas, que alimentam o indicador de atualização: `Planilha salva em` e `Carregado em`. A consulta só arruma a estrutura: descarta a linha dos grupos, usa a linha 2 como nome das colunas, vira as colunas em linhas e joga fora o que não é número (`-`, vazio e `#N/D`).
+- **Fonte:** a planilha `Dados BI - Copia.xlsx`, carregada na tabela **Dados BI** com uma linha por dia e por indicador (`Data`, `Indicador`, `Valor`), mais duas datas iguais em todas as linhas, que alimentam o indicador de atualização: `Planilha salva em` e `Carregado em`. A consulta só arruma a estrutura: descarta a linha dos grupos, usa a linha 2 como nome das colunas, vira as colunas em linhas e joga fora o que não é número (`-`, vazio e `#N/D`).
 - **Atenção:** a planilha é feita de fórmulas que buscam outras planilhas, e o Power BI lê o último valor que o Excel calculou. Os números só mudam depois que alguém abre a planilha no Excel, deixa os vínculos atualizarem e salva.
 - As medidas ficam em **Medidas HTML**. Na pasta `Painel Operacional\Indicadores` há uma medida por indicador (`DQO Período`, `Químicos Período`, `Químicos Período Anterior`...), que é onde a planilha é tratada. As seis medidas de HTML (`HTML Painel EEBC`, `HTML Painel TMBR`, `HTML Painel OR`, `HTML Painel Consumo`, `HTML Painel Volumes` e `HTML Rodapé`) só buscam esses números e desenham.
 - **Valor:** o período marcado no seletor, contado para trás a partir da última leitura do indicador. Regras do tratamento:
@@ -117,19 +117,26 @@ Painel dos três indicadores do grupo VOLUMES da planilha `Dados BI - Copia.xlsx
 ## Página Energia
 
 - Página **Energia** (`definition/pages/pagina_energia`): cabeçalho, card de consumo específico por área, card de perdas, bloco de comparativo mensal (colunas, tabela de variação e rosca) e rodapé. São 5 visuais **HTML Content** e 3 segmentações.
-- As medidas ficam na tabela **Medidas Energia**. Os gráficos são SVG gerados em DAX (pasta `SVG`), e os blocos da página ficam na pasta `HTML`.
-- **Período:** é o mês escolhido nas segmentações **Ano** e **Mês**. Sem seleção, vale o último mês com dado de energia. O valor do mês é a razão das somas (kWh ÷ m³ no mês).
+- **Fonte:** a planilha `Dados BI - Copia.xlsx`, pela tabela **Dados BI** (parâmetro `ArquivoDadosBI`). A página não usa mais os arquivos `.parquet`. As colunas usadas são as dos grupos **Consumo de energia** (EEBC, MBR, SOP, OR, EEAUX e EEAC, em kWh/m³) e **Perdas** (Filtro Disco, Lodo, Azud, Rejeito OR e Selagem), mais `Energia (KWh/m³)` e `Perdas %` para os totais.
+- As medidas ficam na tabela **Medidas Energia**. Os gráficos são SVG gerados em DAX (pasta `SVG`), os blocos da página ficam na pasta `HTML`, e as contas, na pasta `Base`.
+- **Período:** é o mês escolhido nas segmentações **Ano** e **Mês**. Sem seleção, vale o último mês com leitura de energia.
+- **Valor do mês:** média dos dias com leitura, ponderada pelo volume entregue aos clientes no dia (medida `En Valor`). É a mesma conta da Visão Geral para Energia e Perdas. Zero e datas futuras ficam de fora: na planilha, zero é célula vazia na origem.
+- **Energia em MWh (rosca e pop-ups):** é uma estimativa. A planilha traz só o consumo específico, então a energia do dia é o consumo (kWh/m³) vezes o volume entregue (L/s × 86,4). As 6 áreas somam cerca de 96% da energia total da planta.
+- **Metas:** a planilha não traz metas. As das áreas ficam na tabela **Energia Área** (`Target_Max` e `Target`), as das perdas na lista do início da medida `HTML Energia Perdas`, e a do consumo unitário (0,98) na medida `HTML Energia Cabeçalho`. Todas têm um comentário `EDITAR AQUI`.
+  - Hoje têm meta: EEBC (< 0,07), EEAC (< 0,41), Perda Total (< 18) e Perda Filtro Disco (< 6), os mesmos valores da base antiga.
+  - A **OR** ficou sem meta: a de 0,50 foi definida para a energia por m³ de permeado, e a coluna `OR (kWh/m³)` da planilha é por m³ entregue (cerca de 3,5 vezes menor). A confirmar com a operação.
 - **Área:** aceita uma área, várias (Ctrl + clique) ou **Selecionar tudo**. Filtra o gráfico de colunas e destaca as fatias na rosca.
 - **Medidor:** em cada linha dos cards, a faixa verde é o target e o ponteiro é o valor (o trilho vai até 160% do target). Indicador sem meta ganha uma barra azul, na escala do maior valor do card.
-- **Variação:** cada linha mostra a variação sobre o mês anterior, com "melhorou" ou "piorou" (menos consumo e menos perda é melhor). A tabela do comparativo traz, por área e para a planta, a variação sobre o mês anterior e sobre o mesmo mês do ano anterior. A variação só aparece quando o mês de comparação tem ao menos 5 dias com dado.
-- **Sem gráficos de linha:** a pedido da operação (devolutiva de dezembro de 2026), saíram o gráfico de evolução e os mini gráficos dos pop-ups.
-- **Status:** verde até a meta, amarelo até 10% acima, vermelho acima disso e cinza quando o indicador não tem meta na `dim_indicadores`.
-- **Rosca:** participação de cada área na soma de kWh (Numerador) das 6 áreas no mês.
+- **Variação:** cada linha mostra a variação sobre o mês anterior, com "melhorou" ou "piorou" (menos consumo e menos perda é melhor). A tabela do comparativo traz, por área e para a planta, o mês, o mês anterior, a variação e o acumulado do ano. A variação só aparece quando o mês anterior tem ao menos 5 dias com leitura.
+- **Comparações:** são com o mês anterior e com o acumulado do ano, porque a planilha só traz o ano corrente. Não há mais comparação com o mesmo mês do ano anterior.
+- **Status:** verde até a meta, amarelo até 10% acima, vermelho acima disso e cinza quando o indicador não tem meta.
+- **Rosca:** participação de cada área na energia estimada das 6 áreas no mês.
 - **Pop-ups ao passar o mouse:** feitos só com CSS (`:hover`) dentro de cada visual HTML Content. Um visual não desenha fora do próprio retângulo, por isso cada pop-up abre dentro do seu card.
-  - **Linha de área ou de perda:** abre o painel de detalhe com status, valor do mês, target, energia ou volume, média diária, participação e a variação contra o mês anterior e contra o mesmo mês do ano anterior.
+  - **Linha de área:** status, consumo do mês, target, energia estimada, média diária, volume entregue, participação e a variação contra o mês anterior e contra o acumulado do ano.
+  - **Linha de perda:** status, perda do mês, target, parcela da perda total, dias com leitura, menor e maior leitura diária e as mesmas variações.
   - **Coluna de uma área ou fatia da rosca:** mostra um cartão com os valores daquele ponto.
   - Os pop-ups ficam ocultos por padrão. Se o CSS não carregar, a página funciona sem eles.
-- As tabelas `Energia Ano`, `Energia Mês`, `Energia Área` e `Energia Comparar` são calculadas e desconectadas do modelo. Servem só às segmentações da página. Para mudar a cor de uma área na rosca, altere `Energia Área`.
+- As tabelas `Energia Ano`, `Energia Mês` e `Energia Área` são calculadas e desconectadas do modelo. Para mudar a coluna da planilha, a meta ou a cor de uma área, altere `Energia Área`.
 
 ## Estrutura
 

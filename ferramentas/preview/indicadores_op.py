@@ -6,7 +6,7 @@ Os 23 indicadores do Painel Operacional, em UMA lista só.
 unidade, o ícone, a casa decimal, a meta ou o nome da coluna na planilha?
 Muda aqui e roda de novo.
 
-coluna: o título da coluna na linha 2 da planilha 'Dados BI.xlsx', letra por
+coluna: o título da coluna na linha 2 da planilha 'Dados BI - Copia.xlsx', letra por
         letra (com os erros de digitação de lá). Se alguém renomear a coluna
         na planilha, o indicador fica com '—' até o nome ser acertado aqui.
 tipo:
@@ -198,8 +198,11 @@ def cor_de(v, rmin, rmax, tipo, verde, amarelo, vermelho, cinza):
 
 
 def br(v, casas=0):
-    """Número no formato pt-BR."""
-    return '{:,.{}f}'.format(v, casas).replace(',', '§').replace('.', ',').replace('§', '.')
+    """Número no formato pt-BR, arredondado como o FORMAT do DAX: meio para longe do zero,
+    sobre os 15 dígitos significativos (6,05 vira 6,1, e não 6,0)."""
+    from decimal import Decimal, ROUND_HALF_UP
+    d = Decimal('%.15g' % float(v)).quantize(Decimal(1).scaleb(-casas), rounding=ROUND_HALF_UP)
+    return '{:,.{}f}'.format(abs(d) if d == 0 else d, casas).replace(',', '§').replace('.', ',').replace('§', '.')
 
 
 def referencia(ind):
